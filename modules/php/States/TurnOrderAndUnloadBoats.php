@@ -45,11 +45,19 @@ class TurnOrderAndUnloadBoats extends AbstractState
 
     function onEnteringState(int $active_player_id): mixed {
         $model = $this->createModel(0);
-        $stuff = $model->processNextTurnOrderTile();
-        if ($stuff !== null) {
-            // notify
-            if ($stuff["needsBoat"]) {
-                $this->gamestate?->changeActivePlayer($stuff["winningPlayerId"]);
+        $turnOrderTileData = $model->processNextTurnOrderTile();
+        if ($turnOrderTileData !== null) {
+            $winningPlayerId = $turnOrderTileData["winningPlayerId"];
+            $lot = $turnOrderTileData["lot"];
+            $this->notify->all('turnOrderTileWon', '${winning_player_name} won ${tile}', [
+                'winning_player_id' => $winningPlayerId,
+                'winning_player_name' => $this->game->getPlayerNameById($winningPlayerId),
+                'tile_id' => $lot->tile_id,
+                'tile' => $lot->type->marshal(),
+                'winning_bid' => $turnOrderTileData["winningBid"]->marshal()
+            ]);
+            if ($turnOrderTileData["needsBoat"]) {
+                $this->gamestate?->changeActivePlayer($winningPlayerId);
                 return SelectBoat::class;
             }
             $stuff = $model->processNextTurnOrderTile();

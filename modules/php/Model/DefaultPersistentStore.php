@@ -342,10 +342,9 @@ class DefaultPersistentStore implements PersistentStore {
             array_push($values, ... $this->activationVals($mt->productionActivations(), $mt->tile_id));
             foreach ($mt->bids() as $pid => $bid) {
                 foreach ($bid->allItems() as $bpos => $worker) {
-                    $values[] = $this->vals($worker->id, PieceType::WORKER, LocType::TILE, $worker->color->value, $mt->tile_id, $bpos, $pid);
+                    $values[] = $this->vals($worker->id, PieceType::WORKER, LocType::MARKET, $worker->color->value, $mt->tile_id, $bpos, $pid);
                 }
             }
-            // TODO: add bids
         }
         array_push($values, ... $this->resourceVals($data->resourceStock->allItems()));
         foreach ($data->dock->boats() as $pos => $mt) {

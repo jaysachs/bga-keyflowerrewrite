@@ -704,16 +704,15 @@ class Model {
         return $nextPlayerNeedingBoat;
     }
 
-    /** @return array{winningPlayerId:int,needsBoat:bool,lotId:int}|null */
+    /** @return array{winningPlayerId:int,needsBoat:bool,lot:MarketLot,winningBid:WorkerGroup}|null */
     function processNextTurnOrderTile(): ?array {
         $wonTurnOrderTiles = array_filter(
             $this->market()->lots(),
             fn (MarketLot $lot) => $lot->type->isTurnOrder() && !$lot->highBid()->isEmpty());
         if (count($wonTurnOrderTiles) == 0) {
+            Log::error("no turn order tiles were won");
             return null;
         }
-        // FIXME: verify this sort is right precedence
-        usort($wonTurnOrderTiles, fn ($t1, $t2) => strcmp($t1->type->value, $t2->type->value));
         $lot = array_shift($wonTurnOrderTiles);
         $winningBid = $lot->highBid();
         $winningPlayerId = $lot->winningPlayerId();
@@ -724,9 +723,10 @@ class Model {
         }
         return [
             "winningPlayerId" => $winningPlayerId,
+            "winningBid" => $winningBid,
             // "startPlayerTo" => ...
-            "lotId" => $lot->tile_id,
-            "needsBoat" => true,
+            "lot" => $lot,
+            "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
         ];
     }
 
