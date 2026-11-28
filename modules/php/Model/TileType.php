@@ -326,10 +326,16 @@ enum TileType: string implements Marshalable
         };
     }
 
-    /** @return list<TileType>  is actuall non-empty-list */
+    /** The turn order tiles in the order printed on them (1a, 1b, 2a, 2b, 3a, 3b, 4): the order boats are chosen in. */
+    private const TURN_ORDER = [
+        self::TURN_ORDER_2, self::TURN_ORDER_36, self::TURN_ORDER_3, self::TURN_ORDER_46,
+        self::TURN_ORDER_4, self::TURN_ORDER_56A, self::TURN_ORDER_56B,
+    ];
+
+    /** @return list<TileType>  is actuall non-empty-list, in the printed order */
     public static function turnOrderTiles(int $playerCount): array
     {
-        return array_values(array_filter(TileType::cases(), fn($t) => $t->isTurnOrder() && $t->usedInPlayerCount($playerCount)));
+        return array_values(array_filter(self::TURN_ORDER, fn($t) => $t->usedInPlayerCount($playerCount)));
     }
 
     public function activationReward(): ActivationReward
