@@ -136,8 +136,7 @@ class Game extends \Bga\GameFramework\Table
         );
 
         $this->ps->clearPasses();
-        $data = AllGameData::newGameDataFor(array_keys($players));
-        $this->ps->saveAllData($data);
+        Model::createNewGame(array_keys($players), $this->ps);
 
         return SeasonSetup::class;
     }

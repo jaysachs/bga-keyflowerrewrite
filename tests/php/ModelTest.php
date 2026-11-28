@@ -30,7 +30,7 @@ use Bga\Games\keyflowerrewrite\Model\{
 class TestStore implements PersistentStore {
     public int $passes = 0;
 
-    function __construct(public AllGameData $allData) {}
+    function __construct(public AllGameData $allData = new AllGameData([], null)) {}
 
     #[Override]
     public function readAllData(): AllGameData
@@ -95,9 +95,8 @@ final class ModelTest extends TestBase {
 
     public function testNextSeason(): void {
         $pids = [self::PID1, self::PID2];
-        $ps = new TestStore(AllGameData::newGameDataFor($pids));
-        // make it non-identical
-        $ps->saveAllData(AllGameData::newGameDataFor($pids));
+        $ps = new TestStore();
+        Model::createNewGame($pids, $ps);
         $this->model = new Model(0, $ps);
 
         foreach (Season::cases() as $season) {
@@ -151,11 +150,10 @@ final class ModelTest extends TestBase {
         $this->homeTiles = TileType::initialHomeTiles();
         $pids = [self::PID1, self::PID2];
 
-        $data = AllGameData::newGameDataFor($pids);
+        $this->ps = new TestStore();
+        $data = Model::createNewGame($pids, $this->ps);
         $data->market->removeUnbidLots();
-        $this->ps = new TestStore($data);
-        // make it non-identical
-        $this->ps->saveAllData(AllGameData::newGameDataFor($pids));
+        $this->ps->saveAllData($data);
 
         $this->model = new Model(self::PID1, $this->ps);
         $allData = $this->model->allData();

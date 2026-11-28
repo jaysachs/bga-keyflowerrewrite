@@ -48,6 +48,58 @@ class Model {
         return $this->_allData;
     }
 
+    /**
+     * @param list<int> $playerIds
+     */
+    public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
+        $numPlayers = count($playerIds);
+        if ($numPlayers < 2 || $numPlayers > 6) {
+            throw new InvalidArgumentException("player count must be between 2 and 6");
+        }
+
+        $result = new AllGameData($playerIds, null);
+        $result->workerStock = WorkerStock::forNewGame();
+        $result->skillPile = SkillSet::forNewGame();
+        $result->resourceStock = ResourceSet::forNewGame();
+        $result->tilesStock = TilesStock::forNewGame($numPlayers);
+
+        $homes = TileType::initialHomeTiles();
+        shuffle($homes);
+        array_splice($homes, $numPlayers);
+        $min = TileType::HOME6;
+        foreach ($homes as $home) {
+            if ($home->value < $min->value) {
+                $min = $home;
+            }
+        }
+
+        $lastTileId = 1100;
+        $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
+        $perPlayer = intval(count($winterTiles) / $numPlayers);
+        foreach ($playerIds as $playerId) {
+            $workers = $result->workerStock->takeFromBag(8);
+            $wts = array_splice($winterTiles, 0, $perPlayer);
+            /** @var TileType */
+            $home = array_shift($homes);
+            $result->villages[$playerId] = new Village(
+                $playerId,
+                [new VillageTile(++$lastTileId, $home, RowCol::fromRowCol(0, 0), 1, $playerId)],
+                $workers,
+                new SkillSet(),
+                $wts,
+                [],
+                $home == $min);
+        }
+
+        $result->dock = Dock::forNewGame($numPlayers);
+        $result->market = new Market();
+
+        $result->season = null;
+
+        $ps->saveAllData($result);
+        return $result;
+    }
+
     /** @return array{startPlayerId:int,season:Season} */
     public function nextSeason(): array {
 
