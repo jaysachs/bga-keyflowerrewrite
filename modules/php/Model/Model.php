@@ -155,15 +155,15 @@ class Model {
         return $this->allData()->market;
     }
 
-    private function resourceStock(): ResourceSet {
+    public function resourceStock(): ResourceSet {
         return $this->allData()->resourceStock;
     }
 
-    private function workerStock(): WorkerStock {
+    public function workerStock(): WorkerStock {
         return $this->allData()->workerStock;
     }
 
-    private function skillPile(): SkillSet {
+    public function skillPile(): SkillSet {
         return $this->allData()->skillPile;
     }
 
@@ -172,7 +172,7 @@ class Model {
     }
 
     /** @return array<int,Village> */
-    private function & villages(): array {
+    public function & villages(): array {
         return $this->allData()->villages;
     }
 

@@ -217,7 +217,7 @@ final class ModelTest extends TestBase {
         $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
         $worker = $this->makeWorker(WorkerColor::YELLOW);
         $this->model->allData()->workerStock->takeFromBag(200);
-        $this->model->AllData()->workerStock->putInBag($worker);
+        $this->model->allData()->workerStock->putInBag($worker);
         $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), 1, self::PID1));
 
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
