@@ -60,7 +60,7 @@ class TurnOrderAndUnloadBoats extends AbstractState
                 $this->gamestate?->changeActivePlayer($winningPlayerId);
                 return SelectBoat::class;
             }
-            $stuff = $model->processNextTurnOrderTile();
+            $turnOrderTileData = $model->processNextTurnOrderTile();
         }
         $nextPlayerNeedingBoat = $model->nextPlayerNeedingBoat();
         if ($nextPlayerNeedingBoat !== null) {
