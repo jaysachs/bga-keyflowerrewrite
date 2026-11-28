@@ -248,16 +248,16 @@ html {
 [data-kf-boat="flipper_u"] .kf_boat_workers > :nth-child(2) { display: block; left: 48.5%; top: 37.8%; }
 [data-kf-boat="flipper_u"] .kf_boat_tools > :nth-child(1) { display: block; left: 34.8%; top: 52.9%; }
 [data-kf-boat="flipper_u"] .kf_boat_tools > :nth-child(2) { display: block; left: 49.0%; top: 52.8%; }
-[data-kf-boat="invincible"] .kf_boat_workers > :nth-child(1) { display: block; left: 42.4%; top: 30.5%; }
-[data-kf-boat="invincible"] .kf_boat_workers > :nth-child(2) { display: block; left: 55.6%; top: 30.4%; }
-[data-kf-boat="invincible"] .kf_boat_workers > :nth-child(3) { display: block; left: 42.4%; top: 45.1%; }
-[data-kf-boat="invincible"] .kf_boat_workers > :nth-child(4) { display: block; left: 55.9%; top: 45.1%; }
-[data-kf-boat="invincible"] .kf_boat_workers > :nth-child(5) { display: block; left: 49.1%; top: 60.2%; }
-[data-kf-boat="invincible"] .kf_boat_tools > :nth-child(1) { display: block; left: 49.0%; top: 75.3%; }
-[data-kf-boat="invincible_u"] .kf_boat_workers > :nth-child(1) { display: block; left: 40.0%; top: 31.2%; }
-[data-kf-boat="invincible_u"] .kf_boat_workers > :nth-child(2) { display: block; left: 53.2%; top: 31.2%; }
-[data-kf-boat="invincible_u"] .kf_boat_workers > :nth-child(3) { display: block; left: 46.6%; top: 46.0%; }
-[data-kf-boat="invincible_u"] .kf_boat_tools > :nth-child(1) { display: block; left: 47.1%; top: 61.4%; }
+[data-kf-boat="ianvincible"] .kf_boat_workers > :nth-child(1) { display: block; left: 42.4%; top: 30.5%; }
+[data-kf-boat="ianvincible"] .kf_boat_workers > :nth-child(2) { display: block; left: 55.6%; top: 30.4%; }
+[data-kf-boat="ianvincible"] .kf_boat_workers > :nth-child(3) { display: block; left: 42.4%; top: 45.1%; }
+[data-kf-boat="ianvincible"] .kf_boat_workers > :nth-child(4) { display: block; left: 55.9%; top: 45.1%; }
+[data-kf-boat="ianvincible"] .kf_boat_workers > :nth-child(5) { display: block; left: 49.1%; top: 60.2%; }
+[data-kf-boat="ianvincible"] .kf_boat_tools > :nth-child(1) { display: block; left: 49.0%; top: 75.3%; }
+[data-kf-boat="ianvincible_u"] .kf_boat_workers > :nth-child(1) { display: block; left: 40.0%; top: 31.2%; }
+[data-kf-boat="ianvincible_u"] .kf_boat_workers > :nth-child(2) { display: block; left: 53.2%; top: 31.2%; }
+[data-kf-boat="ianvincible_u"] .kf_boat_workers > :nth-child(3) { display: block; left: 46.6%; top: 46.0%; }
+[data-kf-boat="ianvincible_u"] .kf_boat_tools > :nth-child(1) { display: block; left: 47.1%; top: 61.4%; }
 [data-kf-boat="whitewind"] .kf_boat_workers > :nth-child(1) { display: block; left: 39.8%; top: 39.1%; }
 [data-kf-boat="whitewind"] .kf_boat_workers > :nth-child(2) { display: block; left: 52.7%; top: 39.1%; }
 [data-kf-boat="whitewind"] .kf_boat_workers > :nth-child(3) { display: block; left: 39.8%; top: 53.7%; }
@@ -1174,8 +1174,8 @@ html {
 [data-kf-tile="seabreese_u"] { background-position: -500% -200%; }
 [data-kf-tile="flipper"] { background-position: -600% -200%; }
 [data-kf-tile="flipper_u"] { background-position: -700% -200%; }
-[data-kf-tile="invincible"] { background-position: -800% -200%; }
-[data-kf-tile="invincible_u"] { background-position: -900% -200%; }
+[data-kf-tile="ianvincible"] { background-position: -800% -200%; }
+[data-kf-tile="ianvincible_u"] { background-position: -900% -200%; }
 [data-kf-tile="whitewind"] { background-position: -1000% -200%; }
 [data-kf-tile="whitewind_u"] { background-position: -1100% -200%; }
 [data-kf-tile="turnorder2"] { background-position: -900% -300%; }
@@ -1726,4 +1726,4 @@ html {
     display: none;
 }
 
-.mobile_version 
+.mobile_version

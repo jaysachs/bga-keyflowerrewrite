@@ -436,7 +436,7 @@ const buildDescriptions = (): Record<TileType, TileDescription> => ({
         summary: _("In spring and summer brings 5 ${workers} and 2 ${skills}, in autumn, 2 ${workers} and 2 ${skills}."),
         scoring: _("If acquired at the end of the game allows the player to flip one tile without paying the upgrade cost and grants 2 ${points}.")
     },
-    invincible: {
+    ianvincible: {
         summary: _("In spring and summer brings 5 ${workers} and 1 ${skill}, in autumn, 3 ${workers} and 1 ${skill}."),
         scoring: _("If acquired at the end of the game grants 5 ${points}.")
     },
@@ -460,7 +460,7 @@ const buildDescriptions = (): Record<TileType, TileDescription> => ({
         summary: _("In spring and summer brings 5 ${workers} and 2 ${skills}, in autumn, 2 ${workers} and 2 ${skills}."),
         scoring: _("If acquired at the end of the game allows the player to flip one tile without paying the upgrade cost and grants 2 ${points}.")
     },
-    invincible_u: {
+    ianvincible_u: {
         summary: _("In spring and summer brings 5 ${workers} and 1 ${skill}, in autumn, 3 ${workers} and 1 ${skill}."),
         scoring: _("If acquired at the end of the game grants 5 ${points}.")
     },
