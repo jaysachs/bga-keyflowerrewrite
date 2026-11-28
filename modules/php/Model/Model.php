@@ -683,6 +683,9 @@ class Model {
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
         $collectedWorkers = $this->collectVillageWorkers();
+        foreach ($discardedLots as $lot) {
+            $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
+        }
         // FIXME: optimize this!
         $this->ps->saveAllData($this->allData());
 

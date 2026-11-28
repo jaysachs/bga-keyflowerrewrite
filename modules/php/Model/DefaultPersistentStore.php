@@ -51,6 +51,7 @@ enum LocType: string {
     case STOCK = "stock";
     case BOAT = "boat";
     case WON = "won";
+    case BOX = "box";
     case SPRING = Season::SPRING->value;
     case SUMMER = Season::SUMMER->value;
     case FALL = Season::FALL->value;
@@ -111,6 +112,9 @@ class DefaultPersistentStore implements PersistentStore {
                     $type = TileType::from($subtype);
                     $tileTypes[$id] = $type;
                     switch ($loc_type) {
+                        case LocType::BOX:
+                            $result->discardedTiles[$id] = $type;
+                            break;
                         case LocType::VILLAGE:
                             $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, $loc_pos, $pid));
                             $acts[$id] = [[],[],[]];
@@ -376,6 +380,10 @@ class DefaultPersistentStore implements PersistentStore {
         foreach ($data->tilesStock->startTurnTiles() as $pos => $tile) {
             $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::TURNORDER, $tile->type->value, null, $pos, null);
         }
+        foreach ($data->discardedTiles as $id => $type) {
+            $values[] = $this->vals($id, PieceType::TILE, LocType::BOX, $type->value, null, null, null);
+        }
+
         if (count($values) > 0) {
             $this->db->execute(
                 "REPLACE INTO `pieces`
