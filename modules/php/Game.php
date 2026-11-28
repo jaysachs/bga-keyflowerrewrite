@@ -18,8 +18,6 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite;
 
 use Bga\GameFramework\Table as GameFrameworkTable;
-use Bga\Games\keyflowerrewrite\Model\AllGameData;
-use Bga\Games\keyflowerrewrite\Model\Marshaller;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
@@ -136,8 +134,7 @@ class Game extends \Bga\GameFramework\Table
         );
 
         $this->ps->clearPasses();
-        $data = AllGameData::newGameDataFor(array_keys($players));
-        $this->ps->saveAllData($data);
+        Model::createNewGame(array_keys($players), $this->ps);
 
         return SeasonSetup::class;
     }
@@ -152,11 +149,10 @@ class Game extends \Bga\GameFramework\Table
     protected function getAllDatas(int $current_player_id): array
     {
         $model = $this->createModel($current_player_id);
-        $data = $model->allData();
 
         $startPlayerId = 0;
         $sv = [];
-        foreach ($data->villages as $village) {
+        foreach ($model->villages() as $village) {
             $playerId = $village->playerId;
             if ($village->hasStartPlayer()) {
                 $startPlayerId = $playerId;
@@ -164,13 +160,13 @@ class Game extends \Bga\GameFramework\Table
             $sv[$playerId] = $village->marshal($current_player_id == $playerId);
         }
         return [
-            'season' => $data->season?->value,
+            'season' => $model->season()?->value,
             'startPlayerId' => $startPlayerId,
-            'dock' => $data->dock->marshal(),
-            'market' => $data->market->marshal(),
-            'skillCount' => $data->skillPile->size(),
-            'greenCount' => $data->workerStock->greensSize(),
-            'bagCount' => $data->workerStock->bagSize(),
+            'dock' => $model->dock()->marshal(),
+            'market' => $model->market()->marshal(),
+            'skillCount' => $model->skillPile()->size(),
+            'greenCount' => $model->workerStock()->greensSize(),
+            'bagCount' => $model->workerStock()->bagSize(),
             'villages' => $sv,
             'translations' => [
                 'tiles' => array_combine(

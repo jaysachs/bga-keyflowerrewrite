@@ -55,8 +55,8 @@ class SeasonSetup extends AbstractState
         $this->game->notify->all('newSeason', 'Change of season to ${season}', [
             'season' => $seasonChangeData['season']->value,
             'startPlayerId' => $startPlayerId,
-            'dock' => $model->allData()->dock->marshal(),
-            'market' => $model->allData()->market->marshal()
+            'dock' => $model->dock()->marshal(),
+            'market' => $model->market()->marshal()
         ]);
 
         return PlayerTurn::class;

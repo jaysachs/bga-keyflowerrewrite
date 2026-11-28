@@ -100,7 +100,7 @@ class PlayerTurn extends AbstractState {
                 $activationInfo[] = $ai;
             }
         }
-        foreach ($model->allData()->villages as $v) {
+        foreach ($model->villages() as $v) {
             foreach ($v->tiles() as $tile) {
                 $ai = $this->activateableInfo($village, $moveableBids, $tile, $hasBoat4b);
                 if ($ai) {
