@@ -41,7 +41,7 @@ class Model {
 
     private ?AllGameData $_allData = null;
 
-    public function allData(): AllGameData {
+    private function allData(): AllGameData {
         if ($this->_allData === null) {
             $this->_allData = $this->ps->readAllData();
         }
@@ -176,7 +176,7 @@ class Model {
         return $this->allData()->villages;
     }
 
-    private function villageFor(int $playerId): Village {
+    public function villageFor(int $playerId): Village {
         $villages = & $this->villages();
         return $villages[$playerId];
     }
