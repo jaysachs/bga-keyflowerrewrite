@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -713,7 +712,6 @@ class Model {
             $this->market()->lots(),
             fn (MarketLot $lot) => $lot->type->isTurnOrder() && !$lot->highBid()->isEmpty());
         if (count($wonTurnOrderTiles) == 0) {
-            Log::error("no turn order tiles were won");
             return null;
         }
         $lot = array_shift($wonTurnOrderTiles);
