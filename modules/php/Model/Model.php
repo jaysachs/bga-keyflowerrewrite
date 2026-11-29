@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -683,6 +682,9 @@ class Model {
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
         $collectedWorkers = $this->collectVillageWorkers();
+        foreach ($discardedLots as $lot) {
+            $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
+        }
         // FIXME: optimize this!
         $this->ps->saveAllData($this->allData());
 
@@ -704,7 +706,7 @@ class Model {
         return $nextPlayerNeedingBoat;
     }
 
-    /** @return array{winningPlayerId:int,needsBoat:bool,lotId:int}|null */
+    /** @return array{winningPlayerId:int,needsBoat:bool,lot:MarketLot,winningBid:WorkerGroup}|null */
     function processNextTurnOrderTile(): ?array {
         $wonTurnOrderTiles = array_filter(
             $this->market()->lots(),
@@ -712,8 +714,6 @@ class Model {
         if (count($wonTurnOrderTiles) == 0) {
             return null;
         }
-        // FIXME: verify this sort is right precedence
-        usort($wonTurnOrderTiles, fn ($t1, $t2) => strcmp($t1->type->value, $t2->type->value));
         $lot = array_shift($wonTurnOrderTiles);
         $winningBid = $lot->highBid();
         $winningPlayerId = $lot->winningPlayerId();
@@ -724,9 +724,10 @@ class Model {
         }
         return [
             "winningPlayerId" => $winningPlayerId,
+            "winningBid" => $winningBid,
             // "startPlayerTo" => ...
-            "lotId" => $lot->tile_id,
-            "needsBoat" => true,
+            "lot" => $lot,
+            "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
         ];
     }
 

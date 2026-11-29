@@ -61,4 +61,6 @@ class AllGameData {
     public Market $market;
     public Dock $dock;
 
+    /** @var array<int,TileType>  id => type */
+    public array $discardedTiles = [];
 }
