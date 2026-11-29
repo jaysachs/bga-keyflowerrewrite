@@ -1,20 +1,18 @@
-import { KFGameDatas, KFPlayer, ResourceType, Season, SkillType, TileType, WorkerColor } from "../kfdata";
+import type { KFGameDatas, ResourceType, Season, SkillType, TileType, WorkerColor } from "../kfdata";
 import { TileDescription, tileDescriptions } from "./tiledescs";
 
 /**
  * Names in the player's language, from the server's tables (`gamedatas.translations`). It has no
- * HTML of its own; components that show names are constructed with it. Reads the tables when
- * asked, so it can be created before the game data arrives. Each name falls back to the raw value
+ * HTML of its own; components that show names are constructed with it. Gets the tables in
+ * setup(), so it can be created before the game data arrives. Each name falls back to the raw value
  * (e.g. "keystonequarry", "blue") if the server sent none for it.
  */
 export class TranslationComponent {
 
-    private translations: typeof this.bga.gameui.gamedatas.translations;
+    private translations: KFGameDatas['translations'];
 
-    public constructor(private bga: Bga<KFPlayer, KFGameDatas>) {}
-
-    public setup(): void {
-        this.translations = this.bga.gameui.gamedatas.translations;
+    public setup(translations: KFGameDatas['translations']): void {
+        this.translations = translations;
     }
 
     public tileDescription(tiletype: TileType): TileDescription {
