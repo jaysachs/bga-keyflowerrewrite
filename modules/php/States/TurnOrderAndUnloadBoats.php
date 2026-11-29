@@ -49,11 +49,11 @@ class TurnOrderAndUnloadBoats extends AbstractState
         if ($turnOrderTileData !== null) {
             $winningPlayerId = $turnOrderTileData["winningPlayerId"];
             $lot = $turnOrderTileData["lot"];
-            $this->notify->all('turnOrderTileWon', '${winning_player_name} won ${tile}', [
+            $this->notify->all('turnOrderTileWon', '${winning_player_name} won ${tiletype}', [
                 'winning_player_id' => $winningPlayerId,
                 'winning_player_name' => $this->game->getPlayerNameById($winningPlayerId),
                 'tile_id' => $lot->tile_id,
-                'tile' => $lot->type->marshal(),
+                'tiletype' => $lot->type->marshal(),
                 'winning_bid' => $turnOrderTileData["winningBid"]->marshal()
             ]);
             if ($turnOrderTileData["needsBoat"]) {
