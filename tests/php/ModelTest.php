@@ -30,7 +30,7 @@ use Bga\Games\keyflowerrewrite\Model\{
 class TestStore implements PersistentStore {
     public int $passes = 0;
 
-    function __construct(public AllGameData $allData) {}
+    function __construct(public AllGameData $allData = new AllGameData([], null)) {}
 
     #[Override]
     public function readAllData(): AllGameData
@@ -95,9 +95,8 @@ final class ModelTest extends TestBase {
 
     public function testNextSeason(): void {
         $pids = [self::PID1, self::PID2];
-        $ps = new TestStore(AllGameData::newGameDataFor($pids));
-        // make it non-identical
-        $ps->saveAllData(AllGameData::newGameDataFor($pids));
+        $ps = new TestStore();
+        Model::createNewGame($pids, $ps);
         $this->model = new Model(0, $ps);
 
         foreach (Season::cases() as $season) {
@@ -138,31 +137,21 @@ final class ModelTest extends TestBase {
     }
 
     private int $lastWorkerId = 1000;
-    private int $lastTileId = 2000;
     private int $lastLotId = 3000;
     private int $lastResourceId = 4000;
-    /** @var list<TileType> */
-    private array $homeTiles;
 
     private Model $model;
-    private TestStore $ps;
 
     public function setUp(): void {
-        $this->homeTiles = TileType::initialHomeTiles();
-        $pids = [self::PID1, self::PID2];
-
-        $data = AllGameData::newGameDataFor($pids);
+        $testStore = new TestStore();
+        $data = Model::createNewGame([self::PID1, self::PID2], $testStore);
         $data->market->removeUnbidLots();
-        $this->ps = new TestStore($data);
-        // make it non-identical
-        $this->ps->saveAllData(AllGameData::newGameDataFor($pids));
+        $testStore->saveAllData($data);
 
-        $this->model = new Model(self::PID1, $this->ps);
-        $allData = $this->model->allData();
-        $allData->villages = [
-            self::PID1 => $this->makeVillage(self::PID1),
-            self::PID2 => $this->makeVillage(self::PID2)
-        ];
+        $this->model = new Model(self::PID1, $testStore);
+        foreach ($this->model->villages() as $village) {
+            $village->workers()->takeNWorkersOfColor(40, WorkerColor::ONE);
+        }
     }
 
     private const PID1 = 101;
@@ -198,28 +187,12 @@ final class ModelTest extends TestBase {
         return new WorkerGroup($w);
     }
 
-    private function makeVillage(int $pid, int $red = 0, int $blue = 0, int $yellow = 0, int $green = 0): Village {
-        $workers = new WorkerGroup();
-        for ($i = 0; $i < $red; $i++) {
-            $workers->add($this->makeWorker(WorkerColor::RED));
-        }
-        for ($i = 0; $i < $blue; $i++) {
-            $workers->add($this->makeWorker(WorkerColor::BLUE));
-        }
-        for ($i = 0; $i < $yellow; $i++) {
-            $workers->add($this->makeWorker(WorkerColor::YELLOW));
-        }
-        /** @var TileType */
-        $home = array_shift($this->homeTiles);
-        return new Village($pid, [ new VillageTile($this->lastTileId++, $home, 1, 0, $pid) ], $workers, new SkillSet(), [], [], false);
-    }
-
     public function testActivate_boat4b_works(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
         $worker = $this->makeWorker(WorkerColor::YELLOW);
-        $this->model->allData()->workerStock->takeFromBag(200);
-        $this->model->AllData()->workerStock->putInBag($worker);
+        $this->model->workerStock()->takeFromBag(200);
+        $this->model->workerStock()->putInBag($worker);
         $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), 1, self::PID1));
 
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
@@ -233,8 +206,8 @@ final class ModelTest extends TestBase {
     public function testActivate_boat4b_failsIfFirstWorkers(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $worker = $this->makeWorker(WorkerColor::YELLOW);
-        $this->model->allData()->workerStock->takeFromBag(200);
-        $this->model->allData()->workerStock->putInBag($worker);
+        $this->model->workerStock()->takeFromBag(200);
+        $this->model->workerStock()->putInBag($worker);
         $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), 1, self::PID1));
 
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
@@ -246,8 +219,8 @@ final class ModelTest extends TestBase {
     public function testActivate_resourcesFromMarketLot(): void {
         $lot1 = $this->addLot(TileType::KEYWOOD);
         $resource = $this->makeResource(ResourceType::WOOD);
-        $this->model->allData()->resourceStock->take(ResourceType::WOOD, 100);
-        $this->model->allData()->resourceStock->add($resource);
+        $this->model->resourceStock()->take(ResourceType::WOOD, 100);
+        $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0);
@@ -259,8 +232,8 @@ final class ModelTest extends TestBase {
         $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), 1, self::PID1);
         $this->model->village()->placeTile($tile);
         $resource = $this->makeResource(ResourceType::WOOD);
-        $this->model->allData()->resourceStock->take(ResourceType::WOOD, 100);
-        $this->model->allData()->resourceStock->add($resource);
+        $this->model->resourceStock()->take(ResourceType::WOOD, 100);
+        $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0);
@@ -270,10 +243,10 @@ final class ModelTest extends TestBase {
 
     public function testActivate_resourcesFromOtherVillage(): void {
         $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), 1, self::PID2);
-        $this->model->allData()->villages[self::PID2]->placeTile($tile);
+        $this->model->villageFor(self::PID2)->placeTile($tile);
         $resource = $this->makeResource(ResourceType::WOOD);
-        $this->model->allData()->resourceStock->take(ResourceType::WOOD, 100);
-        $this->model->allData()->resourceStock->add($resource);
+        $this->model->resourceStock()->take(ResourceType::WOOD, 100);
+        $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0);
@@ -285,8 +258,8 @@ final class ModelTest extends TestBase {
     public function testActivate_emptyLot(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $worker = $this->makeWorker(WorkerColor::YELLOW);
-        $this->model->allData()->workerStock->takeFromBag(200);
-        $this->model->AllData()->workerStock->putInBag($worker);
+        $this->model->workerStock()->takeFromBag(200);
+        $this->model->workerStock()->putInBag($worker);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0);
@@ -298,8 +271,8 @@ final class ModelTest extends TestBase {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
         $worker = $this->makeWorker(WorkerColor::YELLOW);
-        $this->model->allData()->workerStock->takeFromBag(200);
-        $this->model->AllData()->workerStock->putInBag($worker);
+        $this->model->workerStock()->takeFromBag(200);
+        $this->model->workerStock()->putInBag($worker);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0);
@@ -325,9 +298,9 @@ final class ModelTest extends TestBase {
 
     public function testActivate_costPaid(): void {
         $lot1 = $this->addLot(TileType::FAIR);
-        $this->model->allData()->workerStock->takeGreens(100);
+        $this->model->workerStock()->takeGreens(100);
         $reward = $this->makeWorker(WorkerColor::GREEN);
-        $this->model->allData()->workerStock->putGreen($reward);
+        $this->model->workerStock()->putGreen($reward);
         $pmt = $this->makeWorker(WorkerColor::RED);
         $this->model->village()->addWorker($pmt);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);

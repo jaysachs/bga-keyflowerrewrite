@@ -47,7 +47,7 @@ class SkillSet implements Marshalable {
     public static function forNewGame() : SkillSet {
         $lastId = 4000;
         $ss = new SkillSet();
-        foreach (SkillType::cases() as $st) {
+        foreach (SkillType::concreteCases() as $st) {
             for ($i = 0; $i < 16; ++$i) {
                 $ss->add(new Skill(++$lastId, $st));
             }
@@ -60,15 +60,13 @@ class SkillSet implements Marshalable {
         /** @var list<int> */
         $ids = array_keys($this->skills);
         Arrays::shuffle($ids);
-        $ss = new SkillSet();
         if ($n > count($ids)) {
             $n = count($ids);
         }
-        for ($i = 0; $i < $n; $i++) {
-            /** @var int $id */
-            $id = array_shift($ids);
-            $ss->add($this->skills[$id]);
-            unset($this->skills[$id]);
+        array_splice($ids, $n);
+        $ss = new SkillSet();
+        while (($id = array_shift($ids)) !== null) {
+            $ss->add($this->takeSkillById($id));
         }
         return $ss;
     }

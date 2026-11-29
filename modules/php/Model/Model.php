@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -41,11 +40,63 @@ class Model {
 
     private ?AllGameData $_allData = null;
 
-    public function allData(): AllGameData {
+    private function allData(): AllGameData {
         if ($this->_allData === null) {
             $this->_allData = $this->ps->readAllData();
         }
         return $this->_allData;
+    }
+
+    /**
+     * @param list<int> $playerIds
+     */
+    public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
+        $numPlayers = count($playerIds);
+        if ($numPlayers < 2 || $numPlayers > 6) {
+            throw new InvalidArgumentException("player count must be between 2 and 6");
+        }
+
+        $result = new AllGameData($playerIds, null);
+        $result->workerStock = WorkerStock::forNewGame();
+        $result->skillPile = SkillSet::forNewGame();
+        $result->resourceStock = ResourceSet::forNewGame();
+        $result->tilesStock = TilesStock::forNewGame($numPlayers);
+
+        $homes = TileType::initialHomeTiles();
+        shuffle($homes);
+        array_splice($homes, $numPlayers);
+        $min = TileType::HOME6;
+        foreach ($homes as $home) {
+            if ($home->value < $min->value) {
+                $min = $home;
+            }
+        }
+
+        $lastTileId = 1100;
+        $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
+        $perPlayer = intval(count($winterTiles) / $numPlayers);
+        foreach ($playerIds as $playerId) {
+            $workers = $result->workerStock->takeFromBag(8);
+            $wts = array_splice($winterTiles, 0, $perPlayer);
+            /** @var TileType */
+            $home = array_shift($homes);
+            $result->villages[$playerId] = new Village(
+                $playerId,
+                [new VillageTile(++$lastTileId, $home, RowCol::fromRowCol(0, 0), 1, $playerId)],
+                $workers,
+                new SkillSet(),
+                $wts,
+                [],
+                $home == $min);
+        }
+
+        $result->dock = Dock::forNewGame($numPlayers);
+        $result->market = new Market();
+
+        $result->season = null;
+
+        $ps->saveAllData($result);
+        return $result;
     }
 
     /** @return array{startPlayerId:int,season:Season} */
@@ -65,12 +116,12 @@ class Model {
 
         // shuffle bag workers?
 
-        $this->dock()->replenish($this->allData()->workerStock, $this->allData()->skillPile);
+        $this->dock()->replenish($this->workerStock(), $this->skillPile());
 
-        $this->market()->replenish($season, $this->allData()->tilesStock);
+        $this->market()->replenish($season, $this->tilesStock());
 
         $startPlayerId = 0;
-        foreach ($this->allData()->villages as $village) {
+        foreach ($this->villages() as $village) {
             if ($village->hasStartPlayer()) {
                 if ($startPlayerId <> 0) {
                     throw new InvalidArgumentException("two players have start player?!");
@@ -103,12 +154,28 @@ class Model {
         return $this->allData()->market;
     }
 
+    public function resourceStock(): ResourceSet {
+        return $this->allData()->resourceStock;
+    }
+
+    public function workerStock(): WorkerStock {
+        return $this->allData()->workerStock;
+    }
+
+    public function skillPile(): SkillSet {
+        return $this->allData()->skillPile;
+    }
+
+    private function tilesStock(): TilesStock {
+        return $this->allData()->tilesStock;
+    }
+
     /** @return array<int,Village> */
-    private function & villages(): array {
+    public function & villages(): array {
         return $this->allData()->villages;
     }
 
-    private function villageFor(int $playerId): Village {
+    public function villageFor(int $playerId): Village {
         $villages = & $this->villages();
         return $villages[$playerId];
     }
@@ -304,6 +371,139 @@ class Model {
         return new ActivationPayment($worker, $skill);
     }
 
+
+    private function applyActivationPayment(int $playerId, ActivationPayment $payment): void {
+        $worker = $payment->worker;
+        $skill = $payment->skill;
+
+        if ($worker) {
+            $this->workerStock()->putInBag($worker);
+            $this->villageFor($playerId)->takeWorker($worker->id);
+        } else if ($skill) {
+            $this->skillPile()->add($skill);
+            $this->villageFor($playerId)->takeSkill($skill->id);
+        }
+
+    }
+
+    private function takeActivationRewards(ActivationReward $rewardType, ?ResourceType $requested): ProductionResult {
+        $skills = new SkillSet();
+        $resources = new ResourceSet();
+        $workers = new WorkerGroup();
+        $upgrades = null;
+
+        switch ($rewardType) {
+            case ActivationReward::RESOURCE_1:
+                if (!$requested) {
+                    throw new InvalidArgumentException("selected resource reward requires a specific type requested");
+                }
+                $resources->addAll($this->resourceStock()->take($requested, 1));
+                $requested = null;
+                break;
+            case ActivationReward::GOLD:
+                $resources = $this->resourceStock()->take(ResourceType::GOLD, 1);
+                break;
+            case ActivationReward::GOLD_2:
+                $resources = $this->resourceStock()->take(ResourceType::GOLD, 2);
+                break;
+            case ActivationReward::GOLD_3:
+                $resources = $this->resourceStock()->take(ResourceType::GOLD, 3);
+                break;
+            case ActivationReward::WOOD:
+                $resources = $this->resourceStock()->take(ResourceType::WOOD, 1);
+                break;
+            case ActivationReward::WOOD_2:
+                $resources = $this->resourceStock()->take(ResourceType::WOOD, 2);
+                break;
+            case ActivationReward::WOOD_3:
+                $resources = $this->resourceStock()->take(ResourceType::WOOD, 3);
+                break;
+            case ActivationReward::IRON:
+                $resources = $this->resourceStock()->take(ResourceType::IRON, 1);
+                break;
+            case ActivationReward::IRON_2:
+                $resources = $this->resourceStock()->take(ResourceType::IRON, 2);
+                break;
+            case ActivationReward::IRON_3:
+                $resources = $this->resourceStock()->take(ResourceType::IRON, 3);
+                break;
+            case ActivationReward::STONE:
+                $resources = $this->resourceStock()->take(ResourceType::STONE, 1);
+                break;
+            case ActivationReward::STONE_2:
+                $resources = $this->resourceStock()->take(ResourceType::STONE, 2);
+                break;
+            case ActivationReward::STONE_3:
+                $resources = $this->resourceStock()->take(ResourceType::STONE, 3);
+                break;
+            case ActivationReward::IRON_GOLD:
+                $resources = $this->resourceStock()->take(ResourceType::IRON, 1);
+                $resources->addAll($this->resourceStock()->take(ResourceType::GOLD, 1));
+                break;
+            case ActivationReward::WOOD_GOLD:
+                $resources = $this->resourceStock()->take(ResourceType::WOOD, 1);
+                $resources->addAll($this->resourceStock()->take(ResourceType::GOLD, 1));
+                break;
+            case ActivationReward::STONE_GOLD:
+                $resources = $this->resourceStock()->take(ResourceType::STONE, 1);
+                $resources->addAll($this->resourceStock()->take(ResourceType::GOLD, 1));
+                break;
+            case ActivationReward::RESOURCE_3:
+                $resources = $this->resourceStock()->take(ResourceType::WOOD, 1);
+                $resources->addAll($this->resourceStock()->take(ResourceType::STONE, 1));
+                $resources->addAll($this->resourceStock()->take(ResourceType::IRON, 1));
+                break;
+            case ActivationReward::SKILL_ANY:
+                $skills->addSet($this->skillPile()->takeN(1));
+                break;
+            case ActivationReward::SKILL_ANY_2:
+                $skills->addSet($this->skillPile()->takeN(2));
+                break;
+            case  ActivationReward::SKILL_ANY_3:
+                $skills->addSet($this->skillPile()->takeN(3));
+                break;
+            case ActivationReward::WORKER_ANY:
+                $workers = $this->workerStock()->takeFromBag(1);
+                break;
+            case ActivationReward::WORKER_ANY_2:
+                $workers = $this->workerStock()->takeFromBag(2);
+                break;
+            case ActivationReward::WORKER_ANY_3:
+                $workers = $this->workerStock()->takeFromBag(3);
+                break;
+            case ActivationReward::WORKER_GREEN:
+                $workers = $this->workerStock()->takeGreens(1);
+                break;
+            case ActivationReward::WORKER_GREEN_2:
+                $workers = $this->workerStock()->takeGreens(2);
+                break;
+            case ActivationReward::UPGRADE_1:
+                $upgrades = 1;
+                break;
+            case ActivationReward::UPGRADE_2:
+                $upgrades = 2;
+                break;
+            case ActivationReward::UPGRADE_3:
+                $upgrades = 3;
+                break;
+            case ActivationReward::UPGRADE_4:
+                $upgrades = 4;
+                break;
+            case ActivationReward::UPGRADE_5:
+                $upgrades = 5;
+                break;
+            case ActivationReward::UPGRADE_6:
+                $upgrades = 6;
+                break;
+            default:
+                throw new InvalidArgumentException("Unknown reward type: {$rewardType->value}");
+        }
+        if ($requested) {
+            throw new InvalidArgumentException("cannot specify a resource type");
+        }
+        return new ProductionResult($workers, $resources, $skills, $upgrades);
+    }
+
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      */
@@ -353,11 +553,11 @@ class Model {
         }
 
         $payment = $this->computeActivationCost($t, $skill_pmt_id, $worker_pmt_id);
-        $this->allData()->applyActivationPayment($this->activePlayerId, $payment);
+        $this->applyActivationPayment($this->activePlayerId, $payment);
 
         $t->productionActivations()->add($activatingWorkerGroup);
 
-        $result = $this->allData()->takeActivationRewards($rewardType, $requested_reward_type);
+        $result = $this->takeActivationRewards($rewardType, $requested_reward_type);
 
         // TODO: maybe want $destTile as part of ProductionResult; move takeActivationRewards back onto Model?
         // TODO: consider that AllGameData is not that different from Model ... except that it doesnt' persist.
@@ -405,7 +605,7 @@ class Model {
             $losingBids = $lot->removeLosingBids();
             foreach ($losingBids as $pid => $bid) {
                 $pids[] = $pid;
-                $this->allData()->villages[$pid]->addWorkerGroup($bid);
+                $this->villageFor($pid)->addWorkerGroup($bid);
             }
             $result[$lot->tile_id] = $pids;
         }
@@ -419,7 +619,7 @@ class Model {
         foreach ($lots as $lot) {
             $pa = $lot->productionActivations();
             foreach ($pa->activations() as $activation) {
-                $this->allData()->workerStock->putAllInBag($activation);
+                $this->workerStock()->putAllInBag($activation);
             }
         }
         return $lots;
@@ -442,8 +642,8 @@ class Model {
             $winningPlayerId = $lot->winningPlayerId();
             $result[$lot->tile_id] = $winningPlayerId;
             $winningBid = $lot->highBid();
-            $this->allData()->workerStock->putAllInBag($winningBid);
-            $village = $this->allData()->villages[$winningPlayerId];
+            $this->workerStock()->putAllInBag($winningBid);
+            $village = $this->villageFor($winningPlayerId);
             $village->addWonTile(new StockTile($lot->tile_id, $lot->type));
             $pa = $lot->productionActivations();
             foreach ($pa->activations() as $activation) {
@@ -460,7 +660,7 @@ class Model {
      */
     private function collectVillageWorkers(): array {
         $result = [];
-        foreach ($this->allData()->villages as $pid => $village) {
+        foreach ($this->villages() as $pid => $village) {
             $result[$pid] = [];
             foreach ($village->tiles() as $tile) {
                 $pa = $tile->productionActivations();
@@ -482,6 +682,9 @@ class Model {
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
         $collectedWorkers = $this->collectVillageWorkers();
+        foreach ($discardedLots as $lot) {
+            $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
+        }
         // FIXME: optimize this!
         $this->ps->saveAllData($this->allData());
 
@@ -503,7 +706,7 @@ class Model {
         return $nextPlayerNeedingBoat;
     }
 
-    /** @return array{winningPlayerId:int,needsBoat:bool,lotId:int}|null */
+    /** @return array{winningPlayerId:int,needsBoat:bool,lot:MarketLot,winningBid:WorkerGroup}|null */
     function processNextTurnOrderTile(): ?array {
         $wonTurnOrderTiles = array_filter(
             $this->market()->lots(),
@@ -511,21 +714,20 @@ class Model {
         if (count($wonTurnOrderTiles) == 0) {
             return null;
         }
-        // FIXME: verify this sort is right precedence
-        usort($wonTurnOrderTiles, fn ($t1, $t2) => strcmp($t1->type->value, $t2->type->value));
         $lot = array_shift($wonTurnOrderTiles);
         $winningBid = $lot->highBid();
         $winningPlayerId = $lot->winningPlayerId();
-        $this->allData()->workerStock->putAllInBag($winningBid);
+        $this->workerStock()->putAllInBag($winningBid);
         $lot->removeAllBids();
         if ($lot->type->awardsStartPlayer()) {
            // $model->awardStartPlayerTo($winningPlayerId);
         }
         return [
             "winningPlayerId" => $winningPlayerId,
+            "winningBid" => $winningBid,
             // "startPlayerTo" => ...
-            "lotId" => $lot->tile_id,
-            "needsBoat" => true,
+            "lot" => $lot,
+            "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
         ];
     }
 

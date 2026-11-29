@@ -20,6 +20,7 @@ import { BaseGame } from "./libs/basegame";
 import { Html } from "./libs/html";
 import { activePlayersChanged } from "./states/base";
 import { PlayerTurnState } from "./states/player_turn";
+import { EndOfSeasonState, ExpandVillagesState, SelectBoatState, TurnOrderAndUnloadBoatsState } from "./states/end_of_season";
 import { SeasonSetupState } from "./states/season_setup";
 import { IDS, View } from "./view";
 import { playingPlayerId } from "./libs/players";
@@ -37,7 +38,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     constructor(bga: Bga<KFPlayer, KFGameDatas>) {
         super(bga);
 
-        this.translationComponent = new TranslationComponent(bga);
+        this.translationComponent = new TranslationComponent();
         this.wordsComponent = new WordsComponent(this.translationComponent);
         this.wordsComponent.registerFormatters(this.textFormatter);
         this.marketComponent = new MarketComponent(bga, this.translationComponent, this.moreAnimations);
@@ -58,7 +59,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
             onEnd: () => this.logManager.processLogs()
         });
 
-        this.translationComponent.setup();
+        this.translationComponent.setup(gamedatas.translations);
         const mainElem = this.makeHtml(
             this.marketComponent.setup(),
             this.dockComponent.setup(),
@@ -92,15 +93,21 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         };
         main.addEventListener('click', e => {
             const tile = tileOf(e);
-            if (tile) { this.tileRulesComponent.show(tile.dataset['kfTile']!); }
+            if (tile) { this.tileRulesComponent.show(tile.dataset['kfTile']!, this.tileNote(tile)); }
         });
         main.addEventListener('keydown', e => {
             const tile = tileOf(e);
             if (tile && tile.getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
                 e.preventDefault();
-                this.tileRulesComponent.show(tile.dataset['kfTile']!);
+                this.tileRulesComponent.show(tile.dataset['kfTile']!, this.tileNote(tile));
             }
         });
+    }
+
+    /** What's on a village tile, for its rules dialog ("On this tile: 2 wood"); empty for other tiles. */
+    private tileNote(tile: HTMLElement): string {
+        const id = tile.id.match(/^kf_tile_(\d+)$/)?.[1];
+        return id ? this.villageComponent.resourceText(Number(id)) : '';
     }
 
     /**
@@ -113,7 +120,11 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
     private registerStates(): void {
         this.bga.states.register('PlayerTurn', new PlayerTurnState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent));
-        this.bga.states.register('SeasonSetup', new SeasonSetupState(this.bga, this.animationManager));
+        this.bga.states.register('SeasonSetup', new SeasonSetupState(this.bga, this.animationManager, this.marketComponent, this.dockComponent, this.panelsComponent));
+        this.bga.states.register('EndOfSeason', new EndOfSeasonState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.moreAnimations));
+        this.bga.states.register('TurnOrderAndUnloadBoats', new TurnOrderAndUnloadBoatsState(this.bga, this.animationManager));
+        this.bga.states.register('SelectBoat', new SelectBoatState(this.bga, this.animationManager, this.dockComponent, this.panelsComponent, this.translationComponent, this.moreAnimations));
+        this.bga.states.register('ExpandVillages', new ExpandVillagesState(this.bga, this.animationManager));
     }
 
     private makeHtml(marketEl: HTMLElement, dockEl: HTMLElement, villagesEl: HTMLElement): HTMLElement {

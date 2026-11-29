@@ -1,4 +1,4 @@
-import { KFGameDatas, KFPlayer, Village, VillageTile, Worker } from "../kfdata";
+import { KFGameDatas, KFPlayer, Resource, ResourceType, StockTile, Village, VillageTile, Worker } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -7,6 +7,7 @@ import { RowCol } from "../rowcol";
 import { activationRows, activationSummary } from "./activations";
 import { TranslationComponent } from "./translation";
 import { playingPlayerId, seatOrder } from "../libs/players";
+import { resourceCounts } from "../libs/resources";
 
 /**
  * All players' villages, yours first, then the others in turn order.
@@ -48,7 +49,7 @@ export class VillageComponent extends BaseComponent<any> {
             // Every tile is a button: a choosable one is chosen, the others show their rules (keyflower.ts)
             el.setAttribute('role', 'button');
             el.tabIndex = 0;
-            el.setAttribute('aria-label', [this.translations.tileName(t.tiletype), activationSummary(t.activations)].filter(x => x).join('. '));
+            el.setAttribute('aria-label', this.tileLabel(t));
             if (can) {
                 el.setAttribute('aria-pressed', String(chosen));
                 el.removeAttribute('aria-haspopup');
@@ -95,6 +96,7 @@ export class VillageComponent extends BaseComponent<any> {
                 Html.img({ classes: 'kf_avatar', attrs: { src: this.bga.players.getPlayerAvatarUrl(village.player_id, 32), alt: '' } }),
                 Html.span({ text: player.name }),
                 village.player_id == playingPlayerId(this.bga) ? Html.span({ classes: 'kf_village_you', text: _('(you)') }) : undefined),
+            this.wonStrip(village),
             // The map scrolls sideways when the village is wider than the screen (phones); the name stays.
             Html.div({ classes: 'kf_village_scroll' },
                 Html.div({
@@ -120,7 +122,99 @@ export class VillageComponent extends BaseComponent<any> {
             uses.id = `kf_uses_${tile.tile_id}`;
             uses.style.cssText = `--kf-row: ${row}; --kf-col: ${col}`;
         }
-        return uses ? [this.tileDiv(tile, row, col), mark, uses] : [this.tileDiv(tile, row, col), mark];
+        const resources = this.resourcesDiv(tile, row, col);
+        return [this.tileDiv(tile, row, col), mark, ...(uses ? [uses] : []), ...(resources ? [resources] : [])];
+    }
+
+    /** The tile's name, its uses this season and what's on it, for screen readers. */
+    private tileLabel(tile: VillageTile): string {
+        return [this.translations.tileName(tile.tiletype), activationSummary(tile.activations), this.resourceText(tile.tile_id)].filter(x => x).join('. ');
+    }
+
+    /** "On this tile: 2 wood, 1 stone", or empty when there's nothing on it. */
+    public resourceText(tileId: number): string {
+        const counts = resourceCounts(this.tile(tileId)?.resources);
+        return counts.length
+            ? _('On this tile: ${resources}').replace('${resources}', counts.map(([r, n]) => `${n} ${this.translations.resource(r)}`).join(', '))
+            : '';
+    }
+
+    /**
+     * What's on the tile, as in the mockup: one pill per kind, wood, stone, iron, gold, with its count,
+     * in rows of two near the tile's bottom. A layer of its own, like the uses, so it doesn't turn with the tile.
+     */
+    private resourcesDiv(tile: VillageTile, row: number, col: number): HTMLElement | undefined {
+        const counts = resourceCounts(tile.resources);
+        if (!counts.length) { return undefined; }
+        const pill = ([r, n]: [ResourceType, number]) => Html.span({ classes: 'kf_res_pill', attrs: { 'data-kf-kind': r } },
+            Html.span({ classes: ['kf_icon', 'kf_icon_resource'], attrs: { 'data-kf-kind': r } }), Html.span({ text: String(n) }));
+        const rows = counts.length > 2 ? [counts.slice(0, -2), counts.slice(-2)] : [counts];
+        return Html.div({ id: `kf_res_${tile.tile_id}`, classes: 'kf_tile_res', attrs: { 'aria-hidden': 'true' }, style: [`--kf-row: ${row}`, `--kf-col: ${col}`] },
+            ...rows.map(r => Html.div({ classes: 'kf_res_row' }, ...r.map(pill))));
+    }
+
+    /**
+     * Adds resources to a village tile (tileActivated's destination): redraws its pills, and flies the
+     * pills of the kinds that got more from `from` (the tile that was used), unless that's the tile itself.
+     */
+    public async addResources(tileId: number, resources: Resource[], from?: DOMRect): Promise<void> {
+        const tile = this.tile(tileId);
+        const tileEl = document.getElementById(`kf_tile_${tileId}`);
+        if (!tile || !tileEl) { console.error(`addResources: no village tile ${tileId}`); return; }
+        if (!resources.length) { return; }
+        tile.resources = [...(tile.resources ?? []), ...resources];
+        const div = this.resourcesDiv(tile, Number(tileEl.style.getPropertyValue('--kf-row')), Number(tileEl.style.getPropertyValue('--kf-col')))!;
+        const old = document.getElementById(div.id);
+        if (old) { old.replaceWith(div); } else { (document.getElementById(`kf_uses_${tileId}`) ?? document.getElementById(`kf_mark_${tileId}`) ?? tileEl).after(div); }
+        tileEl.setAttribute('aria-label', this.tileLabel(tile));
+        const kinds = new Set(resources.map(r => r.type));
+        if (from) {
+            await Promise.all(Array.from(div.querySelectorAll<HTMLElement>('.kf_res_pill')).filter(p => kinds.has(p.dataset['kfKind'] as ResourceType))
+                .map(p => this.animations.animateMove(p, from)));
+        }
+    }
+
+    /**
+     * The tiles won this season, waiting to be placed, beside the village as in the mockup ("Won this
+     * season"); always there, empty when there are none, so a won tile has somewhere to go.
+     */
+    private wonStrip(village: Village): HTMLElement {
+        const won = village.won_tiles ?? [];
+        const strip = Html.div({ id: `kf_won_${village.player_id}`, classes: 'kf_won', attrs: { role: 'group', 'aria-label': _('Won this season') } },
+            Html.span({ classes: 'kf_won_label', text: _('Won this season') }),
+            ...won.map(t => Html.div({ id: `kf_won_tile_${t.tile_id}`, classes: 'kf_tile',
+                attrs: { 'data-kf-tile': t.tiletype, role: 'img', 'aria-label': this.translations.tileName(t.tiletype) },
+                title: this.translations.tileName(t.tiletype) })));
+        strip.hidden = won.length == 0;
+        return strip;
+    }
+
+    /** A tile won at the end of the season, added to the player's strip; returns it, to fly it there. */
+    public addWonTile(playerId: number, tile: StockTile): HTMLElement | undefined {
+        const village = this.bga.gameui.gamedatas.villages[playerId];
+        if (!village) { console.error(`addWonTile: no village for ${playerId}`); return undefined; }
+        village.won_tiles = [...(village.won_tiles ?? []), tile];
+        document.getElementById(`kf_won_${playerId}`)?.replaceWith(this.wonStrip(village));
+        return document.getElementById(`kf_won_tile_${tile.tile_id}`) ?? undefined;
+    }
+
+    /** The workers' rows on a village tile, if it's been used this season. */
+    public usesElement(tileId: number): HTMLElement | undefined {
+        return document.getElementById(`kf_uses_${tileId}`) ?? undefined;
+    }
+
+    /** The workers used on a village tile this season, all uses together. */
+    public usedWorkers(tileId: number): Worker[] {
+        return (this.tile(tileId)?.activations ?? []).flat();
+    }
+
+    /** The end of the season: the workers leave a village tile (to its owner's stock). */
+    public clearUses(tileId: number): void {
+        const tile = this.tile(tileId);
+        if (tile) { tile.activations = []; }
+        this.usesElement(tileId)?.remove();
+        const el = document.getElementById(`kf_tile_${tileId}`);
+        if (tile && el) { el.setAttribute('aria-label', [this.translations.tileName(tile.tiletype), activationSummary(tile.activations)].filter(x => x).join('. ')); }
     }
 
     /** The village tile with this id, in anyone's village. */
@@ -162,7 +256,7 @@ export class VillageComponent extends BaseComponent<any> {
         });
         // A button from the start: until it can be chosen, a tap shows its rules (keyflower.ts)
         Object.entries({ role: 'button', tabindex: '0', 'aria-haspopup': 'dialog',
-            'aria-label': [this.translations.tileName(tile.tiletype), activationSummary(tile.activations)].filter(x => x).join('. ') })
+            'aria-label': this.tileLabel(tile) })
             .forEach(([k, v]) => el.setAttribute(k, v));
         const choose = () => { if (this.selectable.has(tile.tile_id)) { this.dispatch(tile); } };
         el.addEventListener('click', choose);
