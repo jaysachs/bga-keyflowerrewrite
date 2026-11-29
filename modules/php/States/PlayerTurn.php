@@ -51,8 +51,8 @@ class PlayerTurn extends AbstractState {
             game: $game,
             id: 22,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must bid on a tile, use one, or pass'),
-            descriptionMyTurn: clienttranslate('${you} must bid on a tile, use one, or pass'),
+            description: clienttranslate('${actplayer} bids on a tile, uses one, or passes'),
+            descriptionMyTurn: clienttranslate('${you}: bid on a tile, use one, or pass'),
             updateGameProgression: true);
     }
 
