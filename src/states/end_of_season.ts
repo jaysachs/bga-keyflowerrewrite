@@ -124,12 +124,14 @@ export class SelectBoatState extends BaseState {
     }
 
     override onEnteringState(args: { available_boat_ids: number[] }, isCurrentPlayerActive: boolean): void {
+        this.panels.showSeats(false);   // boats are chosen in another order
         if (!isCurrentPlayerActive) { return; }
         this.dock.addHandler(this.onBoat);
         this.dock.setSelectable(args.available_boat_ids ?? []);
     }
 
     override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
+        this.panels.showSeats(true);
         this.dock.removeHandler(this.onBoat);
         this.dock.setSelectable([]);
         this.dock.setSelected(null);

@@ -12,13 +12,15 @@ const SKILLS: SkillType[] = ['anvil', 'pickaxe', 'saw'];
 /**
  * BGA's player panels, as in the mockup. BGA's own parts stay where BGA puts them; this adds, with
  * the CSS: the player's color for the avatar's ring, the active player's mark (kf_active: a bar down
- * the panel's edge and a "Your turn" or "Playing" chip), the start player's meeple after their name
- * (with a tooltip), and in your own panel your workers and tools, and a button with your winter tiles'
+ * the panel's edge and a "Your turn" or "Playing" chip), a chip after each name with the player's place
+ * in this season's turn order (the start player's holds the purple meeple too), and in your own panel your workers and tools, and a button with your winter tiles'
  * count that shows them large in a dialog. The server sends these to you only.
  */
 export class PanelsComponent {
 
     private winterDialog: PopinDialog | undefined;
+    private startPlayerId = 0;
+    private seatsShown = true;
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent,
         private tooltips: TooltipManager, private tileRules: TileRulesComponent) {
@@ -41,20 +43,48 @@ export class PanelsComponent {
     }
 
     /**
-     * Moves the start player's meeple to this player's panel, right after their name: no visible label
-     * (once known, it isn't needed), hover or tap shows one. BGA places the online status and flag
-     * itself, absolutely, so following the name is what keeps it clear of them.
+     * Records the start player and redraws the turn order chips: after each name, the player's place
+     * this season, counted clockwise from the start player, whose chip holds the purple meeple too.
+     * BGA puts your own panel first, so without them you'd count from wherever the meeple is. No
+     * visible label (once known, it isn't needed); hover or tap shows one. BGA places the online status
+     * and flag itself, absolutely, so following the name is what keeps the chip clear of them.
      */
     public setStartPlayer(startPlayerId: number): void {
-        Object.keys(this.bga.gameui.gamedatas.players).map(Number).forEach(id => {
-            this.panel(id).classList.toggle('kf_start_player', id == startPlayerId);
-            document.getElementById(`kf_start_${id}`)?.remove();
+        this.startPlayerId = startPlayerId;
+        this.drawSeats();
+    }
+
+    /**
+     * Shows or hides the turn order numbers, keeping the start player's meeple. They're hidden while
+     * boats are chosen, which goes in a different order (turn order tiles first).
+     */
+    public showSeats(shown: boolean): void {
+        if (shown == this.seatsShown) { return; }
+        this.seatsShown = shown;
+        this.drawSeats();
+    }
+
+    private drawSeats(): void {
+        const order = this.bga.gameui.gamedatas.playerorder.map(Number);
+        const first = Math.max(0, order.indexOf(this.startPlayerId));
+        order.forEach((id, i) => {
+            const isStart = id == this.startPlayerId;
+            const seat = (i - first + order.length) % order.length + 1;
+            this.panel(id).classList.toggle('kf_start_player', isStart);
+            this.panel(id).classList.toggle('kf_seats', this.seatsShown);
+            document.getElementById(`kf_seat_${id}`)?.remove();
+            if (!isStart && !this.seatsShown) { return; }
+            const label = !this.seatsShown ? _('Start player')
+                : isStart ? _('${place}, start player').replace('${place}', seatLabel(seat)) : seatLabel(seat);
+            const chip = this.seatsShown
+                ? Html.span({ id: `kf_seat_${id}`, classes: 'kf_seat', text: String(seat), attrs: { role: 'img', 'aria-label': label } },
+                    ...(isStart ? [Html.span({ classes: 'kf_starter' })] : []))
+                : Html.span({ id: `kf_seat_${id}`, classes: 'kf_starter', attrs: { role: 'img', 'aria-label': label } });
+            document.querySelector(`#player_name_${id} > a`)?.after(chip);
+            if (chip.isConnected) {
+                this.tooltips.add(chip, Html.span({ text: label }));
+            }
         });
-        const meeple = Html.span({ id: `kf_start_${startPlayerId}`, classes: 'kf_starter', attrs: { role: 'img', 'aria-label': _('Start player') } });
-        document.querySelector(`#player_name_${startPlayerId} > a`)?.after(meeple);
-        if (meeple.isConnected) {
-            this.tooltips.add(meeple, Html.span({ text: _('Start player') }));
-        }
     }
 
     /**
@@ -143,6 +173,12 @@ export class PanelsComponent {
             Html.span({ classes: cls, attrs: { ...attrs, role: 'img', 'aria-label': label } }),
             Html.span({ classes: 'kf_count', text: String(n) }));
     }
+}
+
+/** "1st in turn order this season", for 2 to 6 players. */
+function seatLabel(seat: number): string {
+    return [_('1st in turn order this season'), _('2nd in turn order this season'), _('3rd in turn order this season'),
+        _('4th in turn order this season'), _('5th in turn order this season'), _('6th in turn order this season')][seat - 1] ?? '';
 }
 
 function workerLabel(c: WorkerColor): string {
