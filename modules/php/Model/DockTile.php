@@ -31,7 +31,8 @@ use InvalidArgumentException;
 
 // TODO: Rename to Boat? need to distinguish from summer boats though. Boats & SummerBoats ?
 class DockTile implements Marshalable {
-    public function __construct(public readonly int $id, public TileType $type, private WorkerGroup $passengers = new WorkerGroup(), private SkillSet $cargo = new SkillSet()) {
+
+    public function __construct(public readonly int $id, public TileType $type, private int $takenBy = 0, private WorkerGroup $passengers = new WorkerGroup(), private SkillSet $cargo = new SkillSet()) {
         if (!$this->type->isStandardBoat()) {
             throw new InvalidArgumentException("only standard boats permitted at docks {$this->type->value}");
         }
@@ -63,10 +64,11 @@ class DockTile implements Marshalable {
         return $this->cargo->takeN(100);
     }
 
-    public function refill(WorkerStock $workerStock, SkillSet $skillPile): void {
+    public function replenish(WorkerStock $workerStock, SkillSet $skillPile): void {
         if (!$this->passengers->isEmpty() || !$this->cargo->isEmpty()) {
             throw new InvalidArgumentException("boat {$this->type->value} not empty");
         }
+        $this->takenBy = 0;
         $this->passengers = $workerStock->takeFromBag($this->type->passengerCapacity());
         $this->cargo->addSet($skillPile->takeN($this->type->cargoCapacity()));
     }
@@ -79,12 +81,20 @@ class DockTile implements Marshalable {
         $this->type = $next;
     }
 
+    public function setTakenByPlayer(int $playerId): void {
+        $this->takenBy = $playerId;
+    }
+
+    public function takenByPlayer(): int {
+        return $this->takenBy;
+    }
+
     /** @return array<string,mixed> */
     public function marshal(): array {
         return [
             'id' => $this->id,
             'boattype' => $this->type->marshal(),
-            // FIXME: need positions
+            'taken_by' => $this->takenBy,
             'passengers' => $this->passengers()->marshal(),
             'cargo' => $this->cargo()->marshal()
         ];

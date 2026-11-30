@@ -7,7 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     ActivationResult,
     AllGameData,
     BidResult,
-    Market,
+    DockTile,
     MarketLot,
     Model,
     MovedBid,
@@ -18,27 +18,27 @@ use Bga\Games\keyflowerrewrite\Model\{
     ResourceType,
     RowCol,
     Season,
+    Skill,
     SkillSet,
+    SkillType,
     TileType,
-    Village,
     VillageTile,
     Worker,
     WorkerColor,
     WorkerGroup
 };
 
-class TestStore implements PersistentStore {
+class InMemoryStore implements PersistentStore {
     public int $passes = 0;
+    private bool $startPlayerAwarded = false;
 
     function __construct(public AllGameData $allData = new AllGameData([], null)) {}
 
-    #[Override]
     public function readAllData(): AllGameData
     {
         return $this->allData;
     }
 
-    #[Override]
     public function saveAllData(AllGameData $data): void
     {
         $this->allData = $data;
@@ -78,35 +78,98 @@ class TestStore implements PersistentStore {
         $this->passes = 0;
     }
 
-    /** @var list<int> */
-    private array $needBoats = [];
-    public function setPlayersNeedingBoats(array $playerIds): void {
-        $this->needBoats = $playerIds;
+    public function setStartPlayerAwarded(bool $awarded): void
+    {
+        $this->startPlayerAwarded = $awarded;
     }
 
-    /** @return list<int> $playerIds */
-    public function getPlayersNeedingBoats(): array {
-        return $this->needBoats;
+    public function getStartPlayerAwarded(): bool
+    {
+        return $this->startPlayerAwarded;
     }
-
 }
 
 final class ModelTest extends TestBase {
 
+    private int $lastWorkerId = 1000;
+    private int $lastLotId = 3000;
+    private int $lastResourceId = 4000;
+
+    private Model $model;
+    private InMemoryStore $ps;
+
+    public function setUp(): void {
+        $this->ps = new InMemoryStore();
+        $pids = [self::PID1, self::PID2];
+        $data = Model::createNewGame($pids, $this->ps);
+        $data->market->removeUnbidLots();
+        $this->ps->saveAllData($data);
+
+        $this->model = $this->modelFor(self::PID1);
+        foreach ($this->model->villages() as $village) {
+            $village->workers()->takeNWorkersOfColor(40, WorkerColor::ONE);
+        }
+    }
+
+    private const PID1 = 101;
+    private const PID2 = 102;
+    private const ORDER = [ 0 => self::PID1, self::PID1 => self::PID2, self::PID2 => self::PID1 ];
+
+    private function makeResource(ResourceType $type): Resource {
+        return new Resource($this->lastResourceId++, $type);
+    }
+
+    private function makeWorker(WorkerColor $color): Worker {
+        return new Worker($this->lastWorkerId++, $color);
+    }
+
+    /** @param array<int,WorkerGroup> $bids */
+    private function addLot(TileType $type, array $bids = []): MarketLot {
+        $lot = new MarketLot($this->lastLotId++, $type, $bids);
+        $this->model->market()->addLot($lot);
+        return $lot;
+    }
+
+    private function addBoat(TileType $type, WorkerGroup $passengers, SkillSet $cargo): DockTile {
+        $boat = new DockTile(++$this->lastLotId, $type, 0, $passengers, $cargo);
+        $this->model->dock()->add($boat);
+        return $boat;
+    }
+
+    private function modelFor(int $pid): Model {
+        return new Model($pid, self::ORDER, $this->ps);
+    }
+
+    private function initializeVillageWorkers(WorkerColor $color, int $num) : WorkerGroup {
+        $wg = $this->makeWorkerGroup($color, $num);
+        $this->model->village()->addWorkerGroup($wg);
+        return $wg;
+    }
+
+    private function makeWorkerGroup(WorkerColor $color, int $num) : WorkerGroup {
+        $w = [];
+        for ($i = 0; $i < $num; ++$i) {
+            $w[] = $this->makeWorker($color);
+        }
+        return new WorkerGroup($w);
+    }
+
+
+    // next season tests
+
     public function testNextSeason(): void {
         $pids = [self::PID1, self::PID2];
-        $ps = new TestStore();
-        Model::createNewGame($pids, $ps);
-        $this->model = new Model(0, $ps);
+        Model::createNewGame($pids, $this->ps);
 
         foreach (Season::cases() as $season) {
-            $result = $this->model->nextSeason();
+            $model = $this->modelFor(0);
+            $result = $model->nextSeason();
 
             $this->assertEquals($season, $result["season"]);
 
-            $this->assertTrue(array_search($result['startPlayerId'], $pids) !== false, "should have start player");
+            $this->assertTrue($model->currentStartPlayerId() !== 0, "should have start player");
 
-            $newData = $ps->readAllData();
+            $newData = $this->ps->readAllData();
             $lots = $newData->market->lots();
             // 2p has 6 tiles plus 1 start player to bid on
             $this->assertEquals($season == Season::WINTER ? 1 : 7, count($lots), "{$season->value}");
@@ -125,7 +188,6 @@ final class ModelTest extends TestBase {
             foreach ($boats as $boat) {
                 $this->assertEquals($boat->type->passengerCapacity(), $boat->passengers()->size());
                 $this->assertEquals($boat->type->cargoCapacity(), $boat->cargo()->size());
-
                 // simulate end of season stuff
                 $boat->takeAllCargo();
                 $boat->takeAllPassengers();
@@ -136,56 +198,8 @@ final class ModelTest extends TestBase {
         }
     }
 
-    private int $lastWorkerId = 1000;
-    private int $lastLotId = 3000;
-    private int $lastResourceId = 4000;
 
-    private Model $model;
-
-    public function setUp(): void {
-        $testStore = new TestStore();
-        $data = Model::createNewGame([self::PID1, self::PID2], $testStore);
-        $data->market->removeUnbidLots();
-        $testStore->saveAllData($data);
-
-        $this->model = new Model(self::PID1, $testStore);
-        foreach ($this->model->villages() as $village) {
-            $village->workers()->takeNWorkersOfColor(40, WorkerColor::ONE);
-        }
-    }
-
-    private const PID1 = 101;
-    private const PID2 = 102;
-
-    private function makeResource(ResourceType $type): Resource {
-        return new Resource($this->lastResourceId++, $type);
-    }
-
-    private function makeWorker(WorkerColor $color): Worker {
-        return new Worker($this->lastWorkerId++, $color);
-    }
-
-    /** @param array<int,WorkerGroup> $bids */
-    private function addLot(TileType $type, array $bids = []): MarketLot {
-        $lot = new MarketLot($this->lastLotId++, $type, $bids);
-        $this->model->market()->addLot($lot);
-        return $lot;
-    }
-
-
-    private function initializeVillageWorkers(WorkerColor $color, int $num) : WorkerGroup {
-        $wg = $this->makeWorkerGroup($color, $num);
-        $this->model->village()->addWorkerGroup($wg);
-        return $wg;
-    }
-
-    private function makeWorkerGroup(WorkerColor $color, int $num) : WorkerGroup {
-        $w = [];
-        for ($i = 0; $i < $num; ++$i) {
-            $w[] = $this->makeWorker($color);
-        }
-        return new WorkerGroup($w);
-    }
+    // activation tests
 
     public function testActivate_boat4b_works(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
@@ -254,7 +268,6 @@ final class ModelTest extends TestBase {
         $this->assertEquals(new ActivationResult($tile, new ProductionResult(new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), null), $wg, [], $this->model->village()->homeTile()), $result);
     }
 
-
     public function testActivate_emptyLot(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $worker = $this->makeWorker(WorkerColor::YELLOW);
@@ -316,6 +329,9 @@ final class ModelTest extends TestBase {
 
         $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0), "cost not paid should fail");
     }
+
+
+    // bidding tests
 
     public function testBid_emptyLot(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
@@ -447,5 +463,117 @@ final class ModelTest extends TestBase {
         $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
         $this->assertThrows(fn () => $result = $this->model->bid($lot1->tile_id, [$lot2->tile_id], 1, WorkerColor::BLUE));
+    }
+
+
+    // end season tests
+
+    // public function testEndSeason(): void {
+    //     // TODO
+    // }
+
+
+    // turn order and boat selection tests
+
+    public function testTurnOrderAndBoatSelection_2p_turnOrderTileBid(): void {
+        $bid = $this->makeWorkerGroup(WorkerColor::RED, 1);
+        $lot = $this->addLot(TileType::TURN_ORDER_2, [self::PID2 => $bid]);
+        $wg1 = $this->makeWorkerGroup(WorkerColor::RED, 3);
+        $s1 = new Skill(100, SkillType::ANVIL);
+        $ss1 = SkillSet::of($s1);
+        $wg2 = $this->makeWorkerGroup(WorkerColor::BLUE, 2);
+        $s2 = new Skill(101, SkillType::PICKAXE);
+        $ss2 = SkillSet::of($s2);
+        $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
+        $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
+
+        $nt = $this->modelFor(0)->processNextTurnOrderTile();
+        $this->assertEquals([
+            'winningPlayerId' => self::PID2,
+            'winningBid' => $bid,
+            'gotStartPlayer' => true,
+            'lot' => $lot,
+            'needsBoat' => true
+        ], $nt);
+
+        $model = $this->modelFor(self::PID2);
+        $sb = $model->selectBoat($boat1->id);
+        $this->assertEquals([
+            "boat" => $boat1,
+            "passengers" => $wg1,
+            "cargo" => SkillSet::of($s1)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $pid = $model->nextPlayerNeedingBoat();
+        $this->assertEquals(self::PID1, $pid);
+
+        $model = $this->modelFor(self::PID1);
+        $sb = $model->selectBoat($boat2->id);
+        $this->assertEquals([
+            "boat" => $boat2,
+            "passengers" => $wg2,
+            "cargo" => SkillSet::of($s2)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+        $this->assertEquals(null, $model->nextPlayerNeedingBoat());
+    }
+
+    public function testTurnOrderAndBoatSelection_2p_noTurnOrderTileBid(): void {
+        $bid = $this->makeWorkerGroup(WorkerColor::RED, 1);
+        $lot = $this->addLot(TileType::TURN_ORDER_2);
+        $wg1 = $this->makeWorkerGroup(WorkerColor::RED, 3);
+        $s1 = new Skill(100, SkillType::ANVIL);
+        $ss1 = SkillSet::of($s1);
+        $wg2 = $this->makeWorkerGroup(WorkerColor::BLUE, 2);
+        $s2 = new Skill(101, SkillType::PICKAXE);
+        $ss2 = SkillSet::of($s2);
+        $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
+        $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
+
+        $nt = $this->modelFor(0)->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $model = $this->modelFor(self::PID1);
+        $sb = $model->selectBoat($boat1->id);
+        $this->assertEquals([
+            "boat" => $boat1,
+            "passengers" => $wg1,
+            "cargo" => SkillSet::of($s1)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $pid = $model->nextPlayerNeedingBoat();
+        $this->assertEquals(self::PID2, $pid);
+
+        $model = $this->modelFor(self::PID2);
+        $sb = $model->selectBoat($boat2->id);
+        $this->assertEquals([
+            "boat" => $boat2,
+            "passengers" => $wg2,
+            "cargo" => SkillSet::of($s2)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+        $this->assertEquals(null, $model->nextPlayerNeedingBoat());
     }
 }
