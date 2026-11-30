@@ -104,7 +104,7 @@ final class ModelTest extends TestBase {
 
             $this->assertEquals($season, $result["season"]);
 
-            $this->assertTrue(array_search($result['startPlayerId'], $pids) !== false, "should have start player");
+            $this->assertTrue(array_search($result['startPlayerId'], $pids) !== false, "should have start player {$season->value}");
 
             $newData = $ps->readAllData();
             $lots = $newData->market->lots();
@@ -112,7 +112,7 @@ final class ModelTest extends TestBase {
             $this->assertEquals($season == Season::WINTER ? 1 : 7, count($lots), "{$season->value}");
 
             foreach ($lots as $lot) {
-                $this->assertTrue($lot->type->season() == $season || $lot->type->isTurnOrder(), "lots should be spring or start player");
+                $this->assertTrue($lot->type->season() == $season || $lot->type->isTurnOrder(), "lots should be spring or start player {$season->value}");
             }
 
             $boats = $newData->dock->boats();
@@ -121,7 +121,7 @@ final class ModelTest extends TestBase {
                 Season::FALL => [TileType::KEYFLOWER_U, TileType::SEABASTION],
                 Season::WINTER => [TileType::KEYFLOWER_U, TileType::SEABASTION_U]
             };
-            $this->assertEquals($expectedBoats, array_map(fn ($b) => $b->type, $boats));
+            $this->assertEquals($expectedBoats, array_map(fn ($b) => $b->type, $boats), "{$season->value}");
             foreach ($boats as $boat) {
                 $this->assertEquals($boat->type->passengerCapacity(), $boat->passengers()->size());
                 $this->assertEquals($boat->type->cargoCapacity(), $boat->cargo()->size());

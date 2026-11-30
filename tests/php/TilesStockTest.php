@@ -15,7 +15,7 @@ final class TilesStockTest extends TestBase
     public function testForNewGame_summerTiles(): void {
         $stock = TilesStock::forNewGame(6);
         /** @var list<TileType> */
-        $summerTileTypes = array_map(fn ($t) => $t->type, $stock->forSeason(Season::SUMMER));
+        $summerTileTypes = array_map(fn ($t) => $t->type, $stock->takeTilesFor(Season::SUMMER));
         $summerTileValues = array_map(fn ($t) => $t->value, $summerTileTypes);
         $this->assertTrue(count($summerTileTypes) == 10, "should be 10 summer tiles for 6p");
         $this->assertTrue(count(array_unique($summerTileValues)) == 10, "should be 6 unique summer tiles for 6");
