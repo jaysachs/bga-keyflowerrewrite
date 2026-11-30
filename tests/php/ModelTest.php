@@ -30,16 +30,15 @@ use Bga\Games\keyflowerrewrite\Model\{
 
 class InMemoryStore implements PersistentStore {
     public int $passes = 0;
+    private bool $startPlayerAwarded = false;
 
     function __construct(public AllGameData $allData = new AllGameData([], null)) {}
 
-    #[Override]
     public function readAllData(): AllGameData
     {
         return $this->allData;
     }
 
-    #[Override]
     public function saveAllData(AllGameData $data): void
     {
         $this->allData = $data;
@@ -90,6 +89,15 @@ class InMemoryStore implements PersistentStore {
         return $this->needBoats;
     }
 
+    public function setStartPlayerAwarded(bool $awarded): void
+    {
+        $this->startPlayerAwarded = $awarded;
+    }
+
+    public function getStartPlayerAwarded(): bool
+    {
+        return $this->startPlayerAwarded;
+    }
 }
 
 final class ModelTest extends TestBase {
@@ -162,18 +170,17 @@ final class ModelTest extends TestBase {
 
     public function testNextSeason(): void {
         $pids = [self::PID1, self::PID2];
-        $ps = new InMemoryStore();
-        Model::createNewGame($pids, $ps);
-        $this->model = $this->modelFor(0);
+        Model::createNewGame($pids, $this->ps);
 
         foreach (Season::cases() as $season) {
-            $result = $this->model->nextSeason();
+            $model = $this->modelFor(0);
+            $result = $model->nextSeason();
 
             $this->assertEquals($season, $result["season"]);
 
-            $this->assertTrue($this->model->currentStartPlayerId() !== 0, "should have start player");
+            $this->assertTrue($model->currentStartPlayerId() !== 0, "should have start player");
 
-            $newData = $ps->readAllData();
+            $newData = $this->ps->readAllData();
             $lots = $newData->market->lots();
             // 2p has 6 tiles plus 1 start player to bid on
             $this->assertEquals($season == Season::WINTER ? 1 : 7, count($lots), "{$season->value}");

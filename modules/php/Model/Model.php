@@ -663,6 +663,7 @@ class Model {
 
     /** @return array{losingBids:array<int,list<int>>,discardedLots:list<MarketLot>,awardedLots:array<int,int>,collectedWorkers:array<int,list<int>>} */
     public function endSeason(): array {
+        $this->ps->setStartPlayerAwarded(false);
         $losingBids = $this->returnLosingBids();
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();

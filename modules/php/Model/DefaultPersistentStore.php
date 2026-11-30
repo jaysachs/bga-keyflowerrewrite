@@ -30,6 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use Bga\GameFramework\Db\Globals;
 use Bga\Games\keyflowerrewrite\Utils\Db;
 use InvalidArgumentException;
+use Override;
 
 enum PieceType: string {
     case WORKER = "worker";
@@ -72,6 +73,7 @@ class DefaultPersistentStore implements PersistentStore {
     private const GLOBAL_SEASON = 'season';
     private const GLOBAL_PASSES = 'passes';
     private const GLOBAL_PLAYERS_NEEDING_BOATS = 'needboat';
+    private const GLOBAL_START_PLAYER_AWARDED = 'startPlayerAwarded';
 
     public function readAllData(): AllGameData {
         $playerIds = array_map(fn ($p) => intval($p), $this->db->getSingleFieldList('SELECT player_id FROM player'));
@@ -466,5 +468,16 @@ class DefaultPersistentStore implements PersistentStore {
     public function getPlayersNeedingBoats(): array {
         /** @phpstan-ignore return.type */
         return $this->globals->get(self::GLOBAL_PLAYERS_NEEDING_BOATS, []);
+    }
+
+    public function setStartPlayerAwarded(bool $awarded): void
+    {
+        $this->globals->set(self::GLOBAL_START_PLAYER_AWARDED, $awarded);
+    }
+
+    public function getStartPlayerAwarded(): bool
+    {
+        /** @phpstan-ignore return.type */
+        return $this->globals->get(self::GLOBAL_START_PLAYER_AWARDED, false);
     }
 }
