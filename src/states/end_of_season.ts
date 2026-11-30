@@ -173,14 +173,26 @@ export class SelectBoatState extends BaseState {
 export class TurnOrderAndUnloadBoatsState extends BaseState {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
-        private market: MarketComponent, private animations: MoreAnimations) {
+        private market: MarketComponent, private panels: PanelsComponent, private animations: MoreAnimations) {
         super(bga, animationManager);
     }
 
-    async notif_turnOrderTileWon(args: { winning_player_id: number, tile_id: number }) {
+    async notif_turnOrderTileWon(args: { winning_player_id: number, tile_id: number, gotStartPlayer?: boolean }) {
         const bid = this.market.shownBid(args.tile_id, args.winning_player_id);
         if (bid) { await this.animations.fadeOut(bid); }
         this.market.removeBid(args.tile_id, args.winning_player_id);
+        if (args.gotStartPlayer) { this.setStartPlayer(args.winning_player_id); }
+    }
+
+    /** Nobody won the start player's turn order tile: once the boats are taken, it passes clockwise. */
+    async notif_startPlayerMoved(args: { player_id: number }) {
+        this.setStartPlayer(args.player_id);
+    }
+
+    /** The meeple and the turn order chips follow the start player. */
+    private setStartPlayer(playerId: number): void {
+        Object.values(this.bga.gameui.gamedatas.villages).forEach(v => v.has_start_player = v.player_id == playerId);
+        this.panels.setStartPlayer(playerId);
     }
 }
 
