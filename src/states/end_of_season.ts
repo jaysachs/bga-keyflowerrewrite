@@ -164,16 +164,42 @@ export class SelectBoatState extends BaseState {
     }
 }
 
-/** Turn order tiles and boats are worked out on the server; nothing to show between them yet. */
-export class TurnOrderAndUnloadBoatsState extends BaseState {}
+/**
+ * Turn order tiles are worked out on the server, in their printed order (#81): each one's winner
+ * chooses a boat next. The winning bid goes to the bag, as on the other won tiles; the tile stays.
+ */
+export class TurnOrderAndUnloadBoatsState extends BaseState {
+
+    constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
+        private market: MarketComponent, private animations: MoreAnimations) {
+        super(bga, animationManager);
+    }
+
+    async notif_turnOrderTileWon(args: { winning_player_id: number, tile_id: number }) {
+        const bid = this.market.shownBid(args.tile_id, args.winning_player_id);
+        if (bid) { await this.animations.fadeOut(bid); }
+        this.market.removeBid(args.tile_id, args.winning_player_id);
+    }
+}
 
 /**
  * Placing won tiles (#68's ExpandVillages) isn't built yet on either side: for now a Confirm button,
- * so a game can go on to the next season.
+ * so a game can go on to the next season. Everyone places at once, and BGA marks the players active
+ * only after entering the state, so the button follows activation changes too (on a reload, the
+ * players are already active on entering).
  */
 export class ExpandVillagesState extends BaseState {
     override onEnteringState(args: any, isCurrentPlayerActive: boolean): void {
-        if (!isCurrentPlayerActive) { return; }
-        this.bga.statusBar.addActionButton(_('Confirm'), () => this.bga.actions.performAction('actConfirm'));
+        this.showConfirm(isCurrentPlayerActive);
+    }
+
+    override onPlayerActivationChange(args: any, isCurrentPlayerActive: boolean): void {
+        super.onPlayerActivationChange(args, isCurrentPlayerActive);
+        this.showConfirm(isCurrentPlayerActive);
+    }
+
+    private showConfirm(active: boolean): void {
+        this.bga.statusBar.removeActionButtons();
+        if (active) { this.bga.statusBar.addActionButton(_('Confirm'), () => this.bga.actions.performAction('actConfirm')); }
     }
 }
