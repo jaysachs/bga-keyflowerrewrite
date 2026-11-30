@@ -685,19 +685,19 @@ class Model {
     }
 
     public function nextPlayerNeedingBoat(): ?int {
-        /*
-            starting with current start player, and proceeding in table order, find
-            the next player who has not selected a boat
-         */
+        // starting with current start player, and proceeding in table order, find
+        // the next player who has not selected a boat
+
         $startPid = $this->currentStartPlayerId();
         /** @var list<int> */
         $needBoats = $this->ps->getPlayersNeedingBoats();
+
         $pid = $startPid;
-        while (($pid = $this->playerOrder[$pid]) != $startPid) {
+        do {
             if (array_search($pid, $needBoats) !== false) {
                 return $pid;
             }
-        }
+        } while (($pid = $this->playerOrder[$pid]) != $startPid);
         return null;
     }
 
@@ -717,8 +717,8 @@ class Model {
         $gotStartPlayer = false;
         if ($lot->type->awardsStartPlayer()) {
             $gotStartPlayer = true;
-            $this->villageFor($this->currentStartPlayerId())->setHasStartPlayer(false);
-            $this->villageFor($winningPlayerId)->setHasStartPlayer(true);
+            $this->ps->setStartPlayerAwarded(true);
+            $this->setStartPlayerId($winningPlayerId);
         }
         $this->hackSaveAll();
         return [
@@ -728,6 +728,11 @@ class Model {
             "lot" => $lot,
             "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
         ];
+    }
+
+    private function setStartPlayerId(int $pid): void {
+        $this->villageFor($this->currentStartPlayerId())->setHasStartPlayer(false);
+        $this->villageFor($pid)->setHasStartPlayer(true);
     }
 
     public function currentStartPlayerId(): int {
@@ -780,9 +785,6 @@ class Model {
         array_splice($needBoats, $i, 1);
         $this->ps->setPlayersNeedingBoats($needBoats);
 
-        // TODO: if no start player awarded, move start player to next player in board order
-        //  see rules End Of Season:5.a.iv
-
         $this->hackSaveAll();
 
         return [
@@ -790,6 +792,20 @@ class Model {
             "cargo" => $cargo,
             "passengers" => $passengers
         ];
+    }
+
+    public function moveStartPlayerIfNotAwarded(): ?int
+    {
+        $needBoats = $this->ps->getPlayersNeedingBoats();
+        if (count($needBoats) > 0) {
+            throw new InvalidArgumentException("can't move start player until all boats awarded");
+        }
+        $newStartPlayer = null;
+        if (!$this->ps->getStartPlayerAwarded()) {
+            $newStartPlayer = $this->playerOrder[$this->currentStartPlayerId()];
+            $this->setStartPlayerId($newStartPlayer);
+        }
+        return $newStartPlayer;
     }
 
     public function passTurn(): void {

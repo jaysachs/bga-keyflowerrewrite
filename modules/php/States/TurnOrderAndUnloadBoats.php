@@ -65,6 +65,15 @@ class TurnOrderAndUnloadBoats extends AbstractState
             $this->gamestate?->changeActivePlayer($nextPlayerNeedingBoat);
             return SelectBoat::class;
         }
+
+        // if we're done selecting boats and awarding turn order tiles, follow rules End Of Season:5.a.iv:
+        //   If no player was awarded start player, after all boats taken, move start player to next player in table order
+        $startPlayerId = $model->moveStartPlayerIfNotAwarded();
+        if ($startPlayerId !== null) {
+            $this->notify->all('startPlayerMoved', 'Start player passes to ${player_name}',[
+                'player_id' => $startPlayerId
+            ]);
+        }
         return ExpandVillages::class;
     }
 }
