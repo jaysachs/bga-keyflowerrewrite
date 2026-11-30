@@ -43,8 +43,8 @@ class SelectBoat extends AbstractState {
             game: $game,
             id: 26,
             type: StateType::ACTIVE_PLAYER,
-            description: clienttranslate('${actplayer} must select a boat'),
-            descriptionMyTurn: clienttranslate('${you} must select a boat'),
+            description: clienttranslate('${actplayer} chooses a boat'),
+            descriptionMyTurn: clienttranslate('${you}: choose a boat'),
             updateGameProgression: true);
     }
 

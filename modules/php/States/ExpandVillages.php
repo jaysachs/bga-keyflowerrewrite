@@ -40,8 +40,8 @@ class ExpandVillages extends AbstractState
             game: $game,
             id: 27,
             type: StateType::MULTIPLE_ACTIVE_PLAYER,
-            description: clienttranslate('Players are expanding their villages'),
-            descriptionMyTurn: clienttranslate('You must place won tiles in your village'),
+            description: clienttranslate('Players are placing their won tiles'),
+            descriptionMyTurn: clienttranslate('${you}: place your won tiles in your village'),
             updateGameProgression: false,
         );
     }
