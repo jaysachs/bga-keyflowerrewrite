@@ -164,8 +164,23 @@ export class SelectBoatState extends BaseState {
     }
 }
 
-/** Turn order tiles and boats are worked out on the server; nothing to show between them yet. */
-export class TurnOrderAndUnloadBoatsState extends BaseState {}
+/**
+ * Turn order tiles are worked out on the server, in their printed order (#81): each one's winner
+ * chooses a boat next. The winning bid goes to the bag, as on the other won tiles; the tile stays.
+ */
+export class TurnOrderAndUnloadBoatsState extends BaseState {
+
+    constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
+        private market: MarketComponent, private animations: MoreAnimations) {
+        super(bga, animationManager);
+    }
+
+    async notif_turnOrderTileWon(args: { winning_player_id: number, tile_id: number }) {
+        const bid = this.market.shownBid(args.tile_id, args.winning_player_id);
+        if (bid) { await this.animations.fadeOut(bid); }
+        this.market.removeBid(args.tile_id, args.winning_player_id);
+    }
+}
 
 /**
  * Placing won tiles (#68's ExpandVillages) isn't built yet on either side: for now a Confirm button,
