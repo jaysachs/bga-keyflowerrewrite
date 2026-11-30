@@ -100,7 +100,7 @@ class Model {
         return $result;
     }
 
-    /** @return array{startPlayerId:int,season:Season} */
+    /** @return array{season:Season} */
     public function nextSeason(): array {
 
         $curr = $this->allData()->season;
@@ -115,31 +115,15 @@ class Model {
 
         $this->dock()->flipForSeason($season);
 
-        // shuffle bag workers?
-
         $this->dock()->replenish($this->workerStock(), $this->skillPile());
 
         $this->market()->replenish($season, $this->tilesStock());
-
-        $startPlayerId = 0;
-        foreach ($this->villages() as $village) {
-            if ($village->hasStartPlayer()) {
-                if ($startPlayerId <> 0) {
-                    throw new InvalidArgumentException("two players have start player?!");
-                }
-                $startPlayerId = $village->playerId;
-            }
-        }
-        if ($startPlayerId == 0) {
-            throw new InvalidArgumentException("no players have start player?!");
-        }
 
         $this->ps->clearPasses();
         $this->hackSaveAll();
 
         return [
             'season' => $season,
-            'startPlayerId' => $startPlayerId
         ];
     }
 
@@ -746,13 +730,19 @@ class Model {
     }
 
     public function currentStartPlayerId(): int {
-        foreach ($this->villages() as $pid => $village) {
+        $startPlayerId = 0;
+        foreach ($this->villages() as $village) {
             if ($village->hasStartPlayer()) {
-                return $pid;
+                if ($startPlayerId <> 0) {
+                    throw new InvalidArgumentException("two players have start player?!");
+                }
+                $startPlayerId = $village->playerId;
             }
         }
-        throw new InvalidArgumentException("No vilalge has start player?!?");
-        // return 0;
+        if ($startPlayerId == 0) {
+            throw new InvalidArgumentException("no players have start player?!");
+        }
+        return $startPlayerId;
     }
 
     /** @return list<int> */
@@ -788,6 +778,9 @@ class Model {
         }
         array_splice($needBoats, $i, 1);
         $this->ps->setPlayersNeedingBoats($needBoats);
+
+        // TODO: if no start player awarded, move start player to next player in board order
+        //  see rules End Of Season:5.a.iv
 
         $this->hackSaveAll();
 

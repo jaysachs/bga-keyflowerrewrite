@@ -47,8 +47,7 @@ class SeasonSetup extends AbstractState
         $model = $this->createModel(0);
         $seasonChangeData = $model->nextSeason();
 
-        $startPlayerId = $seasonChangeData['startPlayerId'];
-
+        $startPlayerId = $model->currentStartPlayerId();
         $this->game->gamestate->changeActivePlayer($startPlayerId);
 
         // notify, specifically the dock and market changes
