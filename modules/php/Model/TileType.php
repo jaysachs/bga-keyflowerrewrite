@@ -143,14 +143,14 @@ enum TileType: string implements Marshalable
     case SEABASTION = "seabastion";
     case SEABREESE = "seabreese";
     case FLIPPER = "flipper";
-    case INVINCIBLE = "invincible";
+    case IANVINCIBLE = "ianvincible";
     case WHITEWIND = "whitewind";
 
     case KEYFLOWER_U = "keyflower_u";
     case SEABASTION_U = "seabastion_u";
     case SEABREESE_U = "seabreese_u";
     case FLIPPER_U = "flipper_u";
-    case INVINCIBLE_U = "invincible_u";
+    case IANVINCIBLE_U = "ianvincible_u";
     case WHITEWIND_U = "whitewind_u";
 
     case TURN_ORDER_2 = "turnorder2";
@@ -214,7 +214,7 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION => TileType::SEABASTION_U,
             TileType::SEABREESE => TileType::SEABREESE_U,
             TileType::FLIPPER => TileType::FLIPPER_U,
-            TileType::INVINCIBLE => TileType::INVINCIBLE_U,
+            TileType::IANVINCIBLE => TileType::IANVINCIBLE_U,
             TileType::WHITEWIND => TileType::WHITEWIND_U,
             default => null,
         };
@@ -280,7 +280,7 @@ enum TileType: string implements Marshalable
         return match ($this) {
             TileType::SEABREESE => $playerCount >= 3,
             TileType::FLIPPER => $playerCount >= 4,
-            TileType::INVINCIBLE => $playerCount >= 5,
+            TileType::IANVINCIBLE => $playerCount >= 5,
             TileType::WHITEWIND => $playerCount >= 6,
             TileType::TURN_ORDER_2 => $playerCount == 2,
             TileType::TURN_ORDER_3 => $playerCount == 3,
@@ -301,7 +301,7 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION,
             TileType::SEABREESE,
             TileType::FLIPPER,
-            TileType::INVINCIBLE,
+            TileType::IANVINCIBLE,
             TileType::WHITEWIND,
         ];
     }
@@ -326,10 +326,16 @@ enum TileType: string implements Marshalable
         };
     }
 
-    /** @return list<TileType>  is actuall non-empty-list */
+    /** The turn order tiles in the order printed on them (1a, 1b, 2a, 2b, 3a, 3b, 4): the order boats are chosen in. */
+    private const TURN_ORDER = [
+        self::TURN_ORDER_2, self::TURN_ORDER_36, self::TURN_ORDER_3, self::TURN_ORDER_46,
+        self::TURN_ORDER_4, self::TURN_ORDER_56A, self::TURN_ORDER_56B,
+    ];
+
+    /** @return list<TileType>  is actuall non-empty-list, in the printed order */
     public static function turnOrderTiles(int $playerCount): array
     {
-        return array_values(array_filter(TileType::cases(), fn($t) => $t->isTurnOrder() && $t->usedInPlayerCount($playerCount)));
+        return array_values(array_filter(self::TURN_ORDER, fn($t) => $t->usedInPlayerCount($playerCount)));
     }
 
     public function activationReward(): ActivationReward
@@ -567,13 +573,13 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION,
             TileType::SEABREESE,
             TileType::FLIPPER,
-            TileType::INVINCIBLE,
+            TileType::IANVINCIBLE,
             TileType::WHITEWIND,
             TileType::KEYFLOWER_U,
             TileType::SEABASTION_U,
             TileType::SEABREESE_U,
             TileType::FLIPPER_U,
-            TileType::INVINCIBLE_U,
+            TileType::IANVINCIBLE_U,
             TileType::WHITEWIND_U => true,
             default => false,
         };
@@ -591,14 +597,14 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION => 6,
             TileType::SEABREESE => 6,
             TileType::FLIPPER => 5,
-            TileType::INVINCIBLE => 5,
+            TileType::IANVINCIBLE => 5,
             TileType::WHITEWIND => 4,
 
             TileType::KEYFLOWER_U => 3,
             TileType::SEABASTION_U => 0,
             TileType::SEABREESE_U => 4,
             TileType::FLIPPER_U => 2,
-            TileType::INVINCIBLE_U => 3,
+            TileType::IANVINCIBLE_U => 3,
             TileType::WHITEWIND_U => 4,
             default => 0,
         };
@@ -611,14 +617,14 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION => 2,
             TileType::SEABREESE => 1,
             TileType::FLIPPER => 2,
-            TileType::INVINCIBLE => 1,
+            TileType::IANVINCIBLE => 1,
             TileType::WHITEWIND => 2,
 
             TileType::KEYFLOWER_U => 2,
             TileType::SEABASTION_U => 0,
             TileType::SEABREESE_U => 1,
             TileType::FLIPPER_U => 2,
-            TileType::INVINCIBLE_U => 1,
+            TileType::IANVINCIBLE_U => 1,
             TileType::WHITEWIND_U => 1,
             default => 0,
         };
@@ -631,7 +637,7 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION => $season == Season::WINTER,
             TileType::SEABREESE => $season == Season::SUMMER,
             TileType::FLIPPER => $season == Season::FALL,
-            TileType::INVINCIBLE => $season == Season::FALL,
+            TileType::IANVINCIBLE => $season == Season::FALL,
             TileType::WHITEWIND => $season == Season::FALL,
             default => false,
         };
@@ -838,7 +844,7 @@ enum TileType: string implements Marshalable
             TileType::SEABASTION, TileType::SEABASTION_U => clienttranslate("Sea Bastion"),
             TileType::SEABREESE, TileType::SEABREESE_U => clienttranslate("Sea Breese"),
             TileType::FLIPPER, TileType::FLIPPER_U => clienttranslate("Flipper"),
-            TileType::INVINCIBLE, TileType::INVINCIBLE_U => clienttranslate("Invincible"),
+            TileType::IANVINCIBLE, TileType::IANVINCIBLE_U => clienttranslate("Invincible"),
             TileType::WHITEWIND, TileType::WHITEWIND_U => clienttranslate("Whitewind"),
 
             // FIXME: how to translate these?
