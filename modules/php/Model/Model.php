@@ -735,6 +735,7 @@ class Model {
             $this->villageFor($this->currentStartPlayerId())->setHasStartPlayer(false);
             $this->villageFor($winningPlayerId)->setHasStartPlayer(true);
         }
+        $this->hackSaveAll();
         return [
             "winningPlayerId" => $winningPlayerId,
             "winningBid" => $winningBid,
