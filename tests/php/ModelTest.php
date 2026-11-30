@@ -41,7 +41,8 @@ class InMemoryStore implements PersistentStore {
 
     public function saveAllData(AllGameData $data): void
     {
-        $this->allData = $data;
+        /** @phpstan-ignore assign.propertyType */
+        $this->allData = unserialize(serialize($data));
     }
 
     #[Override]
@@ -487,6 +488,8 @@ final class ModelTest extends TestBase {
         $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
         $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
 
+
+
         $nt = $this->modelFor(0)->processNextTurnOrderTile();
         $this->assertEquals([
             'winningPlayerId' => self::PID2,
@@ -499,7 +502,7 @@ final class ModelTest extends TestBase {
         $model = $this->modelFor(self::PID2);
         $sb = $model->selectBoat($boat1->id);
         $this->assertEquals([
-            "boat" => $boat1,
+            "boat" => new DockTile($boat1->id, $boat1->type, self::PID2),
             "passengers" => $wg1,
             "cargo" => SkillSet::of($s1)
         ], $sb);
@@ -516,7 +519,7 @@ final class ModelTest extends TestBase {
         $model = $this->modelFor(self::PID1);
         $sb = $model->selectBoat($boat2->id);
         $this->assertEquals([
-            "boat" => $boat2,
+            "boat" => new DockTile($boat2->id, $boat2->type, self::PID1),
             "passengers" => $wg2,
             "cargo" => SkillSet::of($s2)
         ], $sb);
@@ -564,7 +567,7 @@ final class ModelTest extends TestBase {
         $model = $this->modelFor(self::PID2);
         $sb = $model->selectBoat($boat2->id);
         $this->assertEquals([
-            "boat" => $boat2,
+            "boat" => new DockTile($boat2->id, $boat2->type, self::PID2),
             "passengers" => $wg2,
             "cargo" => SkillSet::of($s2)
         ], $sb);
