@@ -810,6 +810,7 @@ class Model {
             $newStartPlayer = $this->playerOrder[$this->currentStartPlayerId()];
             $this->setStartPlayerId($newStartPlayer);
         }
+        $this->hackSaveAll();
         return $newStartPlayer;
     }
 
