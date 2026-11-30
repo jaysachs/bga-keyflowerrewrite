@@ -36,7 +36,8 @@ class Model {
      * note that activePlayerId may be the current active player in a
      * multiplayer active state.
      */
-    public function __construct(private readonly int $activePlayerId, private PersistentStore $ps) {}
+    /** @param array<int,int> $playerOrder */
+    public function __construct(private readonly int $activePlayerId, private array $playerOrder, private PersistentStore $ps) {}
 
     private ?AllGameData $_allData = null;
 
@@ -103,7 +104,7 @@ class Model {
         return $result;
     }
 
-    /** @return array{startPlayerId:int,season:Season} */
+    /** @return array{season:Season} */
     public function nextSeason(): array {
 
         $curr = $this->allData()->season;
@@ -118,31 +119,15 @@ class Model {
 
         $this->dock()->flipForSeason($season);
 
-        // shuffle bag workers?
-
         $this->dock()->replenish($this->workerStock(), $this->skillPile());
 
         $this->market()->replenish($season, $this->tilesStock());
 
-        $startPlayerId = 0;
-        foreach ($this->villages() as $village) {
-            if ($village->hasStartPlayer()) {
-                if ($startPlayerId <> 0) {
-                    throw new InvalidArgumentException("two players have start player?!");
-                }
-                $startPlayerId = $village->playerId;
-            }
-        }
-        if ($startPlayerId == 0) {
-            throw new InvalidArgumentException("no players have start player?!");
-        }
-
         $this->ps->clearPasses();
-        $this->ps->saveAllData($this->allData());
+        $this->hackSaveAll();
 
         return [
             'season' => $season,
-            'startPlayerId' => $startPlayerId
         ];
     }
 
@@ -682,6 +667,7 @@ class Model {
 
     /** @return array{losingBids:array<int,list<int>>,discardedLots:list<MarketLot>,awardedLots:array<int,int>,collectedWorkers:array<int,list<int>>} */
     public function endSeason(): array {
+        $this->ps->setStartPlayerAwarded(false);
         $losingBids = $this->returnLosingBids();
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
@@ -690,9 +676,7 @@ class Model {
             $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
         }
         // FIXME: optimize this!
-        $this->ps->saveAllData($this->allData());
-
-        $this->ps->setPlayersNeedingBoats(array_keys($this->villages()));
+        $this->hackSaveAll();
 
         return [
             "losingBids" => $losingBids,
@@ -702,15 +686,33 @@ class Model {
         ];
     }
 
-    public function nextPlayerNeedingBoat(): ?int {
-        /** @var list<int> */
-        $needBoats = $this->ps->getPlayersNeedingBoats();
-        $nextPlayerNeedingBoat = array_shift($needBoats);
-        $this->ps->setPlayersNeedingBoats($needBoats);
-        return $nextPlayerNeedingBoat;
+    /** @return array<int,int> player IDs */
+    private function getPlayersNeedingBoats(): array {
+        $hasBoat = array_filter(array_map(fn (DockTile $boat) => $boat->takenByPlayer(), $this->dock()->boats()), fn ($id) => $id > 0);
+        return array_filter(
+            array_keys($this->villages()),
+            function (int $pid) use (&$hasBoat): bool { return array_search($pid, $hasBoat) === false; }
+        );
     }
 
-    /** @return array{winningPlayerId:int,needsBoat:bool,lot:MarketLot,winningBid:WorkerGroup}|null */
+    public function nextPlayerNeedingBoat(): ?int {
+        // starting with current start player, and proceeding in table order, find
+        // the next player who has not selected a boat
+
+        $startPid = $this->currentStartPlayerId();
+        /** @var list<int> */
+        $needBoats = $this->getPlayersNeedingBoats();
+
+        $pid = $startPid;
+        do {
+            if (array_search($pid, $needBoats) !== false) {
+                return $pid;
+            }
+        } while (($pid = $this->playerOrder[$pid]) != $startPid);
+        return null;
+    }
+
+    /** @return array{winningPlayerId:int,needsBoat:bool,lot:MarketLot,winningBid:WorkerGroup,gotStartPlayer:bool}|null */
     function processNextTurnOrderTile(): ?array {
         $wonTurnOrderTiles = array_filter(
             $this->market()->lots(),
@@ -723,18 +725,42 @@ class Model {
         $winningPlayerId = $lot->winningPlayerId();
         $this->workerStock()->putAllInBag($winningBid);
         $lot->removeAllBids();
+        $gotStartPlayer = false;
         if ($lot->type->awardsStartPlayer()) {
-           // $model->awardStartPlayerTo($winningPlayerId);
+            $gotStartPlayer = true;
+            $this->ps->setStartPlayerAwarded(true);
+            $this->setStartPlayerId($winningPlayerId);
         }
+        $this->hackSaveAll();
         return [
             "winningPlayerId" => $winningPlayerId,
             "winningBid" => $winningBid,
-            // "startPlayerTo" => ...
+            "gotStartPlayer" => $gotStartPlayer,
             "lot" => $lot,
-            "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
+            "needsBoat" => array_search($winningPlayerId, $this->getPlayersNeedingBoats()) !== false,
         ];
     }
 
+    private function setStartPlayerId(int $pid): void {
+        $this->villageFor($this->currentStartPlayerId())->setHasStartPlayer(false);
+        $this->villageFor($pid)->setHasStartPlayer(true);
+    }
+
+    public function currentStartPlayerId(): int {
+        $startPlayerId = 0;
+        foreach ($this->villages() as $village) {
+            if ($village->hasStartPlayer()) {
+                if ($startPlayerId <> 0) {
+                    throw new InvalidArgumentException("two players have start player?!");
+                }
+                $startPlayerId = $village->playerId;
+            }
+        }
+        if ($startPlayerId == 0) {
+            throw new InvalidArgumentException("no players have start player?!");
+        }
+        return $startPlayerId;
+    }
 
     /** @return list<int> */
     public function availableBoatIds(): array {
@@ -753,12 +779,18 @@ class Model {
         if ($boat === null) {
             throw new InvalidArgumentException("no boat {$boat_id}");
         }
-        // FIXME: is this check sufficient or do we need explicit tracking of selected boats?
+        if (array_search($this->activePlayerId, $this->getPlayersNeedingBoats()) === false) {
+            throw new InvalidArgumentException("could not find player who selected boat in needing boats");
+        }
+        if ($boat->takenByPlayer() > 0) {
+            throw new InvalidArgumentException("boat {$boat->type->value} already taken by {$boat->takenByPlayer()}");
+        }
         if ($boat->cargo()->isEmpty() && $boat->passengers()->isEmpty()) {
-            throw new InvalidArgumentException("boat {$boat->type->value} already selected");
+            throw new InvalidArgumentException("boat {$boat->type->value} empty");
         }
         $cargo = $boat->takeAllCargo();
         $passengers = $boat->takeAllPassengers();
+        $boat->setTakenByPlayer($this->activePlayerId);
         $this->village()->workers()->addGroup($passengers);
         $this->village()->skills->addSet($cargo);
 
@@ -769,6 +801,21 @@ class Model {
             "cargo" => $cargo,
             "passengers" => $passengers
         ];
+    }
+
+    public function moveStartPlayerIfNotAwarded(): ?int
+    {
+        $needBoats = $this->getPlayersNeedingBoats();
+        if (count($needBoats) > 0) {
+            throw new InvalidArgumentException("can't move start player until all boats awarded");
+        }
+        $newStartPlayer = null;
+        if (!$this->ps->getStartPlayerAwarded()) {
+            $newStartPlayer = $this->playerOrder[$this->currentStartPlayerId()];
+            $this->setStartPlayerId($newStartPlayer);
+        }
+        $this->hackSaveAll();
+        return $newStartPlayer;
     }
 
     public function passTurn(): void {

@@ -45,8 +45,7 @@ class TurnOrderAndUnloadBoats extends AbstractState
 
     function onEnteringState(int $active_player_id): mixed {
         $model = $this->createModel(0);
-        $turnOrderTileData = $model->processNextTurnOrderTile();
-        if ($turnOrderTileData !== null) {
+        while (($turnOrderTileData = $model->processNextTurnOrderTile()) !== null) {
             $winningPlayerId = $turnOrderTileData["winningPlayerId"];
             $lot = $turnOrderTileData["lot"];
             $this->notify->all('turnOrderTileWon', '${winning_player_name} won ${tiletype}', [
@@ -56,18 +55,29 @@ class TurnOrderAndUnloadBoats extends AbstractState
                 'tiletype' => $lot->type->marshal(),
                 'winning_bid' => $turnOrderTileData["winningBid"]->marshal()
             ]);
+            if ($turnOrderTileData["gotStartPlayer"]) {
+                $this->notify->all('startPlayerMoved', 'Start player passes to ${player_name}',[
+                    'player_id' => $winningPlayerId
+                ]);
+            }
             if ($turnOrderTileData["needsBoat"]) {
                 $this->gamestate?->changeActivePlayer($winningPlayerId);
                 return SelectBoat::class;
             }
-            $turnOrderTileData = $model->processNextTurnOrderTile();
         }
-        $nextPlayerNeedingBoat = $model->nextPlayerNeedingBoat();
-        if ($nextPlayerNeedingBoat !== null) {
+        if (($nextPlayerNeedingBoat = $model->nextPlayerNeedingBoat()) !== null) {
             $this->gamestate?->changeActivePlayer($nextPlayerNeedingBoat);
             return SelectBoat::class;
         }
 
+        // if we're done selecting boats and awarding turn order tiles, follow rules End Of Season:5.a.iv:
+        //   If no player was awarded start player, after all boats taken, move start player to next player in table order
+        $startPlayerId = $model->moveStartPlayerIfNotAwarded();
+        if ($startPlayerId !== null) {
+            $this->notify->all('startPlayerMoved', 'Start player passes to ${player_name}',[
+                'player_id' => $startPlayerId
+            ]);
+        }
         return ExpandVillages::class;
     }
 }

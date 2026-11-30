@@ -65,7 +65,7 @@ class Dock implements Marshalable {
 
     public function replenish(WorkerStock $workerStock, SkillSet $skillPile): void {
         foreach ($this->boats as $boat) {
-            $boat->refill($workerStock, $skillPile);
+            $boat->replenish($workerStock, $skillPile);
         }
     }
 

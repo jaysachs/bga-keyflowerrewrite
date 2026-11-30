@@ -140,7 +140,7 @@ class Game extends \Bga\GameFramework\Table
     }
 
     public function createModel(int $active_player_id): Model {
-        return new Model($active_player_id, $this->ps);
+        return new Model($active_player_id, $this->getNextPlayerTable(), $this->ps);
     }
 
     /**
