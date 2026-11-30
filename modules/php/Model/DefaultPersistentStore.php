@@ -30,7 +30,6 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use Bga\GameFramework\Db\Globals;
 use Bga\Games\keyflowerrewrite\Utils\Db;
 use InvalidArgumentException;
-use Override;
 
 enum PieceType: string {
     case WORKER = "worker";
@@ -72,7 +71,6 @@ class DefaultPersistentStore implements PersistentStore {
 
     private const GLOBAL_SEASON = 'season';
     private const GLOBAL_PASSES = 'passes';
-    private const GLOBAL_PLAYERS_NEEDING_BOATS = 'needboat';
     private const GLOBAL_START_PLAYER_AWARDED = 'startPlayerAwarded';
 
     public function readAllData(): AllGameData {
@@ -127,7 +125,7 @@ class DefaultPersistentStore implements PersistentStore {
                             // $result->market->addTile(new MarketLot($id, $type));
                             break;
                         case LocType::DOCK:
-                            $result->dock->add(new DockTile($id, $type));
+                            $result->dock->add(new DockTile($id, $type, $pid));
                             break;
                         case LocType::TURNORDER:
                             $result->tilesStock->addStartTile(new StockTile($id, $type));
@@ -353,10 +351,10 @@ class DefaultPersistentStore implements PersistentStore {
             }
         }
         array_push($values, ... $this->resourceVals($data->resourceStock->allItems()));
-        foreach ($data->dock->boats() as $pos => $mt) {
-            $values[] = $this->vals($mt->id, PieceType::TILE, LocType::DOCK, $mt->type->value, null, $pos);
-            array_push($values, ... $this->workervals(LocType::BOAT, $mt->passengers(), $mt->id));
-            array_push($values, ... $this->skillvals(LocType::BOAT, $mt->cargo(), $mt->id));
+        foreach ($data->dock->boats() as $pos => $boat) {
+            $values[] = $this->vals($boat->id, PieceType::TILE, LocType::DOCK, $boat->type->value, null, $pos, $boat->takenByPlayer());
+            array_push($values, ... $this->workervals(LocType::BOAT, $boat->passengers(), $boat->id));
+            array_push($values, ... $this->skillvals(LocType::BOAT, $boat->cargo(), $boat->id));
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
@@ -458,16 +456,6 @@ class DefaultPersistentStore implements PersistentStore {
     public function numPasses(): int {
         /** @phpstan-ignore argument.type */
         return intval($this->globals->get(self::GLOBAL_PASSES));
-    }
-
-    /** @param list<int> $playerIds */
-    public function setPlayersNeedingBoats(array $playerIds): void {
-        $this->globals->set(self::GLOBAL_PLAYERS_NEEDING_BOATS, $playerIds);
-    }
-    /** @return list<int> $playerIds */
-    public function getPlayersNeedingBoats(): array {
-        /** @phpstan-ignore return.type */
-        return $this->globals->get(self::GLOBAL_PLAYERS_NEEDING_BOATS, []);
     }
 
     public function setStartPlayerAwarded(bool $awarded): void

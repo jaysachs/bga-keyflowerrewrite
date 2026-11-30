@@ -78,17 +78,6 @@ class InMemoryStore implements PersistentStore {
         $this->passes = 0;
     }
 
-    /** @var list<int> */
-    private array $needBoats = [];
-    public function setPlayersNeedingBoats(array $playerIds): void {
-        $this->needBoats = $playerIds;
-    }
-
-    /** @return list<int> $playerIds */
-    public function getPlayersNeedingBoats(): array {
-        return $this->needBoats;
-    }
-
     public function setStartPlayerAwarded(bool $awarded): void
     {
         $this->startPlayerAwarded = $awarded;
@@ -142,7 +131,7 @@ final class ModelTest extends TestBase {
     }
 
     private function addBoat(TileType $type, WorkerGroup $passengers, SkillSet $cargo): DockTile {
-        $boat = new DockTile(++$this->lastLotId, $type, $passengers, $cargo);
+        $boat = new DockTile(++$this->lastLotId, $type, 0, $passengers, $cargo);
         $this->model->dock()->add($boat);
         return $boat;
     }
@@ -199,7 +188,6 @@ final class ModelTest extends TestBase {
             foreach ($boats as $boat) {
                 $this->assertEquals($boat->type->passengerCapacity(), $boat->passengers()->size());
                 $this->assertEquals($boat->type->cargoCapacity(), $boat->cargo()->size());
-
                 // simulate end of season stuff
                 $boat->takeAllCargo();
                 $boat->takeAllPassengers();
@@ -498,7 +486,6 @@ final class ModelTest extends TestBase {
         $ss2 = SkillSet::of($s2);
         $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
         $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
-        $this->ps->setPlayersNeedingBoats([self::PID1, self::PID2]);
 
         $nt = $this->modelFor(0)->processNextTurnOrderTile();
         $this->assertEquals([
@@ -553,7 +540,6 @@ final class ModelTest extends TestBase {
         $ss2 = SkillSet::of($s2);
         $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
         $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
-        $this->ps->setPlayersNeedingBoats([self::PID1, self::PID2]);
 
         $nt = $this->modelFor(0)->processNextTurnOrderTile();
         $this->assertEquals(null, $nt);

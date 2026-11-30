@@ -674,8 +674,6 @@ class Model {
         // FIXME: optimize this!
         $this->hackSaveAll();
 
-        $this->ps->setPlayersNeedingBoats(array_keys($this->villages()));
-
         return [
             "losingBids" => $losingBids,
             "discardedLots" => $discardedLots,
@@ -684,13 +682,22 @@ class Model {
         ];
     }
 
+    /** @return array<int,int> player IDs */
+    private function getPlayersNeedingBoats(): array {
+        $hasBoat = array_filter(array_map(fn (DockTile $boat) => $boat->takenByPlayer(), $this->dock()->boats()), fn ($id) => $id > 0);
+        return array_filter(
+            array_keys($this->villages()),
+            function (int $pid) use (&$hasBoat): bool { return array_search($pid, $hasBoat) === false; }
+        );
+    }
+
     public function nextPlayerNeedingBoat(): ?int {
         // starting with current start player, and proceeding in table order, find
         // the next player who has not selected a boat
 
         $startPid = $this->currentStartPlayerId();
         /** @var list<int> */
-        $needBoats = $this->ps->getPlayersNeedingBoats();
+        $needBoats = $this->getPlayersNeedingBoats();
 
         $pid = $startPid;
         do {
@@ -726,7 +733,7 @@ class Model {
             "winningBid" => $winningBid,
             "gotStartPlayer" => $gotStartPlayer,
             "lot" => $lot,
-            "needsBoat" => array_search($winningPlayerId, $this->ps->getPlayersNeedingBoats()) !== false,
+            "needsBoat" => array_search($winningPlayerId, $this->getPlayersNeedingBoats()) !== false,
         ];
     }
 
@@ -768,22 +775,20 @@ class Model {
         if ($boat === null) {
             throw new InvalidArgumentException("no boat {$boat_id}");
         }
-        // FIXME: is this check sufficient or do we need explicit tracking of selected boats?
+        if (array_search($this->activePlayerId, $this->getPlayersNeedingBoats()) === false) {
+            throw new InvalidArgumentException("could not find player who selected boat in needing boats");
+        }
+        if ($boat->takenByPlayer() > 0) {
+            throw new InvalidArgumentException("boat {$boat->type->value} already taken by {$boat->takenByPlayer()}");
+        }
         if ($boat->cargo()->isEmpty() && $boat->passengers()->isEmpty()) {
-            throw new InvalidArgumentException("boat {$boat->type->value} already selected");
+            throw new InvalidArgumentException("boat {$boat->type->value} empty");
         }
         $cargo = $boat->takeAllCargo();
         $passengers = $boat->takeAllPassengers();
+        $boat->setTakenByPlayer($this->activePlayerId);
         $this->village()->workers()->addGroup($passengers);
         $this->village()->skills->addSet($cargo);
-
-        $needBoats = $this->ps->getPlayersNeedingBoats();
-        $i = array_search($this->activePlayerId, $needBoats);
-        if ($i === false) {
-            throw new InvalidArgumentException("could not find player who selected boat in needing boats");
-        }
-        array_splice($needBoats, $i, 1);
-        $this->ps->setPlayersNeedingBoats($needBoats);
 
         $this->hackSaveAll();
 
@@ -796,7 +801,7 @@ class Model {
 
     public function moveStartPlayerIfNotAwarded(): ?int
     {
-        $needBoats = $this->ps->getPlayersNeedingBoats();
+        $needBoats = $this->getPlayersNeedingBoats();
         if (count($needBoats) > 0) {
             throw new InvalidArgumentException("can't move start player until all boats awarded");
         }

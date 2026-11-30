@@ -43,11 +43,6 @@ interface PersistentStore {
     public function incPasses(): void;
     public function numPasses(): int;
 
-    /** @param list<int> $playerIds */
-    public function setPlayersNeedingBoats(array $playerIds): void;
-    /** @return list<int> $playerIds */
-    public function getPlayersNeedingBoats(): array;
-
     public function setStartPlayerAwarded(bool $awarded): void;
     public function getStartPlayerAwarded(): bool;
 }
