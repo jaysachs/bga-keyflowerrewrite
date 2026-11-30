@@ -7,7 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     ActivationResult,
     AllGameData,
     BidResult,
-    Market,
+    DockTile,
     MarketLot,
     Model,
     MovedBid,
@@ -18,9 +18,10 @@ use Bga\Games\keyflowerrewrite\Model\{
     ResourceType,
     RowCol,
     Season,
+    Skill,
     SkillSet,
+    SkillType,
     TileType,
-    Village,
     VillageTile,
     Worker,
     WorkerColor,
@@ -97,7 +98,7 @@ final class ModelTest extends TestBase {
         $pids = [self::PID1, self::PID2];
         $ps = new TestStore();
         Model::createNewGame($pids, $ps);
-        $this->model = new Model(0, $ps);
+        $this->model = new Model(0, self::ORDER, $ps);
 
         foreach (Season::cases() as $season) {
             $result = $this->model->nextSeason();
@@ -141,14 +142,16 @@ final class ModelTest extends TestBase {
     private int $lastResourceId = 4000;
 
     private Model $model;
+    private TestStore $testStore;
 
     public function setUp(): void {
-        $testStore = new TestStore();
-        $data = Model::createNewGame([self::PID1, self::PID2], $testStore);
+        $this->testStore = new TestStore();
+        $pids = [self::PID1, self::PID2];
+        $data = Model::createNewGame($pids, $this->testStore);
         $data->market->removeUnbidLots();
-        $testStore->saveAllData($data);
+        $this->testStore->saveAllData($data);
 
-        $this->model = new Model(self::PID1, $testStore);
+        $this->model = new Model(self::PID1, self::ORDER, $this->testStore);
         foreach ($this->model->villages() as $village) {
             $village->workers()->takeNWorkersOfColor(40, WorkerColor::ONE);
         }
@@ -156,6 +159,7 @@ final class ModelTest extends TestBase {
 
     private const PID1 = 101;
     private const PID2 = 102;
+    private const ORDER = [ 0 => self::PID1, self::PID1 => self::PID2, self::PID2 => self::PID1 ];
 
     private function makeResource(ResourceType $type): Resource {
         return new Resource($this->lastResourceId++, $type);
@@ -447,5 +451,62 @@ final class ModelTest extends TestBase {
         $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
         $this->assertThrows(fn () => $result = $this->model->bid($lot1->tile_id, [$lot2->tile_id], 1, WorkerColor::BLUE));
+    }
+
+    private function addBoat(TileType $type, WorkerGroup $passengers, SkillSet $cargo): DockTile {
+        $boat = new DockTile(++$this->lastLotId, $type, $passengers, $cargo);
+        $this->model->dock()->add($boat);
+        return $boat;
+    }
+
+    public function testTurnOrderAndBoatSelection_2p(): void {
+        $bid = $this->makeWorkerGroup(WorkerColor::RED, 1);
+        $lot = $this->addLot(TileType::TURN_ORDER_2, [self::PID2 => $bid]);
+        $wg1 = $this->makeWorkerGroup(WorkerColor::RED, 3);
+        $s1 = new Skill(100, SkillType::ANVIL);
+        $ss1 = SkillSet::of($s1);
+        $wg2 = $this->makeWorkerGroup(WorkerColor::BLUE, 2);
+        $s2 = new Skill(101, SkillType::PICKAXE);
+        $ss2 = SkillSet::of($s2);
+        $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
+        $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
+        $this->testStore->setPlayersNeedingBoats([self::PID1, self::PID2]);
+
+        $nt = new Model(0, self::ORDER, $this->testStore)->processNextTurnOrderTile();
+        $this->assertEquals([
+            'winningPlayerId' => self::PID2,
+            'winningBid' => $bid,
+            'gotStartPlayer' => true,
+            'lot' => $lot,
+            'needsBoat' => true
+        ], $nt);
+
+        $model = new Model(self::PID2, self::ORDER, $this->testStore);
+        $sb = $model->selectBoat($boat1->id);
+        $this->assertEquals([
+            "boat" => $boat1,
+            "passengers" => $wg1,
+            "cargo" => SkillSet::of($s1)
+        ], $sb);
+
+        $model = new Model(0, self::ORDER, $this->testStore);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $pid = $model->nextPlayerNeedingBoat();
+        $this->assertEquals(self::PID1, $pid);
+
+        $model = new Model(self::PID1, self::ORDER, $this->testStore);
+        $sb = $model->selectBoat($boat2->id);
+        $this->assertEquals([
+            "boat" => $boat2,
+            "passengers" => $wg2,
+            "cargo" => SkillSet::of($s2)
+        ], $sb);
+
+        $model = new Model(0, self::ORDER, $this->testStore);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+        $this->assertEquals(null, $model->nextPlayerNeedingBoat());
     }
 }
