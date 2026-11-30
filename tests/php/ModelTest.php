@@ -487,7 +487,7 @@ final class ModelTest extends TestBase {
 
     // turn order and boat selection tests
 
-    public function testTurnOrderAndBoatSelection_2p(): void {
+    public function testTurnOrderAndBoatSelection_2p_turnOrderTileBid(): void {
         $bid = $this->makeWorkerGroup(WorkerColor::RED, 1);
         $lot = $this->addLot(TileType::TURN_ORDER_2, [self::PID2 => $bid]);
         $wg1 = $this->makeWorkerGroup(WorkerColor::RED, 3);
@@ -527,6 +527,55 @@ final class ModelTest extends TestBase {
         $this->assertEquals(self::PID1, $pid);
 
         $model = $this->modelFor(self::PID1);
+        $sb = $model->selectBoat($boat2->id);
+        $this->assertEquals([
+            "boat" => $boat2,
+            "passengers" => $wg2,
+            "cargo" => SkillSet::of($s2)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat2->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+        $this->assertEquals(null, $model->nextPlayerNeedingBoat());
+    }
+
+    public function testTurnOrderAndBoatSelection_2p_noTurnOrderTileBid(): void {
+        $bid = $this->makeWorkerGroup(WorkerColor::RED, 1);
+        $lot = $this->addLot(TileType::TURN_ORDER_2);
+        $wg1 = $this->makeWorkerGroup(WorkerColor::RED, 3);
+        $s1 = new Skill(100, SkillType::ANVIL);
+        $ss1 = SkillSet::of($s1);
+        $wg2 = $this->makeWorkerGroup(WorkerColor::BLUE, 2);
+        $s2 = new Skill(101, SkillType::PICKAXE);
+        $ss2 = SkillSet::of($s2);
+        $boat1 = $this->addBoat(TileType::KEYFLOWER, $wg1, $ss1);
+        $boat2 = $this->addBoat(TileType::SEABASTION, $wg2, $ss2);
+        $this->ps->setPlayersNeedingBoats([self::PID1, self::PID2]);
+
+        $nt = $this->modelFor(0)->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $model = $this->modelFor(self::PID1);
+        $sb = $model->selectBoat($boat1->id);
+        $this->assertEquals([
+            "boat" => $boat1,
+            "passengers" => $wg1,
+            "cargo" => SkillSet::of($s1)
+        ], $sb);
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->passengers()->size());
+        $this->assertEquals(0, $model->dock()->boatById($boat1->id)?->cargo()->size());
+
+        $model = $this->modelFor(0);
+        $nt = $model->processNextTurnOrderTile();
+        $this->assertEquals(null, $nt);
+
+        $pid = $model->nextPlayerNeedingBoat();
+        $this->assertEquals(self::PID2, $pid);
+
+        $model = $this->modelFor(self::PID2);
         $sb = $model->selectBoat($boat2->id);
         $this->assertEquals([
             "boat" => $boat2,
