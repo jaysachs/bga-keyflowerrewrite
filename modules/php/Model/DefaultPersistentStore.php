@@ -43,7 +43,6 @@ enum LocType: string {
     case VILLAGE = "village";
     case MARKET = "market";
     case DOCK = "dock";
-    case TURNORDER = "turnorder";
     case BAG = "bag";
     case TILE = "tile";
     case GREENS = "greens";
@@ -52,18 +51,6 @@ enum LocType: string {
     case BOAT = "boat";
     case WON = "won";
     case BOX = "box";
-    case SPRING = Season::SPRING->value;
-    case SUMMER = Season::SUMMER->value;
-    case FALL = Season::FALL->value;
-    case WINTER = Season::WINTER->value;
-
-    public static function fromSeason(Season $season): LocType {
-        return LocType::tryFrom($season->value);
-    }
-
-    public function toSeason(): Season {
-        return Season::from($this->value);
-    }
 }
 
 class DefaultPersistentStore implements PersistentStore {
@@ -127,15 +114,12 @@ class DefaultPersistentStore implements PersistentStore {
                         case LocType::DOCK:
                             $result->dock->add(new DockTile($id, $type, $pid));
                             break;
-                        case LocType::TURNORDER:
-                            $result->tilesStock->addStartTile(new StockTile($id, $type));
-                            break;
                         case LocType::WON:
                             $result->villages[$pid]->addWonTile(new StockTile($id, $type));
                             break;
-                        default:
-                            $season = $loc_type->toSeason();
-                            $result->tilesStock->addSeasonTile($season, new StockTile($id, $type));
+                        case LocType::STOCK:
+                            $result->tilesStock->addTile(new StockTile($id, $type));
+                            break;
                     }
                     break;
                 case PieceType::WORKER:
@@ -372,13 +356,8 @@ class DefaultPersistentStore implements PersistentStore {
             }
         }
 
-        foreach (Season::cases() as $season) {
-            foreach ($data->tilesStock->forSeason($season) as $pos => $tile) {
-                $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::fromSeason($season), $tile->type->value, null, $pos, null);
-            }
-        }
-        foreach ($data->tilesStock->startTurnTiles() as $pos => $tile) {
-            $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::TURNORDER, $tile->type->value, null, $pos, null);
+        foreach ($data->tilesStock->allTiles() as $pos => $tile) {
+            $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::STOCK, $tile->type->value, null, $pos, null);
         }
         foreach ($data->discardedTiles as $id => $type) {
             $values[] = $this->vals($id, PieceType::TILE, LocType::BOX, $type->value, null, null, null);

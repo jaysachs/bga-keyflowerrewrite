@@ -66,6 +66,11 @@ class Model {
         $result->resourceStock = ResourceSet::forNewGame();
         $result->tilesStock = TilesStock::forNewGame($numPlayers);
 
+        $lastTileId = 1100;
+        foreach (TileType::turnOrderTiles(count($playerIds)) as $type) {
+            $result->market->addLot(new MarketLot(++$lastTileId, $type));
+        }
+
         $homes = TileType::initialHomeTiles();
         shuffle($homes);
         array_splice($homes, $numPlayers);
@@ -76,7 +81,7 @@ class Model {
             }
         }
 
-        $lastTileId = 1100;
+        $lastTileId = 1200;
         $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
         $perPlayer = intval(count($winterTiles) / $numPlayers);
         foreach ($playerIds as $playerId) {
@@ -95,7 +100,6 @@ class Model {
         }
 
         $result->dock = Dock::forNewGame($numPlayers);
-        $result->market = new Market();
 
         $result->season = null;
 
