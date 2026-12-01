@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 use Bga\Games\keyflowerrewrite\Model\{
+    EdgeType,
     Season,
     TileType,
 };
@@ -14,35 +15,6 @@ final class TileTypeTest extends TestBase
     public function testStandardBoatsFlippable(): void {
         foreach (TileType::initialStandardBoats(6) as $bt) {
             $this->assertTrue($bt->flip() !== null, "boat {$bt->value} should be flippable");
-        }
-    }
-
-    public function testRoads(): void {
-        foreach (TileType::cases() as $tt) {
-            $season = $tt->season();
-            if ($tt->isTurnOrder()) {
-                $this->assertEquals([], $tt->roads());
-            }
-            else if ($tt->isBoat()) {
-                $this->assertEquals([], $tt->roads());
-            }
-            else if ($tt->isHome()) {
-                $this->assertEquals(5, count($tt->roads()));
-            }
-            else if ($season == Season::SPRING) {
-                $this->assertEquals(4, count($tt->roads()));
-            }
-            else if ($season == Season::SUMMER) {
-                $this->assertEquals(3, count($tt->roads()));
-            }
-            else if ($season == Season::FALL) {
-                $this->assertEquals(2, count($tt->roads()));
-            }
-            else if ($season == Season::WINTER) {
-                $this->assertEquals(1, count($tt->roads()));
-            } else {
-                $this->assertTrue(false, "Unclassified tile {$tt->value}");
-            }
         }
     }
 
@@ -83,6 +55,40 @@ final class TileTypeTest extends TestBase
                 if ($tt->season() == $season) { $i++; }
             }
             $this->assertTrue($i == 1, "{$tt->value} is $i");
+        }
+    }
+
+    public function testRoadCounts(): void {
+        foreach (TileType::cases() as $tt) {
+            $edges = $tt->edges();
+            $roads = count(array_filter($edges, fn ($e) => $e == EdgeType::ROAD));
+            $water = count(array_filter($edges, fn ($e) => $e == EdgeType::WATER));
+            $open = count(array_filter($edges, fn ($e) => $e == EdgeType::OPEN));
+            if ($tt->isHome()) {
+                $this->assertEquals(1, $water);
+                $this->assertEquals(5, $roads);
+                $this->assertEquals(0, $open);
+            } else if ($tt->isBoat()) {
+                $this->assertEquals(2, $water);
+                $this->assertEquals(0, $roads);
+                $this->assertEquals(4, $open);
+            } else if ($tt->season() == Season::SPRING) {
+                $this->assertEquals(0, $water);
+                $this->assertEquals(4, $roads);
+                $this->assertEquals(2, $open);
+            } else if ($tt->season() == Season::SUMMER) {
+                $this->assertEquals(0, $water);
+                $this->assertEquals(3, $roads);
+                $this->assertEquals(3, $open);
+            } else if ($tt->season() == Season::FALL) {
+                $this->assertEquals(0, $water);
+                $this->assertEquals(2, $roads);
+                $this->assertEquals(4, $open);
+            } else if ($tt->season() == Season::WINTER) {
+                $this->assertEquals(0, $water);
+                $this->assertEquals(1, $roads);
+                $this->assertEquals(5, $open);
+            }
         }
     }
 

@@ -328,8 +328,13 @@ enum TileType: string implements Marshalable
 
     /** The turn order tiles in the order printed on them (1a, 1b, 2a, 2b, 3a, 3b, 4): the order boats are chosen in. */
     private const TURN_ORDER = [
-        self::TURN_ORDER_2, self::TURN_ORDER_36, self::TURN_ORDER_3, self::TURN_ORDER_46,
-        self::TURN_ORDER_4, self::TURN_ORDER_56A, self::TURN_ORDER_56B,
+        self::TURN_ORDER_2,
+        self::TURN_ORDER_36,
+        self::TURN_ORDER_3,
+        self::TURN_ORDER_46,
+        self::TURN_ORDER_4,
+        self::TURN_ORDER_56A,
+        self::TURN_ORDER_56B,
     ];
 
     /** @return list<TileType>  is actuall non-empty-list, in the printed order */
@@ -493,14 +498,19 @@ enum TileType: string implements Marshalable
     }
 
     /** @return list<TileType> */
-    public static function initialSeasonTiles(Season $season): array {
+    public static function initialSeasonTiles(Season $season): array
+    {
         return array_values(
-            array_filter(TileType::cases(),
-                         fn ($t) => $t->season() == $season
-                                    && ($season == Season::WINTER || $t->flip() !== null)));
+            array_filter(
+                TileType::cases(),
+                fn($t) => $t->season() == $season
+                    && ($season == Season::WINTER || $t->flip() !== null)
+            )
+        );
     }
 
-    public function season(): ?Season {
+    public function season(): ?Season
+    {
         return match ($this) {
             TileType::ALEHOUSE,
             TileType::APPRENTICEHALL,
@@ -643,111 +653,97 @@ enum TileType: string implements Marshalable
         };
     }
 
-    /** @return list<int> */
-    public function roads(): array
+    /** @return list<EdgeType> */
+    public function edges(): array
     {
-        return match ($this) {
-            TileType::BARN => [4, 5],
-            TileType::BLACKSMITH => [1, 6],
-            TileType::FAIR => [2, 3],
-            TileType::FORGE => [4, 6],
-            TileType::GOLDSMITH => [2, 5],
-            TileType::INN => [2, 4],
-            TileType::SAWMILL => [1, 4],
-            TileType::SCULPTOR => [3, 6],
-            TileType::STONEYARD => [1, 5],
-            TileType::TIMBERYARD => [3, 5],
-            TileType::WAINWRIGHT => [2, 6],
-            TileType::WELL => [1, 3],
-
-            TileType::HOME1 => [1, 2, 3, 5, 6],
-            TileType::HOME2 => [1, 2, 3, 4, 6],
-            TileType::HOME3 => [2, 3, 4, 5, 6],
-            TileType::HOME4 => [1, 2, 3, 4, 5],
-            TileType::HOME5 => [1, 3, 4, 5, 6],
-            TileType::HOME6 => [1, 2, 4, 5, 6],
-
-            TileType::ALEHOUSE => [1, 4, 5, 6],
-            TileType::APPRENTICEHALL => [1, 2, 4, 5],
-            TileType::GOLDMINE => [1, 3, 4, 6],
-            TileType::KEYMINE => [1, 2, 3, 4],
-            TileType::KEYSTONEQUARRY => [1, 2, 4, 6],
-            TileType::KEYWOOD => [1, 2, 4, 5],
-            TileType::MINER => [1, 3, 4, 5],
-            TileType::PEDDLAR => [1, 2, 4, 6],
-            TileType::QUARRYMAN => [1, 3, 4, 6],
-            TileType::STABLE => [1, 3, 4, 5],
-            TileType::WOODCUTTER => [3, 4, 5, 6],
-            TileType::WORKSHOP => [1, 2, 3, 4],
-
-            TileType::BREWER => [2, 5, 6],
-            TileType::CARPENTER => [1, 2, 5],
-            TileType::FARRIER => [3, 4, 6],
-            TileType::HIRINGFAIR => [1, 3, 6],
-            TileType::MASON => [3, 5, 6],
-            TileType::SMELTER => [1, 4, 5],
-            TileType::STORE => [1, 3, 4],
-            TileType::TAVERN => [2, 3, 5],
-
-            TileType::APOTHECARY => [5],
-            TileType::CRAFTSMANSGUILD => [5],
-            TileType::JEWELLER => [3],
-            TileType::KEYGUILD => [2],
-            TileType::KEYMARKET => [6],
-            TileType::KEYTHEDRAL => [3],
-            TileType::MERCERSGUILD => [4],
-            TileType::SCHOLAR => [1],
-            TileType::SCRIBES => [6],
-            TileType::VILLAGEHALL => [1],
-            TileType::WATERMILL => [2],
-            TileType::WINDMILL => [4],
-
-            TileType::BARN_U => [4, 5],
-            TileType::BLACKSMITH_U => [1, 6],
-            TileType::FAIR_U => [2, 3],
-            TileType::FORGE_U => [4, 6],
-            TileType::GOLDSMITH_U => [2, 5],
-            TileType::INN_U => [2, 4],
-            TileType::SAWMILL_U => [1, 4],
-            TileType::SCULPTOR_U => [3, 6],
-            TileType::STONEYARD_U => [1, 5],
-            TileType::TIMBERYARD_U => [3, 5],
-            TileType::WAINWRIGHT_U => [2, 6],
-            TileType::WELL_U => [1, 3],
-
-            TileType::HOME1_U => [1, 2, 3, 5, 6],
-            TileType::HOME2_U => [1, 2, 3, 4, 6],
-            TileType::HOME3_U => [2, 3, 4, 5, 6],
-            TileType::HOME4_U => [1, 2, 3, 4, 5],
-            TileType::HOME5_U => [1, 3, 4, 5, 6],
-            TileType::HOME6_U => [1, 2, 4, 5, 6],
-
-            TileType::ALEHOUSE_U => [1, 4, 5, 6],
-            TileType::APPRENTICEHALL_U => [1, 2, 4, 5],
-            TileType::GOLDMINE_U => [1, 3, 4, 6],
-            TileType::KEYMINE_U => [1, 2, 3, 4],
-            TileType::KEYSTONEQUARRY_U => [1, 2, 4, 6],
-            TileType::KEYWOOD_U => [1, 2, 4, 5],
-            TileType::MINER_U => [1, 3, 4, 5],
-            TileType::PEDDLAR_U => [1, 2, 4, 6],
-            TileType::QUARRYMAN_U => [1, 3, 4, 6],
-            TileType::STABLE_U => [1, 3, 4, 5],
-            TileType::WOODCUTTER_U => [3, 4, 5, 6],
-            TileType::WORKSHOP_U => [1, 2, 3, 4],
-
-            TileType::BREWER_U => [2, 5, 6],
-            TileType::CARPENTER_U => [1, 2, 5],
-            TileType::FARRIER_U => [3, 4, 6],
-            TileType::HIRINGFAIR_U => [1, 3, 6],
-            TileType::MASON_U => [3, 5, 6],
-            TileType::SMELTER_U => [1, 4, 5],
-            TileType::STORE_U => [1, 3, 4],
-            TileType::TAVERN_U => [2, 3, 5],
-            default => [],
+        $open = EdgeType::OPEN;
+        $road = EdgeType::ROAD;
+        $water = EdgeType::WATER;
+        $result = match ($this) {
+            self::HOME1 => [$road, $road, $road, $water, $road, $road],
+            self::HOME2 => [$road, $road, $road, $road, $water, $road],
+            self::HOME3 => [$water, $road, $road, $road, $road, $road],
+            self::HOME4 => [$road, $road, $road, $road, $road, $water],
+            self::HOME5 => [$road, $water, $road, $road, $road, $road],
+            self::HOME6 => [$road, $road, $water, $road, $road, $road],
+            self::ALEHOUSE => [$road, $open, $open, $road, $road, $road],
+            self::APPRENTICEHALL => [$road, $road, $open, $road, $road, $open],
+            self::GOLDMINE => [$road, $open, $road, $road, $open, $road],
+            self::KEYMINE => [$road, $road, $road, $road, $open, $open],
+            self::KEYSTONEQUARRY => [$road, $road, $open, $road, $open, $road],
+            self::KEYWOOD => [$road, $road, $open, $road, $road, $open],
+            self::MINER => [$road, $open, $road, $road, $road, $open],
+            self::PEDDLAR => [$road, $road, $open, $road, $open, $road],
+            self::QUARRYMAN => [$road, $open, $road, $road, $open, $road],
+            self::STABLE => [$road, $open, $road, $road, $road, $open],
+            self::WOODCUTTER => [$open, $open, $road, $road, $road, $road],
+            self::WORKSHOP => [$road, $road, $road, $road, $open, $open],
+            self::BREWER => [$open, $road, $open, $open, $road, $road],
+            self::CARPENTER => [$road, $road, $open, $open, $road, $open],
+            self::FARRIER => [$open, $open, $road, $road, $open, $road],
+            self::HIRINGFAIR => [$road, $open, $road, $open, $open, $road],
+            self::MASON => [$open, $open, $road, $open, $road, $road],
+            self::SMELTER => [$road, $open, $open, $road, $road, $open],
+            self::STORE => [$road, $open, $road, $road, $open, $open],
+            self::TAVERN => [$open, $road, $road, $open, $road, $open],
+            self::BARN => [$open, $open, $open, $road, $road, $open],
+            self::BLACKSMITH => [$road, $open, $open, $open, $open, $road],
+            self::FAIR => [$open, $road, $road, $open, $open, $open],
+            self::FORGE => [$open, $open, $open, $road, $open, $road],
+            self::GOLDSMITH => [$open, $road, $open, $open, $road, $open],
+            self::INN => [$open, $road, $open, $road, $open, $open],
+            self::SAWMILL => [$road, $open, $open, $road, $open, $open],
+            self::SCULPTOR => [$open, $open, $road, $open, $open, $road],
+            self::STONEYARD => [$road, $open, $open, $open, $road, $open],
+            self::TIMBERYARD => [$open, $open, $road, $open, $road, $open],
+            self::WAINWRIGHT => [$open, $road, $open, $open, $open, $road],
+            self::WELL => [$road, $open, $road, $open, $open, $open],
+            self::APOTHECARY => [$open, $open, $open, $open, $road, $open],
+            self::CRAFTSMANSGUILD => [$open, $open, $open, $open, $road, $open],
+            self::JEWELLER => [$open, $open, $road, $open, $open, $open],
+            self::KEYGUILD => [$open, $road, $open, $open, $open, $open],
+            self::KEYMARKET => [$open, $open, $open, $open, $open, $road],
+            self::KEYTHEDRAL => [$open, $open, $road, $open, $open, $open],
+            self::MERCERSGUILD => [$open, $open, $open, $road, $open, $open],
+            self::SCHOLAR => [$road, $open, $open, $open, $open, $open],
+            self::SCRIBES => [$open, $open, $open, $open, $open, $road],
+            self::VILLAGEHALL => [$road, $open, $open, $open, $open, $open],
+            self::WATERMILL => [$open, $road, $open, $open, $open, $open],
+            self::WINDMILL => [$open, $open, $open, $road, $open, $open],
+            self::BOAT1A => [$water, $open, $open, $water, $open, $open],
+            self::BOAT1B => [$water, $open, $open, $water, $open, $open],
+            self::BOAT2A => [$water, $open, $open, $water, $open, $open],
+            self::BOAT2B => [$water, $open, $open, $water, $open, $open],
+            self::BOAT3A => [$water, $open, $open, $water, $open, $open],
+            self::BOAT3B => [$water, $open, $open, $water, $open, $open],
+            self::BOAT4A => [$water, $open, $open, $water, $open, $open],
+            self::BOAT4B => [$water, $open, $open, $water, $open, $open],
+            self::KEYFLOWER => [$water, $open, $open, $water, $open, $open],
+            self::SEABASTION => [$water, $open, $open, $water, $open, $open],
+            self::SEABREESE => [$water, $open, $open, $water, $open, $open],
+            self::FLIPPER => [$water, $open, $open, $water, $open, $open],
+            self::IANVINCIBLE => [$water, $open, $open, $water, $open, $open],
+            self::WHITEWIND => [$water, $open, $open, $water, $open, $open],
+            self::TURN_ORDER_2 => [$road, $open, $open, $open, $open, $open],
+            self::TURN_ORDER_3 => [$road, $open, $open, $road, $open, $open],
+            self::TURN_ORDER_36 => [$road, $open, $open, $open, $open, $open],
+            self::TURN_ORDER_4 => [$road, $open, $road, $open, $road, $open],
+            self::TURN_ORDER_46 => [$road, $open, $open, $road, $open, $open],
+            self::TURN_ORDER_56A => [$road, $open, $road, $open, $road, $open],
+            self::TURN_ORDER_56B => [$open, $road, $road, $open, $road, $road],
+            default => null
         };
+        if ($result === null) {
+            $f = $this->unflip();
+            if ($f !== null) {
+                $result = $f->edges();
+            }
+        }
+        return $result ?? [];
     }
 
-    public function unflip(): ?TileType {
+    public function unflip(): ?TileType
+    {
         /** @var array<string,TileType>|null */
         static $unflipped = null;
         if ($unflipped === null) {
@@ -762,7 +758,8 @@ enum TileType: string implements Marshalable
         return isset($unflipped[$this->value]) ? $unflipped[$this->value] : null;
     }
 
-    public function awardsStartPlayer(): bool {
+    public function awardsStartPlayer(): bool
+    {
         return match ($this) {
             self::TURN_ORDER_2, self::TURN_ORDER_3, self::TURN_ORDER_4, self::TURN_ORDER_56B => true,
             default => false
