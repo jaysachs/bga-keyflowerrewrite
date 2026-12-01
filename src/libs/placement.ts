@@ -1,0 +1,82 @@
+import { WonTilePlacement } from "../kfdata";
+
+/**
+ * Placing won tiles (#73), the parts that need no page: what the status bar says, what the Return
+ * button names, which turn comes next. The server sends each player their won tiles with where each
+ * fits, and after every action a fresh copy; the client never works out the rules itself.
+ */
+
+/** "Brewer", "Brewer and Carpenter", "Brewer, Carpenter and Mason". */
+export function andList(names: string[]): string {
+    if (names.length < 2) { return names.join(''); }
+    return _('${list} and ${last}').replace('${list}', names.slice(0, -1).join(', ')).replace('${last}', names[names.length - 1]!);
+}
+
+export const isPlaced = (t: WonTilePlacement): boolean => t.rowcol != null;
+
+/** The orientations that fit where a placed tile is (from its spot's entry); none while it's not placed. */
+export function orientationsHere(t: WonTilePlacement): number[] {
+    if (!isPlaced(t)) { return []; }
+    return t.spots.find(s => s.rowcol == t.rowcol)?.orientations ?? (t.orientation != null ? [t.orientation] : []);
+}
+
+/** The next orientation that fits, after the current one, going round. */
+export function nextOrientation(t: WonTilePlacement): number | null {
+    const fits = orientationsHere(t);
+    if (fits.length < 2) { return null; }
+    const i = fits.indexOf(t.orientation ?? fits[0]!);
+    return fits[(i + 1) % fits.length]!;
+}
+
+/** The tiles that go back if this one does: itself first, then those that connect only through it. */
+export function returning(tiles: WonTilePlacement[], tileId: number): WonTilePlacement[] {
+    const t = tiles.find(x => x.tile_id == tileId);
+    if (!t || !isPlaced(t)) { return []; }
+    return [t, ...(t.returns_with ?? []).map(id => tiles.find(x => x.tile_id == id)).filter((x): x is WonTilePlacement => !!x && isPlaced(x))];
+}
+
+/**
+ * Which tile to have chosen: the one asked for if it's still won, else the first one not placed yet,
+ * else nothing (everything is placed: tap a tile to move it).
+ */
+export function chooseTile(tiles: WonTilePlacement[], wanted: number | null): number | null {
+    if (wanted != null && tiles.some(t => t.tile_id == wanted)) { return wanted; }
+    return tiles.find(t => !isPlaced(t))?.tile_id ?? null;
+}
+
+/**
+ * The status bar while you place, as in the mockup: what's done so far, then what you can do with the
+ * chosen tile. Tile names come from `name`, already translated.
+ */
+export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string): string {
+    const placed = tiles.filter(isPlaced), left = tiles.filter(t => !isPlaced(t));
+    const sel = tiles.find(t => t.tile_id == selected);
+    const done = placed.length ? _('Not confirmed: ${tiles} placed.').replace('${tiles}', andList(placed.map(name))) : '';
+    if (!sel) {
+        return placed.length ? `${done} ${_('Tap a tile to move it, or confirm.')}` : '';
+    }
+    if (!isPlaced(sel)) {
+        return placed.length
+            ? `${done} ${_('Now choose a spot for ${tile}.').replace('${tile}', name(sel))}`
+            : _('Place your won tiles: choose a spot for ${tile}').replace('${tile}', name(sel));
+    }
+    const next = left[0];
+    const what = orientationsHere(sel).length > 1 ? _('Turn, move or return ${tile}') : _('Move or return ${tile}');
+    const then = next ? _(', or choose ${tile} next.').replace('${tile}', name(next)) : _(', then confirm.');
+    return `${done} ${what.replace('${tile}', name(sel))}${then}`;
+}
+
+/** Why other tiles go back with this one: "Carpenter connects only through Brewer, so it goes back too." */
+export function returnNote(tiles: WonTilePlacement[], tileId: number, name: (t: WonTilePlacement) => string): string {
+    const [t, ...also] = returning(tiles, tileId);
+    if (!t || !also.length) { return ''; }
+    const text = also.length > 1
+        ? _('${tiles} connect only through ${tile}, so they go back too.')
+        : _('${tiles} connects only through ${tile}, so it goes back too.');
+    return text.replace('${tiles}', andList(also.map(name))).replace('${tile}', name(t));
+}
+
+/** Confirm needs every won tile placed: which aren't yet. */
+export function stillToPlace(tiles: WonTilePlacement[]): WonTilePlacement[] {
+    return tiles.filter(t => !isPlaced(t));
+}
