@@ -31,6 +31,34 @@ export interface VillageTile {
     resources: Resource[];
 }
 
+/** A spot where a won tile fits, with the orientations that fit there (#73). */
+export interface PlacementSpot {
+    rowcol: number;
+    orientations: number[];
+}
+
+/**
+ * A tile you won this season, while you place them (#73), sent to you only, in the state's args and
+ * again after each of your actions: where it can go, where it is once placed (not confirmed until you
+ * confirm), and which other tiles would go back with it.
+ */
+export interface WonTilePlacement {
+    tile_id: number;
+    tiletype: TileType;
+    /** Where you've placed it, and turned it; null while it's in your "Won this season" strip. */
+    rowcol?: number | null;
+    orientation?: number | null;
+    /** Where it fits: to place it, or to move it once placed. */
+    spots: PlacementSpot[];
+    /** Tiles that connect only through this one, so would go back with it. */
+    returns_with?: number[];
+}
+
+/** What placing won tiles sends you (#73). */
+export interface PlacementArgs {
+    won_tiles: WonTilePlacement[];
+}
+
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 /** A tile up for auction in the market, with the bids on it. */
 export interface MarketLot {

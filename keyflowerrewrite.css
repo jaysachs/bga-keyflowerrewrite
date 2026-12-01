@@ -785,6 +785,127 @@ html {
     stroke: #1f2328;
 }
 
+/*
+ * Placing won tiles (village.ts, #73), as in the mockup's "Placing tiles" step: a placed tile not confirmed
+ * yet has a dashed outline in the Confirm blue (solid and thicker once chosen); the spots where the chosen
+ * tile fits are hexes with "Place here"; Turn sits low on the chosen tile; while Return is hovered or
+ * focused, the tiles that would go back are outlined in dark orange.
+ */
+.kf_village_map .kf_tile_mark.kf_pending_mark .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_village_map .kf_tile_mark.kf_pending_mark .kf_hexmark:not(.kf_selected) .kf_hexmark_line {
+    stroke-dasharray: 6 4;
+}
+
+body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_mark.kf_returning .kf_hexmark_line {
+    stroke: #9a3412;
+    stroke-dasharray: none;
+}
+
+.kf_village_map .kf_placed {
+    cursor: pointer;
+}
+
+.kf_village_map .kf_placed:focus-visible {
+    outline: none;
+}
+
+.kf_village_map .kf_placed:focus-visible + .kf_tile_mark .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.kf_village_map .kf_spot {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w));
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h));
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: rgb(255 255 255 / 0.55);
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    color: #1d5ea8;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.kf_village_map .kf_spot .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_village_map .kf_spot:hover {
+    background: rgb(255 255 255 / 0.85);
+}
+
+.kf_village_map .kf_spot:focus-visible {
+    outline: none;
+}
+
+.kf_village_map .kf_spot:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.kf_village_map .kf_spot span {
+    position: relative;
+}
+
+.kf_village_map .kf_turn {
+    position: absolute;
+    z-index: 3;
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) / 2 - 16px);
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h) + var(--kf-tile-h) * 0.62);
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 2px solid #1d5ea8;
+    border-radius: 50%;
+    background: #fff;
+    color: #1d5ea8;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.kf_village_map .kf_turn:focus-visible {
+    outline: 3px solid #1f2328;
+    outline-offset: 1px;
+}
+
+/* A won tile you can choose to place: a button the size of the tile, with the market's outline */
+.kf_won .kf_won_pick {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .kf_won .kf_won_pick:hover .kf_hexmark {
+        opacity: 1;
+    }
+}
+
+.kf_won .kf_won_pick:focus-visible {
+    outline: none;
+}
+
+.kf_won .kf_won_pick:focus-visible .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_won .kf_won_pick:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
 /* In a village the rows are a layer of their own over the tile, so they don't turn with it */
 .kf_village_map .kf_uses {
     left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) * 0.2);
