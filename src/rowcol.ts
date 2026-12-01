@@ -4,7 +4,7 @@ export class RowCol {
 
     /**
      * Splits a packed rowcol (100 * row + col) into its row and column.
-     * Works for negative rows and columns, as long as the column stays within -49..49.
+     * Rows and columns are positive (Home is at 50, 50), and a column stays below 100.
      */
     public static unpack(rowcol: number): RowCol {
         return new RowCol(Math.trunc(rowcol / 100), Math.trunc(rowcol % 100));
