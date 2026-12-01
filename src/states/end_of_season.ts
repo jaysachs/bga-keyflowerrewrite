@@ -256,6 +256,7 @@ export class ExpandVillagesState extends BaseState<any> {
 
     /** After each of your actions, the server's fresh copy (#73): replace ours, keep the chosen tile. */
     async notif_placementsUpdated(args: PlacementArgs) {
+        this.flash = '';   // a message about the last attempt no longer applies
         this.load(args);
         this.show();
     }
