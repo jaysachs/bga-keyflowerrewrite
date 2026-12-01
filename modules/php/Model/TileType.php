@@ -653,6 +653,10 @@ enum TileType: string implements Marshalable
         };
     }
 
+    public function edge(Direction $dir): EdgeType {
+        return $this->edges()[$dir->value-1];
+    }
+
     /** @return list<EdgeType> */
     public function edges(): array
     {

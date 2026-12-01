@@ -37,28 +37,15 @@ namespace Bga\Games\keyflowerrewrite\Model;
  */
 class RowCol
 {
-    public static function north(int $rc): int {
-        return $rc - 200;
-    }
-
-    public static function northwest(int $rc): int {
-        return $rc - 101;
-    }
-
-    public static function northeast(int $rc): int {
-        return $rc - 99;
-    }
-
-    public static function south(int $rc): int {
-        return $rc + 200;
-    }
-
-    public static function southwest(int $rc): int {
-        return $rc + 99;
-    }
-
-    public static function southeast(int $rc): int {
-        return $rc + 101;
+    public static function neighbor(int $rc, Direction $dir): int {
+        return match ($dir) {
+            Direction::NORTH => $rc - 200,
+            Direction::NORTHEAST => $rc - 99,
+            Direction::NORTHWEST => $rc - 101,
+            Direction::SOUTH => $rc + 200,
+            Direction::SOUTHEAST => $rc + 101,
+            Direction::SOUTHWEST => $rc + 99,
+        };
     }
 
     public static function row(int $rc): int {
