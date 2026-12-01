@@ -37,7 +37,8 @@ class Model {
      * multiplayer active state.
      */
     /** @param array<int,int> $playerOrder */
-    public function __construct(private readonly int $activePlayerId, private array $playerOrder, private PersistentStore $ps) {}
+    public function __construct(private readonly int $activePlayerId, private array $playerOrder, private PersistentStore $ps) {
+    }
 
     private ?AllGameData $_allData = null;
 
@@ -52,6 +53,8 @@ class Model {
      * @param list<int> $playerIds
      */
     public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
+        /** @var int */
+        static $origin = RowCol::fromRowCol(50, 50);
         $numPlayers = count($playerIds);
         if ($numPlayers < 2 || $numPlayers > 6) {
             throw new InvalidArgumentException("player count must be between 2 and 6");
@@ -83,7 +86,7 @@ class Model {
             $home = array_shift($homes);
             $result->villages[$playerId] = new Village(
                 $playerId,
-                [new VillageTile(++$lastTileId, $home, RowCol::fromRowCol(0, 0), 1, $playerId)],
+                [new VillageTile(++$lastTileId, $home, $origin, 1, $playerId)],
                 $workers,
                 new SkillSet(),
                 $wts,
