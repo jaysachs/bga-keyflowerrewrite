@@ -36,4 +36,8 @@ enum Direction: int {
     case SOUTH = 4;
     case SOUTHWEST = 5;
     case NORTHWEST = 6;
+
+    public function orientedTo(Direction $orientation): Direction {
+        return Direction::from(1 + ($this->value + $orientation->value - 2) % 6);
+    }
 }
