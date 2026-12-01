@@ -16,8 +16,6 @@ export class DockComponent extends BaseComponent<Boat> {
 
     private selectable = new Set<number>();
     private selected: number | null = null;
-    /** Who took each boat this season, to show under it (not in the game data: lost on reload). */
-    private owners = new Map<number, number>();
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent) {
         super();
@@ -50,13 +48,12 @@ export class DockComponent extends BaseComponent<Boat> {
         if (!boat) { console.error(`takeBoat: no boat ${boatId}`); return; }
         boat.passengers = [];
         boat.cargo = [];
-        this.owners.set(boatId, playerId);
+        boat.taken_by = playerId;
         this.redraw(boat);
     }
 
-    /** Draws the boats again from the game data (a new season brings new boats and cargo). */
+    /** Draws the boats again from the game data (a new season brings new boats and cargo, nobody's yet). */
     public replace(): void {
-        this.owners.clear();
         this.selectable.clear();
         this.selected = null;
         document.getElementById('kf_dock')?.replaceWith(this.setup());
@@ -110,7 +107,8 @@ export class DockComponent extends BaseComponent<Boat> {
     private boatDiv(boat: Boat): HTMLElement {
         const workers = [...boat.passengers].sort((a, b) => COLOR_ORDER.indexOf(a.color) - COLOR_ORDER.indexOf(b.color));
         const canPick = this.selectable.has(boat.id), chosen = this.selected == boat.id;
-        const owner = this.owners.get(boat.id);
+        // Who took it: in the game data since #87, so it's still shown after a reload
+        const owner = boat.taken_by ? boat.taken_by : null;
         const label = owner != null ? `${this.label(boat)}. ${_('Taken by ${player}').replace('${player}', this.bga.gameui.gamedatas.players[owner]?.name ?? '')}` : this.label(boat);
         const el = Html.div({ id: `kf_boat_${boat.id}`, classes: ['kf_boat', canPick ? 'kf_selectable' : '', owner != null ? 'kf_boat_taken' : ''],
                 attrs: canPick

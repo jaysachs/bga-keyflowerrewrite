@@ -47,6 +47,8 @@ export type Market = MarketLot[];
 export interface Boat {
     id: number;
     boattype: string;
+    /** The player who took this boat this season, 0 while nobody has (#84). */
+    taken_by?: number;
     passengers: Worker[];
     cargo: {id:number; type: SkillType}[];
 }
