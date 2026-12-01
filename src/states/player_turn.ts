@@ -471,10 +471,10 @@ export class PlayerTurnState extends BaseState {
                     const pressed = on && p.moved.includes(m.tileId);
                     // Your outbid bid on the tile you're using says so, rather than naming it again
                     const from = m.tileId == p.tileId ? null : this.translations.tileName(this.market.tile(m.tileId)!.tiletype);
-                    const where = from ? `${_('outbid on')} ${from}` : _('outbid here');
+                    const where = from ? _('Outbid on ${tile}').replace('${tile}', from) : _('Outbid here');
                     const b = Html.button({
                             classes: ['kf_pick_worker', 'kf_pick_group', pressed ? 'kf_on' : ''],
-                            attrs: { 'aria-pressed': pressed, 'aria-label': `${m.num} ${this.translations.color(color)}, ${where}`, 'data-kf-key': `from:${m.tileId}` },
+                            attrs: { 'aria-pressed': pressed, 'aria-label': `${where}, ${m.num} ${this.translations.color(color)}`, 'data-kf-key': `from:${m.tileId}` },
                         },
                         workerIcons(color, m.num),
                         Html.span({ text: where }));

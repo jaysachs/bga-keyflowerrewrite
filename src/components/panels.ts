@@ -182,9 +182,9 @@ function seatLabel(seat: number): string {
 }
 
 function workerLabel(c: WorkerColor): string {
-    return { red: _('red workers'), yellow: _('yellow workers'), blue: _('blue workers'), green: _('green workers') }[c];
+    return { red: _('Red workers'), yellow: _('Yellow workers'), blue: _('Blue workers'), green: _('Green workers') }[c];
 }
 
 function skillLabel(s: SkillType): string {
-    return { anvil: _('anvils'), pickaxe: _('pickaxes'), saw: _('saws') }[s];
+    return { anvil: _('Anvils'), pickaxe: _('Pickaxes'), saw: _('Saws') }[s];
 }
