@@ -882,6 +882,10 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 /* A won tile you can choose to place: a button the size of the tile, with the market's outline */
 .kf_won .kf_won_pick {
     position: relative;
+    display: block;
+    flex: none;
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
     padding: 0;
     border: 0;
     background: none;
