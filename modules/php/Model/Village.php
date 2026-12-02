@@ -32,19 +32,27 @@ use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 
 class Village {
+    /** @var array<int, VillageTile> keyed by rowcol */
+    private array $tiles;
+
     /**
-     * @param array<int,VillageTile> $tiles  key is encoded row/col
+     * @param list<VillageTile> $tiles
      * @param list<StockTile> $winterTiles
      * @param list<StockTile> $wonTiles
      */
     public function __construct(
         public readonly int $playerId,
-        private array $tiles,
+        array $tiles,
         private WorkerGroup $workers,
         public SkillSet $skills,
         private array $winterTiles,
         private array $wonTiles,
-        private bool $hasStartPlayer) {}
+        private bool $hasStartPlayer) {
+        $this->tiles = [];
+        foreach ($tiles as $tile) {
+            $this->tiles[$tile->rowcol] = $tile;
+        }
+    }
 
     public function takeWorkersFromStock(WorkerColor $color, int $num): WorkerGroup {
         return $this->workers->takeNWorkersOfColor($num, $color);
