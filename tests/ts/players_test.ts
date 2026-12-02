@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { playingPlayerId, seatOrder } from '../../src/libs/players';
+import { playingPlayerId, seatOrder, turnOrder } from '../../src/libs/players';
 
 /** Just what the helpers read: who's looking, and the table's players in seat order. */
 function bga(viewer: number, playerorder: number[]): any {
@@ -27,5 +27,11 @@ describe('players', () => {
 
     it('reads seat order ids sent as strings', () => {
         assert.deepEqual(seatOrder(bga(30, ['10', '20', '30'] as any)), [30, 10, 20]);
+    });
+
+    it('starts the turn order with the start player, then goes around the table', () => {
+        assert.deepEqual(turnOrder(bga(10, [10, 20, 30, 40]), 30), [30, 40, 10, 20]);
+        assert.deepEqual(turnOrder(bga(99, [10, 20, 30, 40]), 10), [10, 20, 30, 40], 'the same for a spectator');
+        assert.deepEqual(turnOrder(bga(10, [10, 20, 30]), 99), [10, 20, 30], 'an unknown start player leaves the order as it is');
     });
 });

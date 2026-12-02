@@ -474,6 +474,13 @@ html {
     border-width: 3px;
 }
 
+/* The start player's meeple after their name, as in their panel */
+.kf_village_name > .kf_starter {
+    display: inline-block;
+    width: 16px;
+    height: 17px;
+}
+
 .kf_village_you {
     color: #57606a;
     font-weight: normal;

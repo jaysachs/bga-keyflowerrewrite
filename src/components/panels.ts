@@ -4,7 +4,10 @@ import { TooltipManager } from "../libs/tooltips";
 import { ACTIVE_PLAYERS_CHANGED } from "../states/base";
 import { accessibleDialog, TileRulesComponent } from "./tilerules";
 import { TranslationComponent } from "./translation";
-import { playingPlayerId } from "../libs/players";
+import { playingPlayerId, turnOrder } from "../libs/players";
+
+/** Sent on the document when the start player changes, with their id, for the villages' meeple. */
+export const START_PLAYER_CHANGED = 'kf_start_player_changed';
 
 const WORKER_COLORS: WorkerColor[] = ['red', 'yellow', 'blue', 'green'];
 const SKILLS: SkillType[] = ['anvil', 'pickaxe', 'saw'];
@@ -52,6 +55,8 @@ export class PanelsComponent {
     public setStartPlayer(startPlayerId: number): void {
         this.startPlayerId = startPlayerId;
         this.drawSeats();
+        // The villages show the meeple too
+        document.dispatchEvent(new CustomEvent<number>(START_PLAYER_CHANGED, { detail: startPlayerId }));
     }
 
     /**
@@ -65,11 +70,9 @@ export class PanelsComponent {
     }
 
     private drawSeats(): void {
-        const order = this.bga.gameui.gamedatas.playerorder.map(Number);
-        const first = Math.max(0, order.indexOf(this.startPlayerId));
-        order.forEach((id, i) => {
+        turnOrder(this.bga, this.startPlayerId).forEach((id, i) => {
             const isStart = id == this.startPlayerId;
-            const seat = (i - first + order.length) % order.length + 1;
+            const seat = i + 1;
             this.panel(id).classList.toggle('kf_start_player', isStart);
             this.panel(id).classList.toggle('kf_seats', this.seatsShown);
             document.getElementById(`kf_seat_${id}`)?.remove();
