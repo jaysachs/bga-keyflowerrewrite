@@ -40,7 +40,8 @@ abstract class AbstractState extends GameState
         StateType $type,
         string $description = '',
         string $descriptionMyTurn = '',
-        bool $updateGameProgression = false
+        bool $updateGameProgression = false,
+        int|string|null $initialPrivate = null
     ) {
         parent::__construct(
             game: $game,
@@ -49,6 +50,7 @@ abstract class AbstractState extends GameState
             name: null,
             description: $description,
             descriptionMyTurn: $descriptionMyTurn,
+            initialPrivate: $initialPrivate,
             updateGameProgression: $updateGameProgression);
     }
 

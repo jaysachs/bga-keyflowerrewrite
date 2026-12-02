@@ -34,9 +34,7 @@ class VillageTile implements Marshalable {
         public readonly int $tile_id,
         public readonly TileType $type,
         public readonly int $rowcol,
-        public readonly int $orientation,
-        // FIXME: this is somewhat redundant; consider removing it.
-        public readonly int $playerId,
+        public readonly Direction $orientation,
         private ResourceSet $resources = new ResourceSet()) {
             $this->productionActivations = new ProductionActivations($type);
         }
@@ -61,7 +59,7 @@ class VillageTile implements Marshalable {
             'tile_id' => $this->tile_id,
             'tiletype' => $this->type->marshal(),
             'rowcol' => $this->rowcol,
-            'orientation' => $this->orientation,
+            'orientation' => $this->orientation->marshal(),
             'resources' => $this->resources->marshal(),
             'activations' => $this->productionActivations()->marshal()
         ];

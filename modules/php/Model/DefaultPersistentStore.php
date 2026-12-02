@@ -103,7 +103,7 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->discardedTiles[$id] = $type;
                             break;
                         case LocType::VILLAGE:
-                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, $loc_pos, $pid));
+                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos)));
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:
@@ -342,7 +342,7 @@ class DefaultPersistentStore implements PersistentStore {
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
-                $values[] = $this->vals($vt->tile_id, PieceType::TILE, LocType::VILLAGE, $vt->type->value, $vt->rowcol, $vt->orientation, $village->playerId);
+                $values[] = $this->vals($vt->tile_id, PieceType::TILE, LocType::VILLAGE, $vt->type->value, $vt->rowcol, $vt->orientation->value, $village->playerId);
                 array_push($values, ... $this->activationVals($vt->productionActivations(), $vt->tile_id));
                 array_push($values, ... $this->resourceVals($vt->resources()->allItems(), $vt->tile_id, $pid));
             }

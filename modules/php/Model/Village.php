@@ -28,23 +28,33 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
-use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 
 class Village {
+
+    public static int $origin = 5050; // RowCol::of(50, 50);
+
+    /** @var array<int, VillageTile> keyed by rowcol */
+    private array $tiles;
+
     /**
-     * @param array<int,VillageTile> $tiles  key is encoded row/col
+     * @param list<VillageTile> $tiles
      * @param list<StockTile> $winterTiles
      * @param list<StockTile> $wonTiles
      */
     public function __construct(
         public readonly int $playerId,
-        private array $tiles,
+        array $tiles,
         private WorkerGroup $workers,
         public SkillSet $skills,
         private array $winterTiles,
         private array $wonTiles,
-        private bool $hasStartPlayer) {}
+        private bool $hasStartPlayer) {
+        $this->tiles = [];
+        foreach ($tiles as $tile) {
+            $this->tiles[$tile->rowcol] = $tile;
+        }
+    }
 
     public function takeWorkersFromStock(WorkerColor $color, int $num): WorkerGroup {
         return $this->workers->takeNWorkersOfColor($num, $color);
@@ -95,12 +105,16 @@ class Village {
     }
 
     public function addWonTile(StockTile $tile): void {
+        // TODO: validate not elsewhere in village
         $this->wonTiles[] = $tile;
     }
 
     public function placeTile(VillageTile $tile): void {
-        // TODO: validate placement!
+        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation)) {
+            throw new InvalidArgumentException("tile {$tile->tile_id} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
+        }
         $this->tiles[$tile->rowcol] = $tile;
+        $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
     }
 
     public function setHasStartPlayer(bool $hasStart): void {
@@ -121,12 +135,14 @@ class Village {
     }
 
     public function homeTile(): VillageTile {
-        foreach ($this->tiles as $vtile) {
-            if ($vtile->type->isHome()) {
-                return $vtile;
-            }
+        $tile = $this->tiles[self::$origin] ?? null;
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile at origin!");
         }
-        throw new InvalidArgumentException("no home tile on village for {$this->playerId}");
+        if (!$tile->type->isHome()) {
+            throw new InvalidArgumentException("tile at origin is not a home tile ({$tile->type->value})");
+        }
+        return $tile;
     }
 
     public function hasTileType(TileType $tileType): bool {
@@ -136,6 +152,77 @@ class Village {
             }
         }
         return false;
+    }
+
+    /**
+     * @return list<int> rowcol of spaces in which new tiles might be placed.
+     */
+    /* private */ function openSpaces(): array {
+        $result = [];
+        foreach ($this->tiles() as $t) {
+            foreach (Direction::cases() as $dir) {
+                $n = RowCol::neighbor($t->rowcol, $dir);
+                if (!isset($this->tiles[$n])) {
+                    $result[] = $n;
+                }
+            }
+        }
+        return array_values(array_unique($result));
+    }
+
+    /** @return array<int,VillageTile> dir -> tile */
+    /* private */ function neighborTiles(int $rc): array {
+        $result = [];
+        foreach (Direction::cases() as $dir)  {
+            $nrc = RowCol::neighbor($rc, $dir);
+            $neighbor = $this->tiles[$nrc] ?? null;
+            if ($neighbor === null) {
+                continue;
+            }
+            $result[$dir->value] = $neighbor;
+        }
+        return $result;
+    }
+
+    function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
+        return array_search($orientation, $this->placeableOrientations($rc, $type)) !== false;
+    }
+
+    /** @return list<Direction> */
+    /* private */ function placeableOrientations(int $rc, TileType $type): array {
+        if (isset($this->tiles[$rc])) {
+            return [];
+        }
+        $result = [];
+        foreach (Direction::cases() as $ori) {
+            $placeable = true;
+            foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+                $dir = Direction::from($dirval);
+                $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
+                $incomingEdge = $tile->type->edge($incomingDir);
+                $outgoingEdge = $type->edge($dir->deorientTo($ori));
+                if ($incomingEdge !== $outgoingEdge) {
+                    $placeable = false;
+                    break;
+                }
+            }
+            if ($placeable) {
+                $result[] = $ori;
+            }
+        }
+        return $result;
+    }
+
+    /** @return array<int,list<Direction>> rc -> list<direction> */
+    /* private */ function placeableSpacesFor(TileType $type): array {
+        $result = [];
+        foreach ($this->openSpaces() as $rc) {
+            $possibilities = $this->placeableOrientations($rc, $type);
+            if (count($possibilities) > 0) {
+                $result[$rc] = $possibilities;
+            }
+        }
+        return $result;
     }
 
     /**

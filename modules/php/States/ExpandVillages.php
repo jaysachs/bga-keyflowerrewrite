@@ -27,10 +27,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\States;
 
-use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\StateType;
 use Bga\Games\keyflowerrewrite\Game;
-use Bga\Games\keyflowerrewrite\Model\Season;
 
 class ExpandVillages extends AbstractState
 {
@@ -43,36 +41,14 @@ class ExpandVillages extends AbstractState
             description: clienttranslate('Players are placing their won tiles'),
             descriptionMyTurn: clienttranslate('${you}: place your won tiles in your village'),
             updateGameProgression: false,
+            initialPrivate: PlaceWonTiles::class
         );
     }
 
     function onEnteringState(): void {
         // TODO: skip players who did not win tiles
         $this->gamestate?->setAllPlayersMultiactive();
-    }
 
-    #[PossibleAction]
-    public function actPlaceTile(int $current_player_id, int $tile_id, int $rowcol, int $orientation): void {
-        // no notification needed
-    }
-
-    #[PossibleAction]
-    public function actReturnTile(int $current_player_id, int $tile_id): void {
-        // no notification needed
-    }
-
-    #[PossibleAction]
-    public function actConfirm(int $current_player_id): void {
-        $model = $this->createModel($current_player_id);
-
-        // commit all pending placements, and notify every player
-
-        $nextState = $model->season() == Season::WINTER ? ScoringAllocation::class : SeasonSetup::class;
-        $this->gamestate?->setPlayerNonMultiactive($current_player_id, $nextState);
-    }
-
-    public function zombie(int $player_id): mixed {
-        $this->actConfirm($player_id);
-        return null;
+        $this->gamestate?->initializePrivateStateForAllActivePlayers();
     }
 }

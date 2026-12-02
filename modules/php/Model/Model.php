@@ -54,7 +54,7 @@ class Model {
      */
     public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
         /** @var int */
-        static $origin = RowCol::fromRowCol(50, 50);
+        static $origin = RowCol::of(50, 50);
         $numPlayers = count($playerIds);
         if ($numPlayers < 2 || $numPlayers > 6) {
             throw new InvalidArgumentException("player count must be between 2 and 6");
@@ -91,7 +91,7 @@ class Model {
             $home = array_shift($homes);
             $result->villages[$playerId] = new Village(
                 $playerId,
-                [new VillageTile(++$lastTileId, $home, $origin, 1, $playerId)],
+                [new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH)],
                 $workers,
                 new SkillSet(),
                 $wts,
@@ -512,28 +512,30 @@ class Model {
 
         $hasBoat4b = $this->village()->hasTileType(TileType::BOAT4B);
 
+        $owningPlayerId = null;
         /** @var MarketLot|VillageTile|null */
-        $t = array_find($this->market()->lots(), fn (MarketLot $mt) => $mt->tile_id == $tile_id);
-        if ($t === null) {
-            foreach ($this->villages() as $village) {
-                $t = array_find($village->tiles(), fn ($vt) => $vt->tile_id == $tile_id);
-                if ($t) {
+        $tile = array_find($this->market()->lots(), fn (MarketLot $mt) => $mt->tile_id == $tile_id);
+        if ($tile === null) {
+            foreach ($this->villages() as $pid => $village) {
+                $tile = array_find($village->tiles(), fn ($vt) => $vt->tile_id == $tile_id);
+                if ($tile) {
+                    $owningPlayerId = $pid;
                     break;
                 }
             }
-            if ($t === null) {
+            if ($tile === null) {
                 throw new InvalidArgumentException("no activatable tile {$tile_id}");
             }
         }
-        $rewardType = $t->type->activationReward();
+        $rewardType = $tile->type->activationReward();
         if ($rewardType == ActivationReward::NONE) {
-            throw new InvalidArgumentException("tile {$t->tile_id} {$t->type->value} is not activatable");
+            throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
         }
 
         $activationInfo = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
         $activatingWorkerGroup = $activationInfo["group"];
 
-        $currentColor = $t->currentColor();
+        $currentColor = $tile->currentColor();
         if ($currentColor->isConcrete()) {
             if ($activatingWorkerGroup->color() !== $currentColor && !$hasBoat4b) {
                 throw new InvalidArgumentException("activations must match tile color {$currentColor->value} != {$activatingWorkerGroup->color()->value}");
@@ -544,10 +546,10 @@ class Model {
             }
         }
 
-        $payment = $this->computeActivationCost($t, $skill_pmt_id, $worker_pmt_id);
+        $payment = $this->computeActivationCost($tile, $skill_pmt_id, $worker_pmt_id);
         $this->applyActivationPayment($this->activePlayerId, $payment);
 
-        $t->productionActivations()->add($activatingWorkerGroup);
+        $tile->productionActivations()->add($activatingWorkerGroup);
 
         $result = $this->takeActivationRewards($rewardType, $requested_reward_type);
 
@@ -556,9 +558,9 @@ class Model {
         //       that's an interesting avenue to explore.
         $destTile = null;
         if (!$result->resources->isEmpty()) {
-            if ($t instanceof VillageTile) {
-                if ($t->playerId == $this->activePlayerId) {
-                    $destTile = $t;
+            if ($tile instanceof VillageTile) {
+                if ($owningPlayerId === $this->activePlayerId) {
+                    $destTile = $tile;
                 } else {
                     $destTile = $this->village()->homeTile();
                 }
@@ -576,15 +578,15 @@ class Model {
 
         $this->ps->updateActivation(
             $this->activePlayerId,
-            $t->tile_id,
-            count($t->productionActivations()->activations()) - 1,
+            $tile->tile_id,
+            count($tile->productionActivations()->activations()) - 1,
             $activatingWorkerGroup,
             $result,
             $payment,
             $destTile);
         $this->ps->clearPasses();
 
-        return new ActivationResult($t, $result, $activatingWorkerGroup, $activationInfo["movedBids"], $destTile);
+        return new ActivationResult($tile, $result, $activatingWorkerGroup, $activationInfo["movedBids"], $destTile);
     }
 
 
@@ -819,6 +821,25 @@ class Model {
         }
         $this->hackSaveAll();
         return $newStartPlayer;
+    }
+
+
+    public function placeTile(int $tile_id, int $rowcol, Direction $orientation): VillageTile {
+        $tile = array_find($this->village()->wonTiles(), fn ($t) => $t->tile_id == $tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        $vt = new VillageTile($tile_id, $tile->type, $rowcol, $orientation);
+        $this->village()->placeTile($vt);
+        $this->hackSaveAll();
+        return $vt;
+    }
+
+    public function confirmPlacements(): void {
+        if (count($this->village()->wonTiles()) > 0) {
+            throw new InvalidArgumentException("all won tiles not placed");
+        }
+        // ...
     }
 
     public function passTurn(): void {

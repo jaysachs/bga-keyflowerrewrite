@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Bga\Games\keyflowerrewrite\Model\{
+    Direction,
     MarketLot,
+    RowCol,
     SkillSet,
     TileType,
     Village,
@@ -39,8 +41,8 @@ final class VillageTest extends TestBase {
     }
 
     private int $lastTileId = 4000;
-    private function makeTile(TileType $type, int $playerId = self::PLAYER_ID): VillageTile {
-        return new VillageTile($this->lastTileId++, $type, 100, 1, self::PLAYER_ID);
+    private function makeTile(TileType $type, int $row = 50, int $col = 50, Direction $dir = Direction::NORTH): VillageTile {
+        return new VillageTile($this->lastTileId++, $type, RowCol::of($row, $col), $dir);
     }
 
     private function makeLot(TileType $type): MarketLot {
@@ -202,4 +204,77 @@ final class VillageTest extends TestBase {
     }
 
     // TODO: tests for boat4b
+
+
+
+
+    /** @param list<VillageTile> $tiles */
+    private function makeVillage(array $tiles): Village {
+        return new Village(self::PLAYER_ID, $tiles, WorkerGroup::of(), SkillSet::of(), [], [], false);
+    }
+
+    // tests on placeable tiles
+    public function testOpenSpaces_justHome(): void {
+        $village = $this->makeVillage([$this->makeTile(TileType::HOME1)]);
+        $this->assertEquals(
+            [RowCol::of(48,50),RowCol::of(49,51),RowCol::of(51,51),RowCol::of(52,50),RowCol::of(51,49),RowCol::of(49,49)],
+            $village->openSpaces()
+        );
+    }
+
+    public function testNeighbors_justHome(): void {
+        $village = $this->makeVillage([$this->makeTile(TileType::HOME1)]);
+        $this->assertEquals([], $village->neighborTiles(RowCol::of(50, 50)));
+    }
+
+        /*
+                   --
+                --    --
+             --    AH    --
+                H1    WS
+             --    --    --
+                --    --
+        */
+    public function testOpenSpaces_three(): void {
+        $village = $this->makeVillage([
+            $this->makeTile(TileType::HOME1, 50, 50),
+            $this->makeTile(TileType::ALEHOUSE, 49, 51),
+            $this->makeTile(TileType::WORKSHOP, 50, 52)]);
+        $rc = fn (int $r, int $c) => RowCol::of($r,$c);
+        $this->assertEqualsCanonicalizing(
+            [$rc(48,50),$rc(47,51),$rc(48,52),$rc(49,53),$rc(51,53),$rc(52,52),$rc(51,51), $rc(52,50), $rc(51,49), $rc(49, 49)],
+            $village->openSpaces()
+        );
+    }
+
+    public function testNeighbors_three(): void {
+        $tiles = [
+            $this->makeTile(TileType::HOME1, 50, 50),
+            $this->makeTile(TileType::ALEHOUSE, 49, 51),
+            $this->makeTile(TileType::WORKSHOP, 50, 52)
+        ];
+        $village = $this->makeVillage($tiles);
+        $this->assertEqualsCanonicalizing(
+            [ Direction::SOUTHWEST->value => $tiles[0], Direction::SOUTHEAST->value => $tiles[2] ],
+            $village->neighborTiles($tiles[1]->rowcol)
+        );
+        $this->assertEqualsCanonicalizing(
+            [ Direction::NORTHEAST->value => $tiles[2],
+              Direction::NORTH->value => $tiles[1],
+              Direction::NORTHWEST->value => $tiles[0]],
+            $village->neighborTiles(RowCol::neighbor($tiles[1]->rowcol, Direction::SOUTH))
+        );
+    }
+
+    public function testPlaceableOrientations_justHome(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $this->assertEqualsCanonicalizing(
+            [Direction::NORTH, Direction::NORTHWEST, Direction::SOUTHWEST, Direction::NORTHEAST],
+            $village->placeableOrientations(
+                RowCol::neighbor($home->rowcol, Direction::NORTHEAST),
+                TileType::ALEHOUSE
+            )
+        );
+    }
 }
