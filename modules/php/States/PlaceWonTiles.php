@@ -88,9 +88,10 @@ class PlaceWonTiles extends AbstractState
     public function actPlaceTile(int $current_player_id, int $tile_id, int $rowcol, int $orientation): void {
         $model = $this->createModel($current_player_id);
         $placement = $model->placeTile($tile_id, $rowcol, Direction::from($orientation));
-        $this->notify->player($current_player_id, 'tilePlaced', 'you placed ${tiletype}',
+        $this->notify->player($current_player_id, 'tilePlaced', 'You placed ${tiletype}',
             $this->argsPlus($model, [
                 'player_id' => $current_player_id,
+                'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
                 'rowcol' => $placement->rowcol,
                 'orientation' => $placement->orientation->marshal(),
