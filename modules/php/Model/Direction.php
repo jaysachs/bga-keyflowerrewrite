@@ -37,10 +37,12 @@ enum Direction: int {
     case SOUTHWEST = 5;
     case NORTHWEST = 6;
 
+    /** Rotates so initial NORTH points to $orientation  ("clockwise") */
     public function orientedTo(Direction $orientation): Direction {
         return Direction::from(1 + ($this->value + $orientation->value - 2) % 6);
     }
 
+    /** Rotates so $orientation points to initial NORTH ("counterclockwise")  */
     public function deorientTo(Direction $orientation): Direction {
         $v = $this->value - $orientation->value;
         if ($v < 0) {
@@ -50,7 +52,7 @@ enum Direction: int {
     }
 
     public function opposite(): Direction {
-        return Direction::from(($this->value - 1 + 3) % 6 + 1);
+        return $this->orientedTo(self::SOUTH);
     }
 
     public function marshal(): int {
