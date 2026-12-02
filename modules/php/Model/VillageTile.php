@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
+use InvalidArgumentException;
 use Override;
 
 class VillageTile implements Marshalable {
@@ -35,12 +36,22 @@ class VillageTile implements Marshalable {
         public readonly TileType $type,
         public readonly int $rowcol,
         public readonly Direction $orientation,
-        private ResourceSet $resources = new ResourceSet()) {
+        private bool $pending = false) {
             $this->productionActivations = new ProductionActivations($type);
+            $this->resources = new ResourceSet();
         }
 
+    private ResourceSet $resources;
     private ProductionActivations $productionActivations;
     public function resources(): ResourceSet { return $this->resources; }
+
+    public function isPending(): bool { return $this->pending; }
+    public function confirmPlaced(): void {
+        if (!$this->isPending()) {
+            throw new InvalidArgumentException("can only confirm placement on a pending tile {$this->tile_id}");
+        }
+        $this->pending = false;
+    }
 
     public function addResource(Resource $res): void {
         $this->resources->add($res);
@@ -61,7 +72,8 @@ class VillageTile implements Marshalable {
             'rowcol' => $this->rowcol,
             'orientation' => $this->orientation->marshal(),
             'resources' => $this->resources->marshal(),
-            'activations' => $this->productionActivations()->marshal()
+            'activations' => $this->productionActivations()->marshal(),
+            'pending' => $this->pending,
         ];
     }
 }

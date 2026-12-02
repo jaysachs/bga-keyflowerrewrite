@@ -87,8 +87,8 @@ class PlaceWonTiles extends AbstractState
     #[PossibleAction]
     public function actPlaceTile(int $current_player_id, int $tile_id, int $rowcol, int $orientation): void {
         $model = $this->createModel($current_player_id);
-        $placement = $model->placeTile($tile_id, $rowcol, Direction::from($orientation));
-        $this->notify->player($current_player_id, 'tilePlaced', 'You placed ${tiletype}',
+        $placement = $model->placePendingTile($tile_id, $rowcol, Direction::from($orientation));
+        $this->notify->all('tilePlaced', '${player_name} placed ${tiletype}',
             $this->argsPlus($model, [
                 'player_id' => $current_player_id,
                 'tile_id' => $placement->tile_id,
@@ -106,7 +106,14 @@ class PlaceWonTiles extends AbstractState
     #[PossibleAction]
     public function actConfirm(int $current_player_id): void {
         $model = $this->createModel($current_player_id);
-        $model->confirmPlacements();
+        $confirmedTiles = $model->confirmPlacements();
+        $this->notify->all('placementsConfirmed', '${player_name} confirmed their tile placements',
+            $this->argsPlus($model, [
+                'player_id' => $current_player_id,
+                // FIXME: do we need all the information or is just the tile_id sufficient?
+                'tile_ids' => array_map(fn ($t) => $t->tile_id, $confirmedTiles),
+            ])
+        );
 
         $nextState = $model->season() == Season::WINTER ? ScoringAllocation::class : SeasonSetup::class;
         $this->gamestate?->setPlayerNonMultiactive($current_player_id, $nextState);

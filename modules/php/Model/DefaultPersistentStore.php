@@ -115,7 +115,12 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->dock->add(new DockTile($id, $type, $pid));
                             break;
                         case LocType::WON:
-                            $result->villages[$pid]->addWonTile(new StockTile($id, $type));
+                            if ($loc_id == 0) {
+                                $result->villages[$pid]->addWonTile(new StockTile($id, $type));
+                            }
+                            else {
+                                $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos), true));
+                            }
                             break;
                         case LocType::STOCK:
                             $result->tilesStock->addTile(new StockTile($id, $type));
@@ -342,7 +347,8 @@ class DefaultPersistentStore implements PersistentStore {
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
-                $values[] = $this->vals($vt->tile_id, PieceType::TILE, LocType::VILLAGE, $vt->type->value, $vt->rowcol, $vt->orientation->value, $village->playerId);
+                $locType = $vt->isPending() ? LocType::WON : LocType::VILLAGE;
+                $values[] = $this->vals($vt->tile_id, PieceType::TILE, $locType, $vt->type->value, $vt->rowcol, $vt->orientation->value, $village->playerId);
                 array_push($values, ... $this->activationVals($vt->productionActivations(), $vt->tile_id));
                 array_push($values, ... $this->resourceVals($vt->resources()->allItems(), $vt->tile_id, $pid));
             }
