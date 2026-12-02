@@ -77,4 +77,10 @@ describe('placing won tiles', () => {
         assert.deepEqual(tiles[1]!.spots, [{ rowcol: 5149, orientations: [3, 4] }]);
         assert.equal(nextOrientation(tiles[0]!), null, 'no turning a placed tile yet');
     });
+
+    it('only says what\'s next when placed tiles can\'t change yet (#91)', () => {
+        assert.equal(placementText(tiles(), 1, name, false), 'Not confirmed: Brewer and Carpenter placed. Now choose a spot for Mason.');
+        const all = tiles().map(t => ({ ...t, rowcol: t.rowcol ?? 5052, orientation: t.orientation ?? 1 }));
+        assert.equal(placementText(all, null, name, false), "Not confirmed: Brewer, Carpenter and Mason placed. Confirm when you're ready.");
+    });
 });

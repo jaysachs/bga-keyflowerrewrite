@@ -20,6 +20,8 @@ export interface PlacementView {
     tiles: WonTilePlacement[];
     selected: number | null;
     done: boolean;
+    /** Whether placed tiles can still be moved, turned or returned (not with #91's first version). */
+    canChange?: boolean;
     onPickWon(tileId: number): void;
     onPickPlaced(tileId: number): void;
     onSpot(rowcol: number): void;
@@ -278,13 +280,14 @@ export class VillageComponent extends BaseComponent<any> {
      */
     private placedDivs(t: WonTilePlacement, row: number, col: number, pv: PlacementView, goesBack: boolean): HTMLElement[] {
         const name = this.translations.tileName(t.tiletype);
-        const chosen = !pv.done && pv.selected == t.tile_id;
+        const fixed = pv.done || pv.canChange === false;
+        const chosen = !fixed && pv.selected == t.tile_id;
         const pos = [`--kf-row: ${row}`, `--kf-col: ${col}`];
-        const el = Html.div({ id: `kf_tile_${t.tile_id}`, classes: ['kf_tile', 'kf_placed', pv.done ? '' : 'kf_selectable'],
+        const el = Html.div({ id: `kf_tile_${t.tile_id}`, classes: ['kf_tile', 'kf_placed', fixed ? '' : 'kf_selectable'],
             attrs: { 'data-kf-tile': t.tiletype, 'data-kf-rowcol': String(t.rowcol), 'data-kf-orientation': String(t.orientation ?? 1) },
             style: pos, title: name });
-        if (pv.done) {
-            Object.entries({ role: 'img', 'aria-label': name }).forEach(([k, v]) => el.setAttribute(k, v));
+        if (fixed) {
+            Object.entries({ role: 'img', 'aria-label': pv.done ? name : _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));
         } else {
             Object.entries({ role: 'button', tabindex: '0', 'aria-pressed': String(chosen),
                 'aria-label': _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));

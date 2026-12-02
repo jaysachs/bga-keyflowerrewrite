@@ -263,7 +263,7 @@ export class PlaceWonTilesState extends BaseState<any> {
         const placedNow = this.tiles.find(t => !isPlaced(t) && !args.possible.some(p => p.tile_id == t.tile_id));
         if (placedNow) {
             this.placed = [...this.placed, { ...placedNow, rowcol: args.rowcol, orientation: args.orientation, spots: [] }];
-            this.selected = placedNow.tile_id;
+            this.selected = null;   // it can't be moved or turned yet: on to the next tile
         }
         this.flash = '';
         this.load(args);
@@ -291,7 +291,7 @@ export class PlaceWonTilesState extends BaseState<any> {
         const me = playingPlayerId(this.bga);
         if (me == null) { return; }
         this.villages.setPlacement({
-            playerId: me, tiles: this.tiles, selected: this.selected, done: false,
+            playerId: me, tiles: this.tiles, selected: this.selected, done: false, canChange: this.canReturn,
             onPickWon: id => this.choose(id),
             onPickPlaced: id => this.choose(id),
             onSpot: rowcol => this.place(rowcol),
@@ -308,7 +308,7 @@ export class PlaceWonTilesState extends BaseState<any> {
 
     private showButtons(): void {
         this.bga.statusBar.removeActionButtons();
-        const text = this.flash || placementText(this.tiles, this.selected, this.name);
+        const text = this.flash || placementText(this.tiles, this.selected, this.name, this.canReturn);
         const note = this.canReturn && this.selected != null ? returnNote(this.tiles, this.selected, this.name) : '';
         if (text) { this.bga.statusBar.setTitle([text, note].filter(x => x).join(' ')); }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
