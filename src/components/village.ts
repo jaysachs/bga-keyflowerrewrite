@@ -7,6 +7,7 @@ import { RowCol } from "../rowcol";
 import { activationRows, activationSummary } from "./activations";
 import { TranslationComponent } from "./translation";
 import { playingPlayerId, seatOrder } from "../libs/players";
+import { START_PLAYER_CHANGED } from "./panels";
 import { resourceCounts } from "../libs/resources";
 
 /**
@@ -68,12 +69,24 @@ export class VillageComponent extends BaseComponent<any> {
      */
     public setup(): HTMLElement {
         const gamedatas = this.bga.gameui.gamedatas;
+        document.addEventListener(START_PLAYER_CHANGED, e => this.setStartPlayer((e as CustomEvent<number>).detail));
         const order = seatOrder(this.bga);
         const mine = playingPlayerId(this.bga);
         const div = (pid: number) => this.villageDiv(gamedatas.villages[pid]!, gamedatas.players[pid]!);
         return Html.div({ id: 'kf_villages' },
             Html.div({ classes: 'kf_villages_mine' }, ...(mine != null ? [div(mine)] : [])),
             Html.div({ classes: 'kf_villages_others' }, ...order.filter(pid => pid != mine).map(div)));
+    }
+
+    /** The start player's meeple, after their name in their village's heading (Jay's idea), as in their panel. */
+    private starter(): HTMLElement {
+        return Html.span({ classes: 'kf_starter', title: _('Start player'), attrs: { role: 'img', 'aria-label': _('Start player') } });
+    }
+
+    /** Moves the meeple to the new start player's village heading. */
+    public setStartPlayer(playerId: number): void {
+        document.querySelectorAll('.kf_village_name > .kf_starter').forEach(el => el.remove());
+        document.querySelector(`#kf_village_name_${playerId} > span:not(.kf_village_you)`)?.after(this.starter());
     }
 
     private villageDiv(village: Village, player: KFPlayer): HTMLElement {
@@ -95,6 +108,7 @@ export class VillageComponent extends BaseComponent<any> {
             Html.div({ id: `kf_village_name_${village.player_id}`, classes: 'kf_village_name', attrs: { role: 'heading', 'aria-level': 3 } },
                 Html.img({ classes: 'kf_avatar', attrs: { src: this.bga.players.getPlayerAvatarUrl(village.player_id, 32), alt: '' } }),
                 Html.span({ text: player.name }),
+                village.has_start_player ? this.starter() : undefined,
                 village.player_id == playingPlayerId(this.bga) ? Html.span({ classes: 'kf_village_you', text: _('(you)') }) : undefined),
             this.wonStrip(village),
             // The map scrolls sideways when the village is wider than the screen (phones); the name stays.

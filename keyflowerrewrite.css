@@ -474,6 +474,13 @@ html {
     border-width: 3px;
 }
 
+/* The start player's meeple after their name, as in their panel */
+.kf_village_name > .kf_starter {
+    display: inline-block;
+    width: 16px;
+    height: 17px;
+}
+
 .kf_village_you {
     color: #57606a;
     font-weight: normal;
@@ -1399,6 +1406,50 @@ html {
     filter: none;
 }
 
+/* The turn order chip after each name (PanelsComponent): the place this season, counted from the start
+   player, whose chip holds the purple meeple too. A small grey chip like the panel's others, so it doesn't
+   read as the dark "Playing" one; taller than the text, the margins keep the name's line its height. */
+#overall-content .player-name > .kf_seat {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    box-sizing: border-box;
+    height: 18px;
+    margin: -2px 0 -2px 5px;
+    padding: 0 6px;
+    vertical-align: 1.5px;
+    border-radius: 999px;
+    background: #eef0f3;
+    color: #1f2328;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+#overall-content .player-name > .kf_seat > .kf_starter {
+    display: inline-block;
+    width: 13px;
+    height: 14px;
+    margin-right: -2px;
+}
+
+/* The name leaves room for the chip: about 24px, 40px with the meeple */
+#overall-content .player-board.kf_seats .player_board_inner .player-name > a:first-child {
+    max-width: calc(100% - 46px - 24px);
+}
+
+#overall-content .player-board.kf_seats.kf_start_player .player_board_inner .player-name > a:first-child {
+    max-width: calc(100% - 46px - 40px);
+}
+
+.mobile_version #overall-content .player-board.kf_seats .player_board_inner .player-name > a:first-child {
+    max-width: calc(100% - 46px - 24px / var(--bga-framework-parts-zoom, 1));
+}
+
+.mobile_version #overall-content .player-board.kf_seats.kf_start_player .player_board_inner .player-name > a:first-child {
+    max-width: calc(100% - 46px - 40px / var(--bga-framework-parts-zoom, 1));
+}
+
 /* "Your turn" / "Playing": only on the active player's panel */
 #overall-content .kf_chip_turn {
     display: none;
@@ -1765,6 +1816,20 @@ html {
 .mobile_version #overall-content .kf_winter_icon {
     width: calc(16px / var(--bga-framework-parts-zoom, 1));
     height: calc(16px / var(--bga-framework-parts-zoom, 1));
+}
+
+/* The turn order chip at its normal size too */
+.mobile_version #overall-content .player-name > .kf_seat {
+    height: calc(18px / var(--bga-framework-parts-zoom, 1));
+    margin-left: calc(5px / var(--bga-framework-parts-zoom, 1));
+    padding: 0 calc(6px / var(--bga-framework-parts-zoom, 1));
+    vertical-align: -1px;
+    font-size: calc(12px / var(--bga-framework-parts-zoom, 1));
+}
+
+.mobile_version #overall-content .player-name > .kf_seat > .kf_starter {
+    width: calc(13px / var(--bga-framework-parts-zoom, 1));
+    height: calc(14px / var(--bga-framework-parts-zoom, 1));
 }
 
 /* The start player's meeple at its normal size too */
