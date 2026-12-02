@@ -31,6 +31,9 @@ use Bga\Games\keyflowerrewrite\Utils\Arrays;
 use InvalidArgumentException;
 
 class Village {
+
+    public static int $origin = 5050; // RowCol::of(50, 50);
+
     /** @var array<int, VillageTile> keyed by rowcol */
     private array $tiles;
 
@@ -128,12 +131,14 @@ class Village {
     }
 
     public function homeTile(): VillageTile {
-        foreach ($this->tiles as $vtile) {
-            if ($vtile->type->isHome()) {
-                return $vtile;
-            }
+        $tile = $this->tiles[self::$origin] ?? null;
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile at origin!");
         }
-        throw new InvalidArgumentException("no home tile on village for {$this->playerId}");
+        if (!$tile->type->isHome()) {
+            throw new InvalidArgumentException("tile at origin is not a home tile ({$tile->type->value})");
+        }
+        return $tile;
     }
 
     public function hasTileType(TileType $tileType): bool {
@@ -175,6 +180,10 @@ class Village {
         return $result;
     }
 
+    function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
+        return array_search($orientation, $this->placeableOrientations($rc, $type)) !== false;
+    }
+
     /** @return list<Direction> */
     /* private */ function placeableOrientations(int $rc, TileType $type): array {
         if (isset($this->tiles[$rc])) {
@@ -202,9 +211,15 @@ class Village {
 
     /** @return array<int,list<Direction>> rc -> list<direction> */
     /* private */ function placeableSpacesFor(TileType $type): array {
-        return [];
+        $result = [];
+        foreach ($this->openSpaces() as $rc) {
+            $possibilities = $this->placeableOrientations($rc, $type);
+            if (count($possibilities) > 0) {
+                $result[$rc] = $possibilities;
+            }
+        }
+        return $result;
     }
-
 
     /**
      * @return array<mixed>
