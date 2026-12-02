@@ -147,6 +147,67 @@ class Village {
     }
 
     /**
+     * @return list<int> rowcol of spaces in which new tiles might be placed.
+     */
+    /* private */ function openSpaces(): array {
+        $result = [];
+        foreach ($this->tiles() as $t) {
+            foreach (Direction::cases() as $dir) {
+                $n = RowCol::neighbor($t->rowcol, $dir);
+                if (!isset($this->tiles[$n])) {
+                    $result[] = $n;
+                }
+            }
+        }
+        return array_values(array_unique($result));
+    }
+
+    /** @return array<int,VillageTile> dir -> tile */
+    /* private */ function neighborTiles(int $rc): array {
+        $result = [];
+        foreach (Direction::cases() as $dir)  {
+            $nrc = RowCol::neighbor($rc, $dir);
+            $neighbor = $this->tiles[$nrc] ?? null;
+            if ($neighbor === null) {
+                continue;
+            }
+            $result[$dir->value] = $neighbor;
+        }
+        return $result;
+    }
+
+    /** @return list<Direction> */
+    /* private */ function placeableOrientations(int $rc, TileType $type): array {
+        if (isset($this->tiles[$rc])) {
+            return [];
+        }
+        $result = [];
+        foreach (Direction::cases() as $ori) {
+            $placeable = true;
+            foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+                $dir = Direction::from($dirval);
+                $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
+                $incomingEdge = $tile->type->edge($incomingDir);
+                $outgoingEdge = $type->edge($dir->orientedTo($ori));
+                if ($incomingEdge !== $outgoingEdge) {
+                    $placeable = false;
+                    break;
+                }
+            }
+            if ($placeable) {
+                $result[] = $ori;
+            }
+        }
+        return $result;
+    }
+
+    /** @return array<int,list<Direction>> rc -> list<direction> */
+    /* private */ function placeableSpacesFor(TileType $type): array {
+        return [];
+    }
+
+
+    /**
      * @return array<mixed>
      */
     public function marshal(bool $allData = false): array {
