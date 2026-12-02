@@ -1,4 +1,4 @@
-import { WonTilePlacement } from "../kfdata";
+import { PlacementSpot, StockTile, WonTilePlacement } from "../kfdata";
 
 /**
  * Placing won tiles (#73), the parts that need no page: what the status bar says, what the Return
@@ -79,4 +79,22 @@ export function returnNote(tiles: WonTilePlacement[], tileId: number, name: (t: 
 /** Confirm needs every won tile placed: which aren't yet. */
 export function stillToPlace(tiles: WonTilePlacement[]): WonTilePlacement[] {
     return tiles.filter(t => !isPlaced(t));
+}
+
+/** What #91's first version sends: the tiles not placed yet, each with where it fits. */
+export interface PossiblePlacement {
+    tile_id: number;
+    placements: PlacementSpot[];
+}
+
+/**
+ * #91's data in the shape the client draws: the tiles you've placed (from its tilePlaced messages, final
+ * for now: no turning, moving or returning yet), then those still to place. Names come from your won tiles.
+ */
+export function fromPossible(possible: PossiblePlacement[], won: StockTile[], placed: WonTilePlacement[]): WonTilePlacement[] {
+    const type = (id: number) => won.find(w => w.tile_id == id)?.tiletype ?? '';
+    return [
+        ...placed.filter(t => !possible.some(p => p.tile_id == t.tile_id)),
+        ...possible.map(p => ({ tile_id: p.tile_id, tiletype: type(p.tile_id), rowcol: null, orientation: null, spots: p.placements })),
+    ];
 }

@@ -507,12 +507,13 @@ html {
     transform: rotate(var(--kf-turn, 0deg));
 }
 
-/* Orientation 1 is the tile as printed; each step after it turns the tile 60 degrees counter-clockwise */
-[data-kf-orientation="2"] { --kf-turn: -60deg; }
-[data-kf-orientation="3"] { --kf-turn: -120deg; }
-[data-kf-orientation="4"] { --kf-turn: -180deg; }
-[data-kf-orientation="5"] { --kf-turn: -240deg; }
-[data-kf-orientation="6"] { --kf-turn: -300deg; }
+/* Orientation 1 is the tile as printed; as on the server (#91), 2 to 6 say where the tile's own north points,
+   going clockwise: each step turns the tile 60 degrees clockwise */
+[data-kf-orientation="2"] { --kf-turn: 60deg; }
+[data-kf-orientation="3"] { --kf-turn: 120deg; }
+[data-kf-orientation="4"] { --kf-turn: 180deg; }
+[data-kf-orientation="5"] { --kf-turn: 240deg; }
+[data-kf-orientation="6"] { --kf-turn: 300deg; }
 
 /*
  * Market: each tile with the bids on it. Bids sit along the tile's edges, as on the table: each
