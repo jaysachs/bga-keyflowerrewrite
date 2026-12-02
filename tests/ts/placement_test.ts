@@ -83,4 +83,8 @@ describe('placing won tiles', () => {
         const all = tiles().map(t => ({ ...t, rowcol: t.rowcol ?? 5052, orientation: t.orientation ?? 1 }));
         assert.equal(placementText(all, null, name, false), "Not confirmed: Brewer, Carpenter and Mason placed. Confirm when you're ready.");
     });
+
+    it('says so when there is nothing to place', () => {
+        assert.equal(placementText([], null, name), 'No won tiles to place this season: confirm to go on.');
+    });
 });
