@@ -17,6 +17,17 @@ final class DirectionTest extends TestBase
         $this->assertEquals(Direction::SOUTHEAST, Direction::NORTHWEST->orientedTo(Direction::SOUTH));
     }
 
+    public function testDeoriented(): void {
+        foreach (Direction::cases() as $d) {
+            $this->assertEquals($d, $d->deorientTo(Direction::NORTH));
+            // $this->assertEquals($d, Direction::NORTH->deorientTo($d));
+        }
+
+        $this->assertEquals(Direction::SOUTHEAST, Direction::NORTHWEST->deorientTo(Direction::SOUTH));
+        $this->assertEquals(Direction::SOUTHWEST, Direction::NORTHWEST->deorientTo(Direction::NORTHEAST));
+        $this->assertEquals(Direction::SOUTH, Direction::NORTHWEST->deorientTo(Direction::SOUTHEAST));
+    }
+
     public function testOpposite(): void {
         $this->assertEquals(Direction::SOUTH, Direction::NORTH->opposite());
         $this->assertEquals(Direction::SOUTHWEST, Direction::NORTHEAST->opposite());

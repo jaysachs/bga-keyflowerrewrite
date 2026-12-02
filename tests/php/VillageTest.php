@@ -258,7 +258,6 @@ final class VillageTest extends TestBase {
             [ Direction::SOUTHWEST->value => $tiles[0], Direction::SOUTHEAST->value => $tiles[2] ],
             $village->neighborTiles($tiles[1]->rowcol)
         );
-        var_dump($village->neighborTiles(RowCol::neighbor($tiles[1]->rowcol, Direction::SOUTH)));
         $this->assertEqualsCanonicalizing(
             [ Direction::NORTHEAST->value => $tiles[2],
               Direction::NORTH->value => $tiles[1],
@@ -267,4 +266,15 @@ final class VillageTest extends TestBase {
         );
     }
 
+    public function testPlaceableOrientations_justHome(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $this->assertEqualsCanonicalizing(
+            [Direction::NORTH, Direction::NORTHWEST, Direction::SOUTHWEST, Direction::NORTHEAST],
+            $village->placeableOrientations(
+                RowCol::neighbor($home->rowcol, Direction::NORTHEAST),
+                TileType::ALEHOUSE
+            )
+        );
+    }
 }

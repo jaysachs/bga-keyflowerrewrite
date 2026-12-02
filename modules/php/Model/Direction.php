@@ -41,6 +41,14 @@ enum Direction: int {
         return Direction::from(1 + ($this->value + $orientation->value - 2) % 6);
     }
 
+    public function deorientTo(Direction $orientation): Direction {
+        $v = $this->value - $orientation->value;
+        if ($v < 0) {
+            $v += 6;
+        }
+        return Direction::from(1 + $v);
+    }
+
     public function opposite(): Direction {
         return Direction::from(($this->value - 1 + 3) % 6 + 1);
     }

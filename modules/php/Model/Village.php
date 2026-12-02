@@ -28,7 +28,6 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
-use Bga\Games\keyflowerrewrite\Utils\Log;
 use InvalidArgumentException;
 
 class Village {
@@ -188,7 +187,7 @@ class Village {
                 $dir = Direction::from($dirval);
                 $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
                 $incomingEdge = $tile->type->edge($incomingDir);
-                $outgoingEdge = $type->edge($dir->orientedTo($ori));
+                $outgoingEdge = $type->edge($dir->deorientTo($ori));
                 if ($incomingEdge !== $outgoingEdge) {
                     $placeable = false;
                     break;
