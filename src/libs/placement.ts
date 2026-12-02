@@ -48,10 +48,14 @@ export function chooseTile(tiles: WonTilePlacement[], wanted: number | null): nu
  * The status bar while you place, as in the mockup: what's done so far, then what you can do with the
  * chosen tile. Tile names come from `name`, already translated.
  */
-export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string): string {
+export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string, canChange = true): string {
     const placed = tiles.filter(isPlaced), left = tiles.filter(t => !isPlaced(t));
     const sel = tiles.find(t => t.tile_id == selected);
     const done = placed.length ? _('Not confirmed: ${tiles} placed.').replace('${tiles}', andList(placed.map(name))) : '';
+    // A server that can't move or take back placed tiles yet (#91's first version): just what's next
+    if (!canChange && (!sel || isPlaced(sel))) {
+        return left[0] ? `${done} ${_('Now choose a spot for ${tile}.').replace('${tile}', name(left[0]))}` : `${done} ${_('Confirm when you\'re ready.')}`;
+    }
     if (!sel) {
         return placed.length ? `${done} ${_('Tap a tile to move it, or confirm.')}` : '';
     }
