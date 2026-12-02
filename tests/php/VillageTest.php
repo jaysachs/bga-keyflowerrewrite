@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bga\Games\keyflowerrewrite\Model\{
+    Direction,
     MarketLot,
     SkillSet,
     TileType,
@@ -40,7 +41,7 @@ final class VillageTest extends TestBase {
 
     private int $lastTileId = 4000;
     private function makeTile(TileType $type, int $playerId = self::PLAYER_ID): VillageTile {
-        return new VillageTile($this->lastTileId++, $type, 100, 1, self::PLAYER_ID);
+        return new VillageTile($this->lastTileId++, $type, 100, Direction::NORTH, self::PLAYER_ID);
     }
 
     private function makeLot(TileType $type): MarketLot {

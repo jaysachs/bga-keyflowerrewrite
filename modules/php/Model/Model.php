@@ -91,7 +91,7 @@ class Model {
             $home = array_shift($homes);
             $result->villages[$playerId] = new Village(
                 $playerId,
-                [new VillageTile(++$lastTileId, $home, $origin, 1, $playerId)],
+                [new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH, $playerId)],
                 $workers,
                 new SkillSet(),
                 $wts,

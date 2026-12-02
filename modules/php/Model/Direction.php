@@ -40,4 +40,8 @@ enum Direction: int {
     public function orientedTo(Direction $orientation): Direction {
         return Direction::from(1 + ($this->value + $orientation->value - 2) % 6);
     }
+
+    public function marshal(): int {
+        return $this->value;
+    }
 }

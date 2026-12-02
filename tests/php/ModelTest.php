@@ -7,6 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     ActivationResult,
     AllGameData,
     BidResult,
+    Direction,
     DockTile,
     MarketLot,
     Model,
@@ -208,7 +209,7 @@ final class ModelTest extends TestBase {
         $worker = $this->makeWorker(WorkerColor::YELLOW);
         $this->model->workerStock()->takeFromBag(200);
         $this->model->workerStock()->putInBag($worker);
-        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), 1, self::PID1));
+        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID1));
 
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
@@ -223,7 +224,7 @@ final class ModelTest extends TestBase {
         $worker = $this->makeWorker(WorkerColor::YELLOW);
         $this->model->workerStock()->takeFromBag(200);
         $this->model->workerStock()->putInBag($worker);
-        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), 1, self::PID1));
+        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID1));
 
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
@@ -244,7 +245,7 @@ final class ModelTest extends TestBase {
     }
 
     public function testActivate_resourcesFromOwnVillage(): void {
-        $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), 1, self::PID1);
+        $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID1);
         $this->model->village()->placeTile($tile);
         $resource = $this->makeResource(ResourceType::WOOD);
         $this->model->resourceStock()->take(ResourceType::WOOD, 100);
@@ -257,7 +258,7 @@ final class ModelTest extends TestBase {
     }
 
     public function testActivate_resourcesFromOtherVillage(): void {
-        $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), 1, self::PID2);
+        $tile = new VillageTile(2501, TileType::KEYWOOD, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID2);
         $this->model->villageFor(self::PID2)->placeTile($tile);
         $resource = $this->makeResource(ResourceType::WOOD);
         $this->model->resourceStock()->take(ResourceType::WOOD, 100);
@@ -395,7 +396,7 @@ final class ModelTest extends TestBase {
 
     public function testBid_overbiddingDifferentColorWithBoat4a(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE, [self::PID2 => $this->makeWorkerGroup(WorkerColor::RED, 2)]);
-        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4A, RowCol::fromRowCol(1,1), 1, self::PID1));
+        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4A, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID1));
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
         $result = $this->model->bid($lot1->tile_id, [], 3, WorkerColor::BLUE);
@@ -405,7 +406,7 @@ final class ModelTest extends TestBase {
 
     public function testBid_overbiddingWithBoat4aNotAllowedForGreen(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE, [self::PID2 => $this->makeWorkerGroup(WorkerColor::GREEN, 2)]);
-        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4A, RowCol::fromRowCol(1,1), 1, self::PID1));
+        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4A, RowCol::fromRowCol(1,1), Direction::NORTH, self::PID1));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
         $this->assertThrows(fn() => $this->model->bid($lot1->tile_id, [], 3, WorkerColor::BLUE));
