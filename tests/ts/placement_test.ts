@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { WonTilePlacement } from '../../src/kfdata';
-import { andList, chooseTile, nextOrientation, orientationsHere, placementText, returnNote, returning, stillToPlace } from '../../src/libs/placement';
+import { andList, chooseTile, fromPossible, nextOrientation, orientationsHere, placementText, returnNote, returning, stillToPlace } from '../../src/libs/placement';
 
 // BGA's translation function: the text as it is
 (globalThis as any)._ = (s: string) => s;
@@ -67,5 +67,14 @@ describe('placing won tiles', () => {
 
     it('confirms only once every tile is placed', () => {
         assert.deepEqual(stillToPlace(tiles()).map(t => t.tile_id), [3]);
+    });
+
+    it('reads #91: the tiles still to place from its args, the placed ones from its messages', () => {
+        const won = [{ tile_id: 1, tiletype: 'brewer' }, { tile_id: 3, tiletype: 'mason' }];
+        const placed: WonTilePlacement[] = [{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, spots: [] }];
+        const tiles = fromPossible([{ tile_id: 3, placements: [{ rowcol: 5149, orientations: [3, 4] }] }], won, placed);
+        assert.deepEqual(tiles.map(t => [t.tile_id, t.tiletype, t.rowcol]), [[1, 'brewer', 4951], [3, 'mason', null]]);
+        assert.deepEqual(tiles[1]!.spots, [{ rowcol: 5149, orientations: [3, 4] }]);
+        assert.equal(nextOrientation(tiles[0]!), null, 'no turning a placed tile yet');
     });
 });
