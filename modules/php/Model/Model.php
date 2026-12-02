@@ -54,7 +54,7 @@ class Model {
      */
     public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
         /** @var int */
-        static $origin = RowCol::fromRowCol(50, 50);
+        static $origin = RowCol::of(50, 50);
         $numPlayers = count($playerIds);
         if ($numPlayers < 2 || $numPlayers > 6) {
             throw new InvalidArgumentException("player count must be between 2 and 6");

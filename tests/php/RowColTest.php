@@ -10,7 +10,7 @@ use Bga\Games\keyflowerrewrite\Model\{
 final class RowColTest extends TestBase
 {
     public function testNeighbors(): void {
-        $rc = RowCol::fromRowCol(12, 15);
+        $rc = RowCol::of(12, 15);
 
         $other = RowCol::neighbor($rc, Direction::NORTH);
         $this->assertEquals(10, RowCol::row($other));

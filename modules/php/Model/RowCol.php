@@ -56,7 +56,7 @@ class RowCol
         return intval($rc % 100);
     }
 
-    public static function fromRowCol(int $row, int $col): int {
+    public static function of(int $row, int $col): int {
         return $row * 100 + $col;
     }
 }
