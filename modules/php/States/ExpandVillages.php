@@ -27,13 +27,8 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\States;
 
-use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\StateType;
 use Bga\Games\keyflowerrewrite\Game;
-use Bga\Games\keyflowerrewrite\Model\Direction;
-use Bga\Games\keyflowerrewrite\Model\Season;
-use Bga\Games\keyflowerrewrite\Model\StockTile;
-use InvalidArgumentException;
 
 class ExpandVillages extends AbstractState
 {

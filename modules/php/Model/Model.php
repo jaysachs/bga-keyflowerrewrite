@@ -823,6 +823,25 @@ class Model {
         return $newStartPlayer;
     }
 
+
+    public function placeTile(int $tile_id, int $rowcol, Direction $orientation): VillageTile {
+        $tile = array_find($this->village()->wonTiles(), fn ($t) => $t->tile_id == $tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        $vt = new VillageTile($tile_id, $tile->type, $rowcol, $orientation);
+        $this->village()->placeTile($vt);
+        $this->hackSaveAll();
+        return $vt;
+    }
+
+    public function confirmPlacements(): void {
+        if (count($this->village()->wonTiles()) > 0) {
+            throw new InvalidArgumentException("all won tiles not placed");
+        }
+        // ...
+    }
+
     public function passTurn(): void {
         $this->ps->incPasses();
     }

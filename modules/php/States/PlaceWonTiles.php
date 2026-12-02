@@ -31,6 +31,7 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\StateType;
 use Bga\Games\keyflowerrewrite\Game;
 use Bga\Games\keyflowerrewrite\Model\Direction;
+use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\StockTile;
 use InvalidArgumentException;
@@ -52,8 +53,16 @@ class PlaceWonTiles extends AbstractState
     /** @return array<mixed> */
     function getArgs(int $current_player_id): array {
         $model = $this->createModel($current_player_id);
+        return $this->argsPlus($model);
+    }
+
+    /**
+     * @param array<mixed> $other
+     * @return array<mixed>
+     */
+    private function argsPlus(Model $model, array $other = []): array {
         $village = $model->village();
-        return [
+        $result = [
             "possible" => array_map(
                 function (StockTile $wt) use (&$village): array {
                     $pss = $village->placeableSpacesFor($wt->type);
@@ -72,27 +81,31 @@ class PlaceWonTiles extends AbstractState
                 $village->wonTiles()
             )
         ];
+        return array_replace($result, $other);
     }
 
     #[PossibleAction]
     public function actPlaceTile(int $current_player_id, int $tile_id, int $rowcol, int $orientation): void {
         $model = $this->createModel($current_player_id);
-        // $model->placeTile($tile_id, $rowcol, Direction::from($orientation));
-        // no notification needed
+        $placement = $model->placeTile($tile_id, $rowcol, Direction::from($orientation));
+        $this->notify->player($current_player_id, 'tilePlaced', 'you placed ${tiletype}',
+            $this->argsPlus($model, [
+                'player_id' => $current_player_id,
+                'tiletype' => $placement->type->marshal(),
+                'rowcol' => $placement->rowcol,
+                'orientation' => $placement->orientation->marshal(),
+            ])
+        );
     }
 
     #[PossibleAction]
     public function actReturnTile(int $current_player_id, int $tile_id): void {
-        // no notification needed
     }
 
     #[PossibleAction]
     public function actConfirm(int $current_player_id): void {
         $model = $this->createModel($current_player_id);
-        if (count($model->village()->wonTiles()) > 0) {
-            throw new InvalidArgumentException("all won tiles not placed");
-        }
-        // commit all pending placements, and notify every player
+        $model->confirmPlacements();
 
         $nextState = $model->season() == Season::WINTER ? ScoringAllocation::class : SeasonSetup::class;
         $this->gamestate?->setPlayerNonMultiactive($current_player_id, $nextState);

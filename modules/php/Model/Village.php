@@ -105,12 +105,16 @@ class Village {
     }
 
     public function addWonTile(StockTile $tile): void {
+        // TODO: validate not elsewhere in village
         $this->wonTiles[] = $tile;
     }
 
     public function placeTile(VillageTile $tile): void {
-        // TODO: validate placement!
+        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation)) {
+            throw new InvalidArgumentException("tile {$tile->tile_id} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
+        }
         $this->tiles[$tile->rowcol] = $tile;
+        $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
     }
 
     public function setHasStartPlayer(bool $hasStart): void {
