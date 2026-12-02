@@ -103,7 +103,7 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->discardedTiles[$id] = $type;
                             break;
                         case LocType::VILLAGE:
-                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos), $pid));
+                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos)));
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:

@@ -35,8 +35,6 @@ class VillageTile implements Marshalable {
         public readonly TileType $type,
         public readonly int $rowcol,
         public readonly Direction $orientation,
-        // FIXME: this is somewhat redundant; consider removing it.
-        public readonly int $playerId,
         private ResourceSet $resources = new ResourceSet()) {
             $this->productionActivations = new ProductionActivations($type);
         }

@@ -41,7 +41,7 @@ final class VillageTest extends TestBase {
 
     private int $lastTileId = 4000;
     private function makeTile(TileType $type, int $playerId = self::PLAYER_ID): VillageTile {
-        return new VillageTile($this->lastTileId++, $type, 100, Direction::NORTH, self::PLAYER_ID);
+        return new VillageTile($this->lastTileId++, $type, 100, Direction::NORTH);
     }
 
     private function makeLot(TileType $type): MarketLot {
