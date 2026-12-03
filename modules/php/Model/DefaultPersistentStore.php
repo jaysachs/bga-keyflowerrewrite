@@ -76,6 +76,9 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,TileType> */
         $tileTypes = [];
 
+        /** @var array<int,list<VillageTile>> */
+        $villageTiles = array_fill_keys($playerIds, []);
+
         // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
         // Instead, break the incoming array in pieces by piece type and then loc_type
         //   and process the pieces in the "right" order. It's just an array (of arrays ...).
@@ -108,13 +111,13 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->discardedTiles[$id] = $type;
                             break;
                         case LocType::VILLAGE:
-                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos)));
+                            $villageTiles[$pid][] = new VillageTile($id, $type, $loc_id, Direction::from($loc_pos));
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:
                             $bids[$id] = array_fill_keys($playerIds, []);
                             $acts[$id] = [];
-                            // $result->market->addTile(new MarketLot($id, $type));
+                            $result->market->addLot(new MarketLot($id, $type));
                             break;
                         case LocType::DOCK:
                             $result->dock->add(new DockTile($id, $type, $pid));
@@ -124,7 +127,7 @@ class DefaultPersistentStore implements PersistentStore {
                                 $result->villages[$pid]->addWonTile(new StockTile($id, $type));
                             }
                             else {
-                                $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos), true));
+                                $villageTiles[$pid][] = new VillageTile($id, $type, $loc_id, Direction::from($loc_pos), true);
                             }
                             break;
                         case LocType::STOCK:
@@ -214,13 +217,27 @@ class DefaultPersistentStore implements PersistentStore {
                     /** @phpstan-ignore encapsedStringPart.nonString */
                     throw new InvalidArgumentException("Unexpected piece type {$piece_type->value} for piece");
             }
-            // TODO populate data
         }
 
-        // FIXME: rework by sorting bids, and actually bidding rather than passing to constructor.
+        foreach ($villageTiles as $pid => $tiles) {
+            usort($tiles, fn ($t1, $t2) => RowCol::distance($t1->rowcol, $t2->rowcol));
+            foreach ($tiles as $tile) {
+                $result->villages[$pid]->placeTile($tile);
+            }
+        }
+
         foreach ($bids as $mid => $pbids) {
-            $wgb = array_map(fn ($b) => new WorkerGroup($b), array_filter($pbids, fn (array $pbid) => count($pbid) > 0));
-            $result->market->addLot(new MarketLot($mid, $tileTypes[$mid], $wgb));
+            // sort bids low to high
+            $lot = $result->market->lotByTileId($mid);
+            if ($lot === null) {
+                throw new InvalidArgumentException("no market lot {$mid}");
+            }
+            uasort($pbids, fn ($pb1, $pb2) => count($pb1) - count($pb2));
+            foreach ($pbids as $pid => $wrks)  {
+                if (count($wrks) > 0) {
+                    $lot->bid($pid, WorkerGroup::of(...$wrks));
+                }
+            }
         }
         foreach ($acts as $tid => $pacts) {
             $v = $result->market->lotByTileId($tid);

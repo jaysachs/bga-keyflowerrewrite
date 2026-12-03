@@ -205,32 +205,36 @@ class Village {
         if (isset($this->tiles[$rc])) {
             return false;
         }
-        return array_search($orientation, $this->placeableOrientations($rc, $type)) !== false;
+        return $this->placeableAt($rc, $type, $orientation);
+    }
+
+    private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
+        $placeable = true;
+        $hasNeighbor = false;
+        foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+            $hasNeighbor = true;
+            $dir = Direction::from($dirval);
+            $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
+            $incomingEdge = $tile->type->edge($incomingDir);
+            $outgoingEdge = $type->edge($dir->deorientTo($ori));
+            if ($incomingEdge !== $outgoingEdge) {
+                $placeable = false;
+                break;
+            }
+        }
+        if (self::$safetyBelts) {
+            if (!$hasNeighbor) {
+                return false;
+            }
+        }
+        return $placeable;
     }
 
     /** @return list<Direction> */
-    /* private */ function placeableOrientations(int $rc, TileType $type): array {
+    public function placeableOrientations(int $rc, TileType $type): array {
         $result = [];
         foreach (Direction::cases() as $ori) {
-            $placeable = true;
-            $hasNeighbor = false;
-            foreach ($this->neighborTiles($rc) as $dirval => $tile) {
-                $hasNeighbor = true;
-                $dir = Direction::from($dirval);
-                $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
-                $incomingEdge = $tile->type->edge($incomingDir);
-                $outgoingEdge = $type->edge($dir->deorientTo($ori));
-                if ($incomingEdge !== $outgoingEdge) {
-                    $placeable = false;
-                    break;
-                }
-            }
-            if (self::$safetyBelts) {
-                if (!$hasNeighbor) {
-                    return [];
-                }
-            }
-            if ($placeable) {
+            if ($this->placeableAt($rc, $type, $ori)) {
                 $result[] = $ori;
             }
         }
