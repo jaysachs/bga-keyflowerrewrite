@@ -70,6 +70,8 @@ class PlaceWonTiles extends AbstractState
                     return [
                         "tile_id" => $vt->tile_id,
                         "tiletype" => $vt->type->marshal(),
+                        "rowcol" => $vt->rowcol,
+                        "orientation" => $vt->orientation->marshal(),
                         "placements" => array_map(
                             fn ($ps, $rc) => [
                                 "rowcol" => $rc,
@@ -79,7 +81,6 @@ class PlaceWonTiles extends AbstractState
                             array_keys($pss)
                         ),
                         // for each pending tile, what tiles also need to be removed if it is removed
-                        // FIXME: I think should this also include the tile type ... ?
                         "dependencies" => array_map(fn ($d) => $d->tile_id, $village->pendingTilesConnectedOnlyBy($vt->tile_id)),
                         // for each pending tile, what orientations it could be rotated to
                         "orientations" => array_map(fn ($o) => $o->marshal(), $village->placeableOrientations($vt->rowcol, $vt->type))
@@ -134,7 +135,6 @@ class PlaceWonTiles extends AbstractState
         $this->notify->all('placementsConfirmed', '${player_name} confirmed their tile placements',
             $this->argsPlus($model, [
                 'player_id' => $current_player_id,
-                // FIXME: do we need all the information or is just the tile_id sufficient?
                 'tile_ids' => array_map(fn ($t) => $t->tile_id, $confirmedTiles),
             ])
         );
