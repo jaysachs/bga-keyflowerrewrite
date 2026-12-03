@@ -225,14 +225,17 @@ class Village {
         return $result;
     }
 
+    /** @return list<VillageTile> */
+    public function pendingTiles(): array {
+        return array_values(array_filter($this->tiles, fn ($t) => $t->isPending()));
+    }
+
     /** @return list<VillageTile> the confirmed placements */
     public function confirmAllPendingPlacements(): array {
-        $result = [];
-        foreach ($this->tiles as $tile) {
-            if ($tile->isPending()) {
-                $tile->confirmPlaced();
-                $result[] = $tile;
-            }
+        $result = $this->pendingTiles();
+        foreach ($result as $tile) {
+            $tile->confirmPlaced();
+            $result[] = $tile;
         }
         return $result;
     }
