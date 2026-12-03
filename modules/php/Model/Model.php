@@ -87,10 +87,12 @@ class Model {
         $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
         $perPlayer = intval(count($winterTiles) / $numPlayers);
         foreach ($playerIds as $playerId) {
-            $wts = array_splice($winterTiles, 0, $perPlayer);
             /** @var TileType */
             $home = array_shift($homes);
-            $village = new Village($playerId, $wts);
+            $village = new Village($playerId);
+            foreach (array_splice($winterTiles, 0, $perPlayer) as $wt) {
+                $village->addWinterTile($wt);
+            };
             $village->addWorkerGroup($result->workerStock->takeFromBag(8));
             $village->placeTile(new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH));
             $result->villages[$playerId] = $village;

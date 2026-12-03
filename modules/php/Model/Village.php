@@ -46,18 +46,23 @@ class Village {
     private array $wonTiles;
     private bool $hasStartPlayer;
 
-    /**
-     * @param list<StockTile> $winterTiles
-     */
-    public function __construct(
-        public readonly int $playerId,
-        array $winterTiles = []) {
-        $this->winterTiles = $winterTiles;
+    public function __construct(public readonly int $playerId) {
+        $this->winterTiles = [];
         $this->tiles = [];
         $this->workers = new WorkerGroup();
         $this->skills = new SkillSet();
         $this->wonTiles = [];
         $this->hasStartPlayer = false;
+    }
+
+    public function addWinterTile(StockTile $tile): void {
+        if ($tile->type->season() !== Season::WINTER) {
+            throw new InvalidArgumentException("tile {$tile->tile_id}/{$tile->type->value} is not a winter tile");
+        }
+        if (count($this->tiles) > 0 || count ($this->wonTiles) > 0) {
+            throw new InvalidArgumentException("cannot add winter tiles if any tiles in village");
+        }
+        $this->winterTiles[] = $tile;
     }
 
     public function takeWorkersFromStock(WorkerColor $color, int $num): WorkerGroup {
@@ -292,14 +297,15 @@ class Village {
      */
     public function marshal(bool $allData = false): array {
         $result = [
-            'tiles' => array_values(array_map(fn ($vt) => $vt->marshal(), $this->tiles())),
-            'won_tiles' => array_map(fn ($wt) => $wt->marshal(), $this->wonTiles()),
+            'tiles' => array_values(array_map(fn ($vt) => $vt->marshal(), $this->tiles)),
+            'won_tiles' => array_map(fn ($wt) => $wt->marshal(), $this->wonTiles),
             'player_id' => $this->playerId,
             'has_start_player' => $this->hasStartPlayer(),
         ];
         if ($allData) {
             $result['workers'] = $this->workers()->marshal();
             $result['skills'] = $this->skills->marshal();
+            $result['winter_tiles'] = array_map(fn ($wt) => $wt->marshal(), $this->winterTiles);
         }
         return $result;
     }

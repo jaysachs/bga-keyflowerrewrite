@@ -51,6 +51,7 @@ enum LocType: string {
     case BOAT = "boat";
     case WON = "won";
     case BOX = "box";
+    case WINTER = "winter";
 }
 
 class DefaultPersistentStore implements PersistentStore {
@@ -75,11 +76,15 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,TileType> */
         $tileTypes = [];
 
+        // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
+        // Instead, break the incoming array in pieces by piece type and then loc_type
+        //   and process the pieces in the "right" order. It's just an array (of arrays ...).
         foreach ($this->db->getObjectList(
             "SELECT piece_type, id, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
              ORDER BY CASE
-               WHEN piece_type = '" . PieceType::TILE->value . "' THEN ''
+               WHEN piece_type = '" . PieceType::TILE->value . "' THEN
+                 CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END
                ELSE piece_type
              END, loc_type, loc_id, loc_pos") as $row) {
             $loc_type = LocType::from($row['loc_type']);
@@ -124,6 +129,9 @@ class DefaultPersistentStore implements PersistentStore {
                             break;
                         case LocType::STOCK:
                             $result->tilesStock->addTile(new StockTile($id, $type));
+                            break;
+                        case LocType::WINTER:
+                            $result->villages[$pid]->addWinterTile(new StockTile($id, $type));
                             break;
                     }
                     break;
@@ -209,6 +217,7 @@ class DefaultPersistentStore implements PersistentStore {
             // TODO populate data
         }
 
+        // FIXME: rework by sorting bids, and actually bidding rather than passing to constructor.
         foreach ($bids as $mid => $pbids) {
             $wgb = array_map(fn ($b) => new WorkerGroup($b), array_filter($pbids, fn (array $pbid) => count($pbid) > 0));
             $result->market->addLot(new MarketLot($mid, $tileTypes[$mid], $wgb));
@@ -359,6 +368,9 @@ class DefaultPersistentStore implements PersistentStore {
             }
             foreach ($village->wonTiles() as $pos => $tile) {
                 $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, null, $pos, $village->playerId);
+            }
+            foreach ($village->winterTiles() as $pos => $tile) {
+                $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, null, $pos, $village->playerId);
             }
         }
 
