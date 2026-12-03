@@ -302,7 +302,13 @@ final class VillageTest extends TestBase {
         $village->placeTile($miner);
         $village->placeTile($quarryman);
         $village->placeTile($keyquarry);
-        $this->assertEqualsCanonicalizing([$quarryman->type, $keyquarry->type],
-            array_map(fn ($t) => $t->type, $village->pendingTilesConnectedOnlyBy($keywood->tile_id)));
+        $this->assertEqualsCanonicalizing(
+            [$quarryman, $keyquarry],
+            $village->pendingTilesConnectedOnlyBy($keywood->tile_id)
+        );
+        $this->assertEqualsCanonicalizing(
+            [],
+            $village->pendingTilesConnectedOnlyBy($keyquarry->tile_id)
+        );
     }
 }
