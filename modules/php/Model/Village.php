@@ -111,7 +111,7 @@ class Village {
 
     public function placeTile(VillageTile $tile): void {
         if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation)) {
-            throw new InvalidArgumentException("tile {$tile->tile_id} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
+            throw new InvalidArgumentException("tile {$tile->tile_id}:{$tile->type->value} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
         }
         $this->tiles[$tile->rowcol] = $tile;
         $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
@@ -185,14 +185,14 @@ class Village {
     }
 
     function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
+        if (isset($this->tiles[$rc])) {
+            return false;
+        }
         return array_search($orientation, $this->placeableOrientations($rc, $type)) !== false;
     }
 
     /** @return list<Direction> */
     /* private */ function placeableOrientations(int $rc, TileType $type): array {
-        if (isset($this->tiles[$rc])) {
-            return [];
-        }
         $result = [];
         foreach (Direction::cases() as $ori) {
             $placeable = true;
@@ -225,9 +225,15 @@ class Village {
         return $result;
     }
 
-    /** @return list<VillageTile> */
+    /** @return array<int,VillageTile> */
     public function pendingTiles(): array {
-        return array_values(array_filter($this->tiles, fn ($t) => $t->isPending()));
+        $result = [];
+        foreach ($this->tiles as $tile) {
+            if ($tile->isPending()) {
+                $result[$tile->tile_id] = $tile;
+            }
+        }
+        return $result;
     }
 
     /** @return list<VillageTile> the confirmed placements */
@@ -235,9 +241,31 @@ class Village {
         $result = $this->pendingTiles();
         foreach ($result as $tile) {
             $tile->confirmPlaced();
-            $result[] = $tile;
         }
-        return $result;
+        return array_values($result);
+    }
+
+    /** @return list<VillageTile> */
+    public function pendingTilesConnectedOnlyBy(int $tile_id): array {
+        // If a tile isn't pending, we know it will remain connected to home even if we
+        // remove all pending tiles. So we only need to really consider what pending
+        // tiles that are solely connected.
+
+        // seeding this with tile_id accomplishes "removal" from the village
+        $seen = [ $tile_id ];
+
+        // Basic BFS traversal starting with home tile
+        $tiles = [ $this->homeTile() ];
+        while (($tile = array_shift($tiles)) !== null) {
+            $seen[] = $tile->tile_id;
+            foreach ($this->neighborTiles($tile->rowcol) as $nt) {
+                if (array_search($nt->tile_id, $seen) === false) {
+                    $tiles[] = $nt;
+                }
+            }
+        }
+        // Any pending tiles not in $seen would be disconnected
+        return array_values(array_filter($this->pendingTiles(), fn ($t) => array_search($t->tile_id, $seen) === false));
     }
 
     /**
