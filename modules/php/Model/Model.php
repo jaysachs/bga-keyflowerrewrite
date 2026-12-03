@@ -52,7 +52,7 @@ class Model {
     /**
      * @param list<int> $playerIds
      */
-    public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
+    public static function createNewGame(array $playerIds, PersistentStore $ps, bool $randomHome = true): AllGameData {
         /** @var int */
         static $origin = RowCol::of(50, 50);
         $numPlayers = count($playerIds);
@@ -72,7 +72,9 @@ class Model {
         }
 
         $homes = TileType::initialHomeTiles();
-        shuffle($homes);
+        if ($randomHome) {
+            shuffle($homes);
+        }
         array_splice($homes, $numPlayers);
         $min = TileType::HOME6;
         foreach ($homes as $home) {
@@ -85,18 +87,16 @@ class Model {
         $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
         $perPlayer = intval(count($winterTiles) / $numPlayers);
         foreach ($playerIds as $playerId) {
-            $workers = $result->workerStock->takeFromBag(8);
             $wts = array_splice($winterTiles, 0, $perPlayer);
             /** @var TileType */
             $home = array_shift($homes);
-            $result->villages[$playerId] = new Village(
-                $playerId,
-                [new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH)],
-                $workers,
-                new SkillSet(),
-                $wts,
-                [],
-                $home == $min);
+            $village = new Village($playerId, $wts);
+            $village->addWorkerGroup($result->workerStock->takeFromBag(8));
+            $village->placeTile(new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH));
+            $result->villages[$playerId] = $village;
+            if ($home == $min) {
+                $village->setHasStartPlayer(true);
+            }
         }
 
         $result->dock = Dock::forNewGame($numPlayers);
@@ -281,7 +281,7 @@ class Model {
     private function computeActivationCost(mixed $tile, ?int $skill_pmt_id, ?int $worker_pmt_id): ActivationPayment {
         $skill = null;
         if ($skill_pmt_id !== null) {
-            $skill = $this->village()->skills->skillById($skill_pmt_id);
+            $skill = $this->village()->skills()->skillById($skill_pmt_id);
             if (!$skill) {
                 throw new InvalidArgumentException("No skill {$skill_pmt_id} found");
             }
@@ -571,7 +571,7 @@ class Model {
                 $destTile->addResource($resource);
             }
         } else if (!$result->skills->isEmpty()) {
-            $this->village()->skills->addSet($result->skills);
+            $this->village()->skills()->addSet($result->skills);
         } else if (!$result->workers->isEmpty()) {
             $this->village()->addWorkerGroup($result->workers);
         }
@@ -797,7 +797,7 @@ class Model {
         $passengers = $boat->takeAllPassengers();
         $boat->setTakenByPlayer($this->activePlayerId);
         $this->village()->workers()->addGroup($passengers);
-        $this->village()->skills->addSet($cargo);
+        $this->village()->skills()->addSet($cargo);
 
         $this->hackSaveAll();
 

@@ -32,28 +32,32 @@ use InvalidArgumentException;
 
 class Village {
 
+    private static bool $safetyBelts = false;
+
     public static int $origin = 5050; // RowCol::of(50, 50);
 
     /** @var array<int, VillageTile> keyed by rowcol */
     private array $tiles;
+    private WorkerGroup $workers;
+    private SkillSet $skills;
+    /** @var list<StockTile> */
+    private array $winterTiles;
+    /** @var list<StockTile> */
+    private array $wonTiles;
+    private bool $hasStartPlayer;
 
     /**
-     * @param list<VillageTile> $tiles
      * @param list<StockTile> $winterTiles
-     * @param list<StockTile> $wonTiles
      */
     public function __construct(
         public readonly int $playerId,
-        array $tiles,
-        private WorkerGroup $workers,
-        public SkillSet $skills,
-        private array $winterTiles,
-        private array $wonTiles,
-        private bool $hasStartPlayer) {
+        array $winterTiles = []) {
+        $this->winterTiles = $winterTiles;
         $this->tiles = [];
-        foreach ($tiles as $tile) {
-            $this->tiles[$tile->rowcol] = $tile;
-        }
+        $this->workers = new WorkerGroup();
+        $this->skills = new SkillSet();
+        $this->wonTiles = [];
+        $this->hasStartPlayer = false;
     }
 
     public function takeWorkersFromStock(WorkerColor $color, int $num): WorkerGroup {
@@ -67,6 +71,10 @@ class Village {
 
     public function workers(): WorkerGroup {
         return $this->workers;
+    }
+
+    public function skills(): SkillSet {
+        return $this->skills;
     }
 
     // FIXME: do we need these 3 forwarders now?
@@ -185,6 +193,10 @@ class Village {
     }
 
     function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
+        // initial home tile is fine
+        if ($type->isHome() && count($this->tiles) == 0 && $rc === self::$origin) {
+            return true;
+        }
         if (isset($this->tiles[$rc])) {
             return false;
         }
@@ -196,7 +208,9 @@ class Village {
         $result = [];
         foreach (Direction::cases() as $ori) {
             $placeable = true;
+            $hasNeighbor = false;
             foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+                $hasNeighbor = true;
                 $dir = Direction::from($dirval);
                 $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
                 $incomingEdge = $tile->type->edge($incomingDir);
@@ -204,6 +218,11 @@ class Village {
                 if ($incomingEdge !== $outgoingEdge) {
                     $placeable = false;
                     break;
+                }
+            }
+            if (self::$safetyBelts) {
+                if (!$hasNeighbor) {
+                    return [];
                 }
             }
             if ($placeable) {

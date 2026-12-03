@@ -23,7 +23,7 @@ final class VillageTest extends TestBase {
     private Village $village;
 
     public function setUp(): void {
-        $this->village = new Village(self::PLAYER_ID, [], WorkerGroup::of(), SkillSet::of(), [], [], false);
+        $this->village = new Village(self::PLAYER_ID);
     }
 
     private int $lastWorkerId = 5000;
@@ -210,7 +210,11 @@ final class VillageTest extends TestBase {
 
     /** @param list<VillageTile> $tiles */
     private function makeVillage(array $tiles): Village {
-        return new Village(self::PLAYER_ID, $tiles, WorkerGroup::of(), SkillSet::of(), [], [], false);
+        $village = new Village(self::PLAYER_ID);
+        foreach ($tiles as $tile) {
+            $village->placeTile($tile);
+        }
+        return $village;
     }
 
     // tests on placeable tiles
