@@ -69,6 +69,7 @@ class PlaceWonTiles extends AbstractState
                     $pss = $village->placeableSpacesFor($vt->type);
                     return [
                         "tile_id" => $vt->tile_id,
+                        "tiletype" => $vt->type->marshal(),
                         "placements" => array_map(
                             fn ($ps, $rc) => [
                                 "rowcol" => $rc,
@@ -78,6 +79,7 @@ class PlaceWonTiles extends AbstractState
                             array_keys($pss)
                         ),
                         // for each pending tile, what tiles also need to be removed if it is removed
+                        // FIXME: I think should this also include the tile type ... ?
                         "dependencies" => array_map(fn ($d) => $d->tile_id, $village->pendingTilesConnectedOnlyBy($vt->tile_id)),
                         // for each pending tile, what orientations it could be rotated to
                         "orientations" => array_map(fn ($o) => $o->marshal(), $village->placeableOrientations($vt->rowcol, $vt->type))
@@ -89,6 +91,7 @@ class PlaceWonTiles extends AbstractState
                     $pss = $village->placeableSpacesFor($wt->type);
                     return [
                         "tile_id" => $wt->tile_id,
+                        "tiletype" => $wt->type->marshal(),
                         "placements" => array_map(
                             fn ($ps, $rc) => [
                                 "rowcol" => $rc,
