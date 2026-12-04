@@ -283,11 +283,9 @@ export class PlaceWonTilesState extends BaseState<any> {
         this.show();
     }
 
-    /** #92: a tile turned. Taking back currently comes under the same name (with `others`, and no rowcol). */
+    /** #92: a tile turned, or taken back (with `others`, the tiles that go back with it). */
     async notif_tileRotate(args: any) { this.placementNews(args); }
-    async notif_tileRotated(args: any) { this.placementNews(args); }
-    async notif_tileUnplaced(args: any) { this.placementNews(args); }
-    async notif_tileUnplace(args: any) { this.placementNews(args); }
+    async notif_tileReturned(args: any) { this.placementNews(args, true); }
 
     /** #92: a player confirmed their placements; their dashed outlines go. */
     async notif_placementsConfirmed(args: { player_id: number, tile_ids: number[] }) {
@@ -299,7 +297,7 @@ export class PlaceWonTilesState extends BaseState<any> {
     }
 
     /** One of #92's public placement messages: yours update your placing; another player's, their village. */
-    private placementNews(args: any): void {
+    private placementNews(args: any, returned = false): void {
         const pid = Number(args.player_id);
         if (pid == playingPlayerId(this.bga)) {
             this.flash = '';
@@ -307,7 +305,7 @@ export class PlaceWonTilesState extends BaseState<any> {
             if (this.tiles.length) { this.show(); }
             return;
         }
-        if (args.rowcol !== undefined && args.rowcol !== null) {
+        if (!returned && args.rowcol != null) {
             this.villages.updatePlacements(pid, { placed: { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] } });
         } else {
             const others = (args.others ?? []).map((o: any) => Number(o.tile_id ?? o));
