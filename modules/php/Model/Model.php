@@ -53,8 +53,6 @@ class Model {
      * @param list<int> $playerIds
      */
     public static function createNewGame(array $playerIds, PersistentStore $ps, bool $randomHome = true): AllGameData {
-        /** @var int */
-        static $origin = RowCol::of(50, 50);
         $numPlayers = count($playerIds);
         if ($numPlayers < 2 || $numPlayers > 6) {
             throw new InvalidArgumentException("player count must be between 2 and 6");
@@ -94,7 +92,7 @@ class Model {
                 $village->addWinterTile($wt);
             };
             $village->addWorkerGroup($result->workerStock->takeFromBag(8));
-            $village->placeTile(new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH));
+            $village->placeTile(new VillageTile(++$lastTileId, $home, Village::$origin, Direction::NORTH));
             $result->villages[$playerId] = $village;
             if ($home == $min) {
                 $village->setHasStartPlayer(true);
@@ -863,7 +861,9 @@ class Model {
         if (!$tile->isPending()) {
             throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
         }
-        return $this->village()->removePendingTile($tile_id);
+        $result = $this->village()->removePendingTile($tile_id);
+        $this->hackSaveAll();
+        return $result;
     }
 
     /** @return list<VillageTile> */
