@@ -99,4 +99,9 @@ describe('placing won tiles', () => {
         assert.deepEqual(returning(tiles, 1).map(t => t.tile_id), [1, 2]);
         assert.deepEqual(tiles[0]!.spots.map(s => s.rowcol), [4951, 5149], 'its own spot, then where it could move');
     });
+
+    it('reads #92\'s lists also when they come keyed by tile id', () => {
+        const tiles = fromPendingUnplaced({ '1': { tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [], dependencies: [], orientations: [2] } } as any, []);
+        assert.deepEqual(tiles.map(t => t.tile_id), [1]);
+    });
 });

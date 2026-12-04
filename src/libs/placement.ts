@@ -123,7 +123,10 @@ export interface UnplacedTile {
 }
 
 /** #92's args in the shape the client draws: placed tiles first (where they are, their turns, what goes back), then the rest. */
-export function fromPendingUnplaced(pending: PendingPlacement[], unplaced: UnplacedTile[]): WonTilePlacement[] {
+export function fromPendingUnplaced(pending: PendingPlacement[] | Record<string, PendingPlacement>, unplaced: UnplacedTile[] | Record<string, UnplacedTile>): WonTilePlacement[] {
+    // PHP sends a list keyed by tile id as an object; either way, the entries are what count
+    const list = <T>(x: T[] | Record<string, T> | undefined): T[] => Array.isArray(x) ? x : Object.values(x ?? {});
+    pending = list(pending); unplaced = list(unplaced);
     return [
         ...pending.map(t => ({
             tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol, orientation: t.orientation,
