@@ -5,7 +5,7 @@ import { PanelsComponent } from "../components/panels";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, PlacementArgs, Skill, WonTilePlacement, Worker } from "../kfdata";
-import { andList, chooseTile, fromPossible, isPlaced, nextOrientation, PossiblePlacement, placementText, returnNote, returning, stillToPlace } from "../libs/placement";
+import { andList, chooseTile, fromPendingUnplaced, fromPossible, isPlaced, nextOrientation, PossiblePlacement, placementText, returnNote, returning, stillToPlace } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
@@ -221,8 +221,10 @@ export class PlaceWonTilesState extends BaseState<any> {
     private flash = '';
     /** Tiles you've placed, as #91's tilePlaced messages say (its args only list the tiles still to place). */
     private placed: WonTilePlacement[] = [];
-    /** Whether the server lets you take a placed tile back (#73's returns_with); #91's first version doesn't yet. */
+    /** Whether the server lets you take a placed tile back (#73's returns_with, #92); #91's first version doesn't. */
     private canReturn = false;
+    /** #92 names taking a tile back "unplace"; #73 called it return. */
+    private returnAction = 'actReturnTile';
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private villages: VillageComponent, private translations: TranslationComponent) {
@@ -235,14 +237,18 @@ export class PlaceWonTilesState extends BaseState<any> {
     }
 
     override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
-        // Until the server says how confirmed tiles reach everyone (a notification at the end of the
-        // state), your own placed tiles join your village here, so they don't vanish.
+        this.joinVillage();
+    }
+
+    /** Your placed tiles join your village, confirmed (on placementsConfirmed, or when the step ends). */
+    private joinVillage(): void {
         const me = playingPlayerId(this.bga), village = me == null ? undefined : this.bga.gameui.gamedatas.villages[me];
         if (village && this.tiles.some(isPlaced)) {
             const have = new Set(village.tiles.map(t => t.tile_id));
             const placedIds = new Set(this.tiles.filter(isPlaced).map(t => t.tile_id));
-            village.tiles = [...village.tiles, ...this.tiles.filter(t => isPlaced(t) && !have.has(t.tile_id)).map(t => ({
-                tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol!, orientation: t.orientation ?? 1, activations: [], resources: [] }))];
+            village.tiles = [...village.tiles.map(t => placedIds.has(t.tile_id) ? { ...t, pending: false } : t),
+                ...this.tiles.filter(t => isPlaced(t) && !have.has(t.tile_id)).map(t => ({
+                tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol!, orientation: t.orientation ?? 1, activations: [], resources: [], pending: false }))];
             village.won_tiles = (village.won_tiles ?? []).filter(t => !placedIds.has(t.tile_id));
         }
         this.tiles = [];
@@ -258,8 +264,12 @@ export class PlaceWonTilesState extends BaseState<any> {
         this.show();
     }
 
-    /** #91: a tile you placed (where and how it's turned), with the fresh args for the tiles still to place. */
-    async notif_tilePlaced(args: { rowcol: number, orientation: number, possible: PossiblePlacement[] }) {
+    /**
+     * A tile placed (#91, #92). #92 sends it to everyone with the placer's fresh args: yours replace ours;
+     * another player's tile appears in their village, dashed until they confirm.
+     */
+    async notif_tilePlaced(args: any) {
+        if (args.pending !== undefined) { this.placementNews(args); return; }
         const placedNow = this.tiles.find(t => !isPlaced(t) && !args.possible.some(p => p.tile_id == t.tile_id));
         if (placedNow) {
             this.placed = [...this.placed, { ...placedNow, rowcol: args.rowcol, orientation: args.orientation, spots: [] }];
@@ -270,10 +280,47 @@ export class PlaceWonTilesState extends BaseState<any> {
         this.show();
     }
 
-    /** Your won tiles: as #73 agreed (won_tiles), or as #91 sends them for now (possible). */
+    /** #92: a tile turned. Taking back currently comes under the same name (with `others`, and no rowcol). */
+    async notif_tileRotate(args: any) { this.placementNews(args); }
+    async notif_tileRotated(args: any) { this.placementNews(args); }
+    async notif_tileUnplaced(args: any) { this.placementNews(args); }
+    async notif_tileUnplace(args: any) { this.placementNews(args); }
+
+    /** #92: a player confirmed their placements; their dashed outlines go. */
+    async notif_placementsConfirmed(args: { player_id: number, tile_ids: number[] }) {
+        if (args.player_id == playingPlayerId(this.bga)) {
+            this.joinVillage();
+            return;
+        }
+        this.villages.updatePlacements(Number(args.player_id), { confirmed: args.tile_ids });
+    }
+
+    /** One of #92's public placement messages: yours update your placing; another player's, their village. */
+    private placementNews(args: any): void {
+        const pid = Number(args.player_id);
+        if (pid == playingPlayerId(this.bga)) {
+            this.flash = '';
+            this.load(args);
+            if (this.tiles.length) { this.show(); }
+            return;
+        }
+        if (args.rowcol !== undefined && args.rowcol !== null) {
+            this.villages.updatePlacements(pid, { placed: { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] } });
+        } else {
+            const others = (args.others ?? []).map((o: any) => Number(o.tile_id ?? o));
+            this.villages.updatePlacements(pid, { removed: [Number(args.tile_id), ...others] });
+        }
+    }
+
+    /** Your won tiles: as #73 agreed (won_tiles), as #92 sends them (pending, unplaced), or as #91 did (possible). */
     private load(args: any): void {
         const data = args?._private ?? args;
-        if (data?.won_tiles) {
+        if (data?.pending !== undefined && data?.unplaced !== undefined) {
+            this.tiles = fromPendingUnplaced(data.pending, data.unplaced);
+            this.canReturn = true;
+            this.returnAction = 'actUnplaceTile';
+            this.placed = [];
+        } else if (data?.won_tiles) {
             this.tiles = (data as PlacementArgs).won_tiles;
             this.canReturn = true;
         } else if (data?.possible) {
@@ -324,7 +371,7 @@ export class PlaceWonTilesState extends BaseState<any> {
         const spot = t?.spots.find(sp => sp.rowcol == rowcol);
         if (!t || !spot) { return; }
         // Moving a placed tile: back to the strip, then to its new spot (#73: no separate move)
-        if (isPlaced(t)) { await this.bga.actions.performAction('actReturnTile', { tile_id: t.tile_id }); }
+        if (isPlaced(t)) { await this.bga.actions.performAction(this.returnAction, { tile_id: t.tile_id }); }
         await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] });
         this.villages.focus(`kf_tile_${t.tile_id}`);
     }
@@ -338,7 +385,7 @@ export class PlaceWonTilesState extends BaseState<any> {
     }
 
     private giveBack(tileId: number): void {
-        this.bga.actions.performAction('actReturnTile', { tile_id: tileId });
+        this.bga.actions.performAction(this.returnAction, { tile_id: tileId });
     }
 
     private confirm(): void {
