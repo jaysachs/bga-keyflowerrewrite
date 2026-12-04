@@ -82,9 +82,8 @@ interface Pick {
  * switch; a use also asks what to pay with (when it costs any worker or tool) and which
  * resource to take (Workshop). Your bid shows on the tile as you choose; Bid or Use sends it.
  */
-export class PlayerTurnState extends BaseState {
+export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
-    private args: PlayerTurnArgs | null = null;
     private pick: Pick | null = null;
     private readonly onTile = (mt: MarketLot) => this.startPick(mt.id);
     private readonly onVillageTile = (t: VillageTile) => this.startPick(t.tile_id);
@@ -102,6 +101,7 @@ export class PlayerTurnState extends BaseState {
 
     override onEnteringState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean): void {
         if (!isCurrentPlayerActive) { return; }
+        // TODO: unclear if this assignment is needed at this point.
         this.args = args;
         this.market.addHandler(this.onTile);
         this.villages.addHandler(this.onVillageTile);

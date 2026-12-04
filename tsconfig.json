@@ -22,6 +22,7 @@
         "types": []
     },
     "include": [
+        "bga-framework.d.ts",
         "src/**/*.d.ts",
         "src/**/*.ts"
     ]

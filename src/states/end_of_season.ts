@@ -35,7 +35,7 @@ const workersRect = (playerId: number, workers: Worker[]) =>
  * (the workers used on them to the winner), then workers come off the village tiles to their owners.
  * Each notification only sends ids: the client already has the bids, the uses and who owns what.
  */
-export class EndOfSeasonState extends BaseState {
+export class EndOfSeasonState extends BaseState<any> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private market: MarketComponent, private villages: VillageComponent, private panels: PanelsComponent,
@@ -108,11 +108,14 @@ export class EndOfSeasonState extends BaseState {
     }
 }
 
+
+type SelectBoatStateArgs = { available_boat_ids: number[] };
+
 /**
  * Choosing a boat (#68's SelectBoat), as the bid picker does: tap a boat, then Take or Cancel in the
  * status bar. The boats you can take get an outline; the boats unfold if you'd folded them away.
  */
-export class SelectBoatState extends BaseState {
+export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
 
     private chosen: Boat | null = null;
     private onBoat = (boat: Boat) => this.choose(boat);
@@ -123,7 +126,7 @@ export class SelectBoatState extends BaseState {
         super(bga, animationManager);
     }
 
-    override onEnteringState(args: { available_boat_ids: number[] }, isCurrentPlayerActive: boolean): void {
+    override onEnteringState(args: SelectBoatStateArgs, isCurrentPlayerActive: boolean): void {
         this.panels.showSeats(false);   // boats are chosen in another order
         if (!isCurrentPlayerActive) { return; }
         this.dock.addHandler(this.onBoat);
@@ -170,7 +173,7 @@ export class SelectBoatState extends BaseState {
  * Turn order tiles are worked out on the server, in their printed order (#81): each one's winner
  * chooses a boat next. The winning bid goes to the bag, as on the other won tiles; the tile stays.
  */
-export class TurnOrderAndUnloadBoatsState extends BaseState {
+export class TurnOrderAndUnloadBoatsState extends BaseState<any> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private market: MarketComponent, private panels: PanelsComponent, private animations: MoreAnimations) {
@@ -199,7 +202,7 @@ export class TurnOrderAndUnloadBoatsState extends BaseState {
  * only after entering the state, so the button follows activation changes too (on a reload, the
  * players are already active on entering).
  */
-export class ExpandVillagesState extends BaseState {
+export class ExpandVillagesState extends BaseState<any> {
     override onEnteringState(args: any, isCurrentPlayerActive: boolean): void {
         this.showConfirm(isCurrentPlayerActive);
     }

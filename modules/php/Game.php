@@ -66,7 +66,7 @@ class Game extends \Bga\GameFramework\Table
 
 		Log::setImpl(new GameLogger($this));
 		$logDecorator = new LogDecorator(\Closure::fromCallable($this->getPlayerNameById(...)));
-		$this->notify->addDecorator($logDecorator->playerNames(...));
+		$this->notify->addDecorator($logDecorator->asCallable());
         $this->bga->notify->alwaysMergePrivate();
  		// $this->stats = Stats::createForGame($this);
         $this->ps = new DefaultPersistentStore(new DefaultDb(), $this->globals);
