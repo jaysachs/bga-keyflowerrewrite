@@ -911,6 +911,54 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     stroke: #1f2328;
 }
 
+/* Phones, while placing (end_of_season.ts), as in the mockup: your won tiles as small buttons in the status bar,
+   in place of the strip above your village, so the tile and the spots are on screen together */
+.kf_wonbar {
+    display: none;
+}
+
+.mobile_version .kf_wonbar {
+    --kf-tile-w: 64px;
+    --kf-tile-h: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #57606a;
+}
+
+.kf_wonbar .kf_won_pick {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible {
+    outline: none;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.mobile_version .kf_won.kf_won_placing {
+    display: none;
+}
+
 /* In a village the rows are a layer of their own over the tile, so they don't turn with it */
 .kf_village_map .kf_uses {
     left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) * 0.2);

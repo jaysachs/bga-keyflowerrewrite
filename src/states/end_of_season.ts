@@ -7,6 +7,8 @@ import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, PlacementArgs, Skill, WonTilePlacement, Worker } from "../kfdata";
 import { andList, chooseTile, fromPendingUnplaced, fromPossible, isPlaced, nextOrientation, PossiblePlacement, placementText, returnNote, returning, stillToPlace } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
+import { Html } from "../libs/html";
+import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
@@ -255,6 +257,7 @@ export class PlaceWonTilesState extends BaseState<any> {
         this.placed = [];
         this.selected = null;
         this.villages.setPlacement(null);
+        document.getElementById('kf_wonbar')?.remove();
     }
 
     /** After each of your actions, the server's fresh copy (#73): replace ours, keep the chosen tile. */
@@ -364,6 +367,29 @@ export class PlaceWonTilesState extends BaseState<any> {
             this.bga.statusBar.addActionButton(_('Return ${tiles}').replace('${tiles}', andList(goes.map(this.name))),
                 () => this.giveBack(this.selected!), { color: 'alert', classes: 'kf_return' });
         }
+        this.showWonBar();
+    }
+
+    /**
+     * Phones, as in the mockup: your won tiles to place, as small buttons in the status bar, so you don't
+     * scroll between the strip above your village and the spots. The CSS shows it on phones only.
+     */
+    private showWonBar(): void {
+        document.getElementById('kf_wonbar')?.remove();
+        if (!this.tiles.length) { return; }   // nothing won this season
+        const left = this.tiles.filter(t => !isPlaced(t));
+        const bar = Html.div({ id: 'kf_wonbar', classes: 'kf_wonbar', attrs: { role: 'group', 'aria-label': _('Won this season') } },
+            Html.span({ classes: 'kf_wonbar_label', text: left.length ? _('Won:') : _('All placed') }),
+            ...left.map(t => {
+                const chosen = this.selected == t.tile_id;
+                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(t),
+                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(t) } },
+                    Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
+                    hexMark(chosen));
+                b.addEventListener('click', () => this.choose(t.tile_id));
+                return b;
+            }));
+        document.getElementById('generalactions')?.append(bar);
     }
 
     private async place(rowcol: number): Promise<void> {

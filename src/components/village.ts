@@ -276,7 +276,8 @@ export class VillageComponent extends BaseComponent<any> {
     private wonStrip(village: Village, pv: PlacementView | null = null): HTMLElement {
         // While you place, the server's copy counts: only the tiles not placed yet stay here, as buttons
         const won = pv ? pv.tiles.filter(t => !isPlaced(t)) : village.won_tiles ?? [];
-        const strip = Html.div({ id: `kf_won_${village.player_id}`, classes: 'kf_won', attrs: { role: 'group', 'aria-label': _('Won this season') } },
+        // While you place, phones show your won tiles in the status bar instead (PlaceWonTilesState), so this one hides there
+        const strip = Html.div({ id: `kf_won_${village.player_id}`, classes: ['kf_won', pv && !pv.done ? 'kf_won_placing' : ''], attrs: { role: 'group', 'aria-label': _('Won this season') } },
             Html.span({ classes: 'kf_won_label', text: _('Won this season') }),
             ...won.map((t: StockTile) => pv && !pv.done ? this.wonButton(t as WonTilePlacement, pv) : Html.div({ id: `kf_won_tile_${t.tile_id}`, classes: 'kf_tile',
                 attrs: { 'data-kf-tile': t.tiletype, role: 'img', 'aria-label': this.translations.tileName(t.tiletype) },
