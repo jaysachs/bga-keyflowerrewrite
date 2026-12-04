@@ -15,9 +15,7 @@ export abstract class BaseState<T> implements StateClass<T> {
 
     public args: T|null;
 
-    public onEnteringState(args: T, isCurrentPlayerActive: boolean) {
-        this.args = args;
-    }
+    public onEnteringState(args: T, isCurrentPlayerActive: boolean) { }
 
     public onLeavingState(args: T, isCurrentPlayerActive: boolean) { }
 

@@ -101,8 +101,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     override onEnteringState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean): void {
         if (!isCurrentPlayerActive) { return; }
-        // TODO: unclear if this assignment is needed at this point.
-        this.args = args;
         this.market.addHandler(this.onTile);
         this.villages.addHandler(this.onVillageTile);
         this.showChoices();
