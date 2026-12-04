@@ -874,8 +874,9 @@ class Model {
         if (count($this->village()->wonTiles()) > 0) {
             throw new InvalidArgumentException("all won tiles not placed");
         }
-        return $this->village()->confirmAllPendingPlacements();
-        // ...
+        $result = $this->village()->confirmAllPendingPlacements();
+        $this->hackSaveAll();
+        return $result;
     }
 
     public function passTurn(): void {
