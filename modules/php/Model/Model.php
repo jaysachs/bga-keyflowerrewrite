@@ -861,9 +861,12 @@ class Model {
         if (!$tile->isPending()) {
             throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
         }
-        $result = $this->village()->removePendingTile($tile_id);
+        $others = $this->village()->removePendingTile($tile_id);
         $this->hackSaveAll();
-        return $result;
+        return [
+            "tile" => $tile,
+            "others" => $others,
+        ];
     }
 
     /** @return list<VillageTile> */

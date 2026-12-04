@@ -281,7 +281,7 @@ class Village {
         return array_values($result);
     }
 
-    /** @return array{tile:VillageTile,others:list<VillageTile>} */
+    /** @return list<VillageTile> */
     public function removePendingTile(int $tile_id): array {
         $tile = $this->tileById($tile_id);
         if ($tile === null) {
@@ -297,10 +297,7 @@ class Village {
         }
         unset($this->tiles[$tile->tile_id]);
         $this->addWonTile(new StockTile($tile->tile_id, $tile->type));
-        return [
-            "tile" => $tile,
-            "others" => $others,
-        ];
+        return $others;
     }
 
     /** @return list<VillageTile> */
