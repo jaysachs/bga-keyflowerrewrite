@@ -32,8 +32,6 @@ use InvalidArgumentException;
 
 class Village {
 
-    private static bool $safetyBelts = false;
-
     public static int $origin = 5050; // RowCol::of(50, 50);
 
     /** @var array<int, VillageTile> keyed by rowcol */
@@ -230,10 +228,8 @@ class Village {
                 break;
             }
         }
-        if (self::$safetyBelts) {
-            if (!$hasNeighbor) {
-                return false;
-            }
+        if (!$hasNeighbor) {
+            return false;
         }
         return $placeable;
     }
