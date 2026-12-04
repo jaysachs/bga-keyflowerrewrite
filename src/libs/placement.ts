@@ -103,3 +103,34 @@ export function fromPossible(possible: PossiblePlacement[], won: StockTile[], pl
         ...possible.map(p => ({ tile_id: p.tile_id, tiletype: type(p.tile_id), rowcol: null, orientation: null, spots: p.placements })),
     ];
 }
+
+/** What #92 sends: tiles you've placed (not confirmed yet) and tiles still to place, each with where it fits. */
+export interface PendingPlacement {
+    tile_id: number;
+    tiletype: string;
+    rowcol: number;
+    orientation: number;
+    placements: PlacementSpot[];
+    /** Tiles that connect only through this one, so go back with it. */
+    dependencies: number[];
+    /** The orientations it can be turned to where it is. */
+    orientations: number[];
+}
+export interface UnplacedTile {
+    tile_id: number;
+    tiletype: string;
+    placements: PlacementSpot[];
+}
+
+/** #92's args in the shape the client draws: placed tiles first (where they are, their turns, what goes back), then the rest. */
+export function fromPendingUnplaced(pending: PendingPlacement[], unplaced: UnplacedTile[]): WonTilePlacement[] {
+    return [
+        ...pending.map(t => ({
+            tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol, orientation: t.orientation,
+            // Its own spot first, with the turns that fit there, then where it could move
+            spots: [{ rowcol: t.rowcol, orientations: t.orientations }, ...t.placements.filter(p => p.rowcol != t.rowcol)],
+            returns_with: t.dependencies,
+        })),
+        ...unplaced.map(t => ({ tile_id: t.tile_id, tiletype: t.tiletype, rowcol: null, orientation: null, spots: t.placements })),
+    ];
+}

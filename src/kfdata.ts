@@ -29,6 +29,8 @@ export interface VillageTile {
     activations: Activations;
     /** What's on the tile: products made there, and resources moved or sent to it (Home gets the market's). */
     resources: Resource[];
+    /** Placed this season and not confirmed yet (#92): drawn with a dashed outline, for everyone. */
+    pending?: boolean;
 }
 
 /** A spot where a won tile fits, with the orientations that fit there (#73). */

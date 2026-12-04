@@ -103,6 +103,29 @@ export class VillageComponent extends BaseComponent<any> {
         if (focused) { document.getElementById(focused)?.focus({ preventScroll: true }); }
     }
 
+    /**
+     * Another player's placements as they happen (#92: placements are public, marked pending until confirmed):
+     * a tile placed or turned, tiles taken back, or all of theirs confirmed. Keeps the game data in step.
+     */
+    public updatePlacements(playerId: number, change: { placed?: VillageTile, removed?: number[], confirmed?: number[] }): void {
+        const village = this.bga.gameui.gamedatas.villages[playerId];
+        if (!village) { return; }
+        if (change.placed) {
+            const t = change.placed;
+            village.tiles = [...village.tiles.filter(x => x.tile_id != t.tile_id), { ...t, pending: true, activations: t.activations ?? [], resources: t.resources ?? [] }];
+            village.won_tiles = (village.won_tiles ?? []).filter(w => w.tile_id != t.tile_id);
+        }
+        if (change.removed?.length) {
+            const gone = village.tiles.filter(x => change.removed!.includes(x.tile_id));
+            village.tiles = village.tiles.filter(x => !change.removed!.includes(x.tile_id));
+            village.won_tiles = [...(village.won_tiles ?? []), ...gone.map(g => ({ tile_id: g.tile_id, tiletype: g.tiletype }))];
+        }
+        if (change.confirmed?.length) {
+            village.tiles = village.tiles.map(x => change.confirmed!.includes(x.tile_id) ? { ...x, pending: false } : x);
+        }
+        this.redrawVillage(playerId);
+    }
+
     /** Moves the keyboard focus to an element of a village, e.g. the tile just placed. */
     public focus(id: string): void {
         document.getElementById(id)?.focus({ preventScroll: true });
@@ -145,8 +168,10 @@ export class VillageComponent extends BaseComponent<any> {
         const chosen = pv && !pv.done ? pv.tiles.find(t => t.tile_id == pv.selected) : undefined;
         const spots = chosen ? chosen.spots.filter(sp => sp.rowcol != chosen.rowcol) : [];
         const goingBack = new Set(chosen ? returning(pv!.tiles, chosen.tile_id).map(t => t.tile_id) : []);
-        const all = [...village.tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)].map(rc => RowCol.unpack(rc));
-        const rcs = village.tiles.map(t => RowCol.unpack(t.rowcol));
+        // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
+        const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.tiles.some(w => w.tile_id == t.tile_id)) : village.tiles;
+        const all = [...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)].map(rc => RowCol.unpack(rc));
+        const rcs = tiles.map(t => RowCol.unpack(t.rowcol));
         const minRow = Math.min(...all.map(rc => rc.row)), maxRow = Math.max(...all.map(rc => rc.row));
         const minCol = Math.min(...all.map(rc => rc.col)), maxCol = Math.max(...all.map(rc => rc.col));
         const at = (rowcol: number) => { const rc = RowCol.unpack(rowcol); return [rc.row - minRow, rc.col - minCol] as const; };
@@ -171,7 +196,7 @@ export class VillageComponent extends BaseComponent<any> {
                         classes: 'kf_village_map',
                         style: [`--kf-row-span: ${maxRow - minRow}`, `--kf-col-span: ${maxCol - minCol}`],
                     },
-                    ...village.tiles.flatMap((t, i) => this.tileDivs(t, rcs[i]!.row - minRow, rcs[i]!.col - minCol)),
+                    ...tiles.flatMap((t, i) => this.tileDivs(t, rcs[i]!.row - minRow, rcs[i]!.col - minCol)),
                     ...placed.flatMap(t => this.placedDivs(t, ...at(t.rowcol!), pv!, goingBack.has(t.tile_id))),
                     ...spots.map(sp => this.spotDiv(chosen!, sp, ...at(sp.rowcol), pv!))
                 )
@@ -185,7 +210,7 @@ export class VillageComponent extends BaseComponent<any> {
      */
     private tileDivs(tile: VillageTile, row: number, col: number): HTMLElement[] {
         // The outline, right after the tile (the CSS shows it on hover and focus of the tile before it)
-        const mark = Html.div({ id: `kf_mark_${tile.tile_id}`, classes: 'kf_tile_mark', attrs: { 'aria-hidden': 'true' },
+        const mark = Html.div({ id: `kf_mark_${tile.tile_id}`, classes: ['kf_tile_mark', tile.pending ? 'kf_pending_mark' : ''], attrs: { 'aria-hidden': 'true' },
             style: [`--kf-row: ${row}`, `--kf-col: ${col}`] }, hexMark(false));
         const uses = activationRows(tile.activations);
         if (uses) {
