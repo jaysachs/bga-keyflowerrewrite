@@ -104,4 +104,10 @@ describe('placing won tiles', () => {
         const tiles = fromPendingUnplaced({ '1': { tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [], dependencies: [], orientations: [2] } } as any, []);
         assert.deepEqual(tiles.map(t => t.tile_id), [1]);
     });
+
+    it('treats a tile listed both as placed and still to place as back in the strip', () => {
+        const tiles = fromPendingUnplaced([{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [], dependencies: [], orientations: [2] }],
+            [{ tile_id: 1, tiletype: 'brewer', placements: [] }]);
+        assert.deepEqual(tiles.map(t => [t.tile_id, t.rowcol]), [[1, null]]);
+    });
 });

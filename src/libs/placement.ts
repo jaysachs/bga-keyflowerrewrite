@@ -126,7 +126,10 @@ export interface UnplacedTile {
 export function fromPendingUnplaced(pending: PendingPlacement[] | Record<string, PendingPlacement>, unplaced: UnplacedTile[] | Record<string, UnplacedTile>): WonTilePlacement[] {
     // PHP sends a list keyed by tile id as an object; either way, the entries are what count
     const list = <T>(x: T[] | Record<string, T> | undefined): T[] => Array.isArray(x) ? x : Object.values(x ?? {});
-    pending = list(pending); unplaced = list(unplaced);
+    unplaced = list(unplaced);
+    // A tile listed in both (seen after taking one back) is back in your strip
+    const back = new Set(unplaced.map(u => u.tile_id));
+    pending = list(pending).filter(p => !back.has(p.tile_id));
     return [
         ...pending.map(t => ({
             tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol, orientation: t.orientation,
