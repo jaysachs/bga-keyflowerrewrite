@@ -123,8 +123,8 @@ class Village {
     }
 
     public function placeTile(VillageTile $tile): void {
-        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation)) {
-            throw new InvalidArgumentException("tile {$tile->tile_id}:{$tile->type->value} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
+        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation())) {
+            throw new InvalidArgumentException("tile {$tile->tile_id}:{$tile->type->value} cannot be placed at {$tile->rowcol} facing {$tile->orientation()->value}");
         }
         $this->tiles[$tile->rowcol] = $tile;
         $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
@@ -197,6 +197,14 @@ class Village {
         return $result;
     }
 
+    function canHaveOrientation(int $tile_id, Direction $orientation): bool {
+        $tile = $this->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id}");
+        }
+        return $this->placeableAt($tile->rowcol, $tile->type, $orientation);
+    }
+
     function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
         // initial home tile is fine
         if ($type->isHome() && count($this->tiles) == 0 && $rc === self::$origin) {
@@ -214,7 +222,7 @@ class Village {
         foreach ($this->neighborTiles($rc) as $dirval => $tile) {
             $hasNeighbor = true;
             $dir = Direction::from($dirval);
-            $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
+            $incomingDir = $dir->opposite()->orientedTo($tile->orientation());
             $incomingEdge = $tile->type->edge($incomingDir);
             $outgoingEdge = $type->edge($dir->deorientTo($ori));
             if ($incomingEdge !== $outgoingEdge) {
@@ -271,6 +279,28 @@ class Village {
             $tile->confirmPlaced();
         }
         return array_values($result);
+    }
+
+    /** @return array{tile:VillageTile,others:list<VillageTile>} */
+    public function removePendingTile(int $tile_id): array {
+        $tile = $this->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id}");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("tile {$tile_id} is not pending");
+        }
+        $others = $this->pendingTilesConnectedOnlyBy($tile_id);
+        foreach ($others as $other) {
+            unset($this->tiles[$other->tile_id]);
+            $this->addWonTile(new StockTile($other->tile_id, $other->type));
+        }
+        unset($this->tiles[$tile->tile_id]);
+        $this->addWonTile(new StockTile($tile->tile_id, $tile->type));
+        return [
+            "tile" => $tile,
+            "others" => $others,
+        ];
     }
 
     /** @return list<VillageTile> */

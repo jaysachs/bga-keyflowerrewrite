@@ -837,6 +837,35 @@ class Model {
         return $vt;
     }
 
+    public function rotatePendingTile(int $tile_id, Direction $orientation): VillageTile {
+        $tile = $this->village()->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
+        }
+        if (!$this->village()->canHaveOrientation($tile->tile_id, $orientation)) {
+            throw new InvalidArgumentException("{$tile_id} cannot not be rotated to {$orientation->value}");
+        }
+        $tile->setOrientation($orientation);
+
+        $this->hackSaveAll();
+        return $tile;
+    }
+
+    /** @return array{tile:VillageTile,others:list<VillageTile>} */
+    public function unplacePendingTile(int $tile_id): array {
+        $tile = $this->village()->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
+        }
+        return $this->village()->removePendingTile($tile_id);
+    }
+
     /** @return list<VillageTile> */
     public function confirmPlacements(): array {
         if (count($this->village()->wonTiles()) > 0) {

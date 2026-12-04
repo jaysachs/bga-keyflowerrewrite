@@ -71,7 +71,7 @@ class PlaceWonTiles extends AbstractState
                         "tile_id" => $vt->tile_id,
                         "tiletype" => $vt->type->marshal(),
                         "rowcol" => $vt->rowcol,
-                        "orientation" => $vt->orientation->marshal(),
+                        "orientation" => $vt->orientation()->marshal(),
                         "placements" => array_map(
                             fn ($ps, $rc) => [
                                 "rowcol" => $rc,
@@ -119,13 +119,40 @@ class PlaceWonTiles extends AbstractState
                 'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
                 'rowcol' => $placement->rowcol,
-                'orientation' => $placement->orientation->marshal(),
+                'orientation' => $placement->orientation()->marshal(),
             ])
         );
     }
 
     #[PossibleAction]
-    public function actReturnTile(int $current_player_id, int $tile_id): void {
+    public function actRotateTile(int $current_player_id, int $tile_id, int $orientation): void {
+        $model = $this->createModel($current_player_id);
+        $placement = $model->rotatePendingTile($tile_id, Direction::from($orientation));
+        $this->notify->all('tileRotate', '${player_name} rotated ${tiletype}',
+            $this->argsPlus($model, [
+                'player_id' => $current_player_id,
+                'tile_id' => $placement->tile_id,
+                'tiletype' => $placement->type->marshal(),
+                'rowcol' => $placement->rowcol,
+                'orientation' => $placement->orientation()->marshal(),
+            ])
+        );
+    }
+
+    #[PossibleAction]
+    public function actUnplaceTile(int $current_player_id, int $tile_id): void {
+        $model = $this->createModel($current_player_id);
+        $removed = $model->unplacePendingTile($tile_id);
+        $tile = $removed["tile"];
+        $others = $removed["others"];
+        $this->notify->all('tileRotate', '${player_name} rotated ${tiletype}',
+            $this->argsPlus($model, [
+                'player_id' => $current_player_id,
+                'tile_id' => $tile->tile_id,
+                'tiletype' => $tile->type->marshal(),
+                'others' => array_map(fn ($t) => $t->marshal(), $others)
+            ])
+        );
     }
 
     #[PossibleAction]

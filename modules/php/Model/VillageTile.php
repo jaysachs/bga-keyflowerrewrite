@@ -35,15 +35,30 @@ class VillageTile implements Marshalable {
         public readonly int $tile_id,
         public readonly TileType $type,
         public readonly int $rowcol,
-        public readonly Direction $orientation,
-        private bool $pending = false) {
-            $this->productionActivations = new ProductionActivations($type);
-            $this->resources = new ResourceSet();
-        }
+        Direction $orientation,
+        private bool $pending = false)
+    {
+        $this->orientation = $orientation;
+        $this->productionActivations = new ProductionActivations($type);
+        $this->resources = new ResourceSet();
+    }
 
+    private Direction $orientation;
     private ResourceSet $resources;
     private ProductionActivations $productionActivations;
+
     public function resources(): ResourceSet { return $this->resources; }
+
+    public function orientation(): Direction {
+        return $this->orientation;
+    }
+
+    public function setOrientation(Direction $newOrientation): void {
+        if (!$this->isPending()) {
+            throw new InvalidArgumentException("Can't change orientation of non-pending tile");
+        }
+        $this->orientation = $newOrientation;
+    }
 
     public function isPending(): bool { return $this->pending; }
     public function confirmPlaced(): void {
