@@ -40,7 +40,7 @@ class Village {
     private SkillSet $skills;
     /** @var list<StockTile> */
     private array $winterTiles;
-    /** @var list<StockTile> */
+    /** @var array<int,StockTile> */
     private array $wonTiles;
     private bool $hasStartPlayer;
 
@@ -112,12 +112,25 @@ class Village {
 
     /** @return list<StockTile> */
     public function wonTiles(): array {
-        return $this->wonTiles;
+        return array_values($this->wonTiles);
     }
 
     public function addWonTile(StockTile $tile): void {
-        // TODO: validate not elsewhere in village
-        $this->wonTiles[] = $tile;
+        if (array_find($this->tiles, fn ($t) => $t->tile_id === $tile->tile_id) !== null) {
+            throw new InvalidArgumentException("Tile {$tile->tile_id} still in village");
+        }
+        if (isset($this->wonTiles[$tile->tile_id])) {
+            throw new InvalidArgumentException("Tile {$tile->tile_id} already in won tiles");
+        }
+        $this->wonTiles[$tile->tile_id] = $tile;
+    }
+
+    private function wonTileById(int $tile_id): StockTile {
+        $tile = $this->wonTiles[$tile_id] ?? null;
+        if ($tile === null) {
+            throw new InvalidArgumentException("tile {$tile_id} not in won tiles");
+        }
+        return $tile;
     }
 
     public function placeTile(VillageTile $tile): void {
@@ -277,7 +290,7 @@ class Village {
         return $result;
     }
 
-    /** @return list<VillageTile> */
+    /** @return array{tile:StockTile,others:list<StockTile>} */
     public function removePendingTile(int $tile_id): array {
         $tile = $this->tileById($tile_id);
         if ($tile === null) {
@@ -288,12 +301,15 @@ class Village {
         }
         $others = $this->pendingTilesConnectedOnlyBy($tile_id);
         foreach ($others as $other) {
-            unset($this->tiles[$other->tile_id]);
+            unset($this->tiles[$other->rowcol]);
             $this->addWonTile(new StockTile($other->tile_id, $other->type));
         }
-        unset($this->tiles[$tile->tile_id]);
+        unset($this->tiles[$tile->rowcol]);
         $this->addWonTile(new StockTile($tile->tile_id, $tile->type));
-        return $others;
+        return [
+            "tile" => $this->wonTileById($tile_id),
+            "others" => array_map(fn ($t) => $this->wonTileById($t->tile_id), $others),
+        ];
     }
 
     /** @return list<VillageTile> */

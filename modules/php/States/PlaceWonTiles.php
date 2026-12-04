@@ -145,7 +145,7 @@ class PlaceWonTiles extends AbstractState
         $removed = $model->unplacePendingTile($tile_id);
         $tile = $removed["tile"];
         $others = $removed["others"];
-        $this->notify->all('unplaceTile', '${player_name} took back ${tiletype}',
+        $this->notify->all('tileReturned', '${player_name} took back ${tiletype}',
             $this->argsPlus($model, [
                 'player_id' => $current_player_id,
                 'tile_id' => $tile->tile_id,

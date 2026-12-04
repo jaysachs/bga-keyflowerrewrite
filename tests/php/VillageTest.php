@@ -7,6 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     MarketLot,
     RowCol,
     SkillSet,
+    StockTile,
     TileType,
     Village,
     VillageTile,
@@ -314,5 +315,26 @@ final class VillageTest extends TestBase {
             [],
             $village->pendingTilesConnectedOnlyBy($keyquarry->tile_id)
         );
+    }
+
+    public function testRemovePendingTile(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $alehouse = $this->makeTile(TileType::ALEHOUSE, 49, 49, Direction::SOUTH, true);
+        $wonTile = new StockTile($alehouse->tile_id, TileType::ALEHOUSE);
+        $village->addWonTile($wonTile);
+
+        $this->assertEqualsCanonicalizing([], $village->pendingTiles());
+        $village->placeTile($alehouse);
+
+        $this->assertEqualsCanonicalizing([$alehouse], $village->pendingTiles());
+
+        $result = $village->removePendingTile($alehouse->tile_id);
+        $this->assertEquals([
+                "tile" => $wonTile,
+                "others" => []
+            ],
+            $result);
+        $this->assertEqualsCanonicalizing([], $village->pendingTiles());
     }
 }
