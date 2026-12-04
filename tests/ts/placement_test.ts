@@ -85,7 +85,7 @@ describe('placing won tiles', () => {
     });
 
     it('says so when there is nothing to place', () => {
-        assert.equal(placementText([], null, name), 'No won tiles to place this season: confirm to go on.');
+        assert.equal(placementText([], null, name), 'No tiles to place this season');
     });
 
     it('reads #92: placed tiles with their spot, turns and dependencies, then the tiles still to place', () => {

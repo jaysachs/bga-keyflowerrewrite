@@ -51,7 +51,7 @@ export function chooseTile(tiles: WonTilePlacement[], wanted: number | null): nu
 export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string, canChange = true): string {
     const placed = tiles.filter(isPlaced), left = tiles.filter(t => !isPlaced(t));
     const sel = tiles.find(t => t.tile_id == selected);
-    if (!tiles.length) { return _('No won tiles to place this season: confirm to go on.'); }
+    if (!tiles.length) { return _('No tiles to place this season'); }
     const done = placed.length ? _('Not confirmed: ${tiles} placed.').replace('${tiles}', andList(placed.map(name))) : '';
     // A server that can't move or take back placed tiles yet (#91's first version): just what's next
     if (!canChange && (!sel || isPlaced(sel))) {
