@@ -220,7 +220,8 @@ class DefaultPersistentStore implements PersistentStore {
         }
 
         foreach ($villageTiles as $pid => $tiles) {
-            usort($tiles, fn ($t1, $t2) => RowCol::distance($t1->rowcol, $t2->rowcol));
+            usort($tiles,
+                  fn ($t1, $t2) => RowCol::distance($t1->rowcol, Village::$origin) - RowCol::distance($t2->rowcol, Village::$origin));
             foreach ($tiles as $tile) {
                 $result->villages[$pid]->placeTile($tile);
             }
