@@ -257,12 +257,12 @@ class Village {
         return $result;
     }
 
-    /** @return array<int,VillageTile> */
+    /** @return list<VillageTile> */
     public function pendingTiles(): array {
         $result = [];
         foreach ($this->tiles as $tile) {
             if ($tile->isPending()) {
-                $result[$tile->tile_id] = $tile;
+                $result[] = $tile;
             }
         }
         return $result;
@@ -274,7 +274,7 @@ class Village {
         foreach ($result as $tile) {
             $tile->confirmPlaced();
         }
-        return array_values($result);
+        return $result;
     }
 
     /** @return list<VillageTile> */
