@@ -79,17 +79,19 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,list<VillageTile>> */
         $villageTiles = array_fill_keys($playerIds, []);
 
+        /** @var array<int,array<int,Resource>> pid * tileid -> resource */
+        $tileResources = array_fill_keys($playerIds, []);
+
         // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
         // Instead, break the incoming array in pieces by piece type and then loc_type
         //   and process the pieces in the "right" order. It's just an array (of arrays ...).
         foreach ($this->db->getObjectList(
             "SELECT piece_type, id, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
-             ORDER BY CASE
-               WHEN piece_type = '" . PieceType::TILE->value . "' THEN
-                 CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END
-               ELSE piece_type
-             END, loc_type, loc_id, loc_pos") as $row) {
+             ORDER BY CASE WHEN piece_type = '" . PieceType::TILE->value . "' THEN '' ELSE piece_type END ASC,
+                      CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END ASC,
+                      loc_id ASC,
+                      loc_pos ASC") as $row) {
             $loc_type = LocType::from($row['loc_type']);
             /** @var PieceType */
             $piece_type = PieceType::from($row['piece_type']);
@@ -201,11 +203,7 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->resourceStock->add($resource);
                             break;
                         case LocType::TILE:
-                            $vt = $result->villages[$pid]->tileById($loc_id);
-                            if ($vt === null) {
-                                throw new InvalidArgumentException("couldn't find village tile {$loc_id} for player {$pid}");
-                            }
-                            $vt->addResource($resource);
+                            $tileResources[$pid][$loc_id] = $resource;
                             break;
                         // case 'scoring':
                         default:
@@ -224,6 +222,16 @@ class DefaultPersistentStore implements PersistentStore {
                   fn ($t1, $t2) => RowCol::distance($t1->rowcol, Village::$origin) - RowCol::distance($t2->rowcol, Village::$origin));
             foreach ($tiles as $tile) {
                 $result->villages[$pid]->placeTile($tile);
+            }
+        }
+
+        foreach ($tileResources as $pid => $trs) {
+            foreach ($trs as $tile_id => $res) {
+                $vt = $result->villages[$pid]->tileById($tile_id);
+                if ($vt === null) {
+                    throw new InvalidArgumentException("tile {$tile_id} for resource not found");
+                }
+                $vt->addResource($res);
             }
         }
 
