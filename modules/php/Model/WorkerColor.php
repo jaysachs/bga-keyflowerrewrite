@@ -101,10 +101,7 @@ enum WorkerColor: string implements Marshalable {
         return $other;
     }
 
-    public function marshal(): ?string {
-        return match ($this) {
-            self::ONE, self::MANY,self::NONE => null,
-            default => $this->value
-        };
+    public function marshal(): string {
+        return  $this->value;
     }
 }

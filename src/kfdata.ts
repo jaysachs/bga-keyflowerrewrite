@@ -68,6 +68,8 @@ export interface Village {
     won_tiles: StockTile[] | undefined;
 }
 
+export type EdgeType = "open" | "road" | "water";
+
 export interface KFGameDatas extends Gamedatas<KFPlayer> {
     season: Season;
     startPlayerId: number;
@@ -78,6 +80,7 @@ export interface KFGameDatas extends Gamedatas<KFPlayer> {
     skillCount: number;
     bagCount: number;
     greenCount: number;
+    tile_edges: Record<TileType,EdgeType[]>;
     translations: {
         tiles:  Record<TileType,string>;
         resources: Record<ResourceType,string>;

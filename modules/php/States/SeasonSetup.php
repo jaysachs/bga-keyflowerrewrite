@@ -52,7 +52,7 @@ class SeasonSetup extends AbstractState
 
         // notify, specifically the dock and market changes
         $this->game->notify->all('newSeason', 'Change of season to ${season}', [
-            'season' => $seasonChangeData['season']->value,
+            'season' => $seasonChangeData['season']->marshal(),
             'startPlayerId' => $startPlayerId,
             'dock' => $model->dock()->marshal(),
             'market' => $model->market()->marshal()

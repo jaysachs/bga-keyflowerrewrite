@@ -69,10 +69,7 @@ enum SkillType: string {
         };
     }
 
-    public function marshal(): ?string {
-        return match ($this) {
-            self::ANY, self::NONE => null,
-            default => $this->value
-        };
+    public function marshal(): string {
+        return  $this->value;
     }
 }
