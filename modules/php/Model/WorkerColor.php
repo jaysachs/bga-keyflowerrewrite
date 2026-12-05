@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 
-enum WorkerColor: string implements Marshalable {
+enum WorkerColor: string implements Translatable {
     case BLUE = "blue";
     case RED = "red";
     case YELLOW = "yellow";
@@ -101,7 +101,7 @@ enum WorkerColor: string implements Marshalable {
         return $other;
     }
 
-    public function marshal(): string {
-        return  $this->value;
+    public function marshal(): ?string {
+        return ($this->isConcrete()) ? $this->value : null;
     }
 }

@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 
-enum SkillType: string {
+enum SkillType: string implements Translatable {
     case ANVIL = "anvil";
     case PICKAXE = "pickaxe";
     case SAW = "saw";
@@ -69,7 +69,7 @@ enum SkillType: string {
         };
     }
 
-    public function marshal(): string {
-        return  $this->value;
+    public function marshal(): ?string {
+        return ($this->isConcrete()) ? $this->value : null;
     }
 }
