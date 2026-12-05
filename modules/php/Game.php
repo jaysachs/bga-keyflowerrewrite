@@ -20,6 +20,7 @@ namespace Bga\Games\keyflowerrewrite;
 use Bga\GameFramework\Table as GameFrameworkTable;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
+use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
@@ -160,7 +161,7 @@ class Game extends \Bga\GameFramework\Table
             $sv[$playerId] = $village->marshal($current_player_id == $playerId);
         }
         return [
-            'season' => $model->season()?->value,
+            'season' => $model->season()?->marshal(),
             'startPlayerId' => $startPlayerId,
             'dock' => $model->dock()->marshal(),
             'market' => $model->market()->marshal(),
@@ -168,25 +169,32 @@ class Game extends \Bga\GameFramework\Table
             'greenCount' => $model->workerStock()->greensSize(),
             'bagCount' => $model->workerStock()->bagSize(),
             'villages' => $sv,
+            'tile_edges' => array_combine(
+                array_map(fn ($t) => $t->marshal(), TileType::cases()),
+                array_map(
+                    fn (TileType $tileType) => array_map(fn (EdgeType $edge) => $edge->marshal(), $tileType->edges()),
+                    TileType::cases()
+                )
+            ),
             'translations' => [
                 'tiles' => array_combine(
-                    array_map(fn ($t) => $t->value, TileType::cases()),
+                    array_map(fn ($t) => $t->marshal(), TileType::cases()),
                     array_map(fn ($t) => $t->translatedName(), TileType::cases())
                 ),
                 'resources' => array_combine(
-                    array_map(fn ($t) => $t->value, ResourceType::cases()),
+                    array_map(fn ($t) => $t->marshal(), ResourceType::cases()),
                     array_map(fn ($t) => $t->translatedName(), ResourceType::cases())
                 ),
                 'skills' => array_combine(
-                    array_map(fn ($t) => $t->value, SkillType::cases()),
+                    array_map(fn ($t) => $t->marshal(), SkillType::cases()),
                     array_map(fn ($t) => $t->translatedName(), SkillType::cases())
                 ),
                 'colors' => array_combine(
-                    array_map(fn ($t) => $t->value, WorkerColor::cases()),
+                    array_map(fn ($t) => $t->marshal(), WorkerColor::cases()),
                     array_map(fn ($t) => $t->translatedName(), WorkerColor::cases())
                 ),
                 'seasons' => array_combine(
-                    array_map(fn ($t) => $t->value, Season::cases()),
+                    array_map(fn ($t) => $t->marshal(), Season::cases()),
                     array_map(fn ($t) => $t->translatedName(), Season::cases())
                 )
             ],

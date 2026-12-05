@@ -33,4 +33,8 @@ enum EdgeType: string {
     case ROAD = "road";
     case OPEN = "open";
     case WATER = "water";
+
+    public function marshal(): string {
+        return $this->value;
+    }
 }

@@ -42,4 +42,8 @@ enum Season: string {
             Season::WINTER => clienttranslate("Winter"),
         };
     }
+
+    public function marshal(): string {
+        return $this->value;
+    }
 }
