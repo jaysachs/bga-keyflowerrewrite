@@ -79,7 +79,7 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,list<VillageTile>> */
         $villageTiles = array_fill_keys($playerIds, []);
 
-        /** @var array<int,array<int,Resource>> pid * tileid -> resource */
+        /** @var array<int,array<int,list<Resource>>> pid * tileid -> resources */
         $tileResources = array_fill_keys($playerIds, []);
 
         // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
@@ -203,7 +203,8 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->resourceStock->add($resource);
                             break;
                         case LocType::TILE:
-                            $tileResources[$pid][$loc_id] = $resource;
+                            $tileResources[$pid][$loc_id] ??= [];
+                            $tileResources[$pid][$loc_id][] = $resource;
                             break;
                         // case 'scoring':
                         default:
@@ -226,12 +227,14 @@ class DefaultPersistentStore implements PersistentStore {
         }
 
         foreach ($tileResources as $pid => $trs) {
-            foreach ($trs as $tile_id => $res) {
+            foreach ($trs as $tile_id => $resources) {
                 $vt = $result->villages[$pid]->tileById($tile_id);
                 if ($vt === null) {
                     throw new InvalidArgumentException("tile {$tile_id} for resource not found");
                 }
-                $vt->addResource($res);
+                foreach ($resources as $res) {
+                    $vt->addResource($res);
+                }
             }
         }
 
