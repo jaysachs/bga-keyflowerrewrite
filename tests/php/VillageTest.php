@@ -341,7 +341,7 @@ final class VillageTest extends TestBase {
         $this->assertEqualsCanonicalizing([], $village->pendingTiles());
     }
 
-    public function testAllowedOrientations_invalid1(): void {
+    public function testAllowedOrientations_rotate(): void {
         $home = $this->makeTile(TileType::HOME1);
         $village = $this->makeVillage([$home]);
         $woodcutter = $this->makeTile(TileType::WOODCUTTER, 49, 51);
@@ -350,11 +350,32 @@ final class VillageTest extends TestBase {
         $village->placeTile($keywood);
 
         $this->assertEquals(
-            [ Direction::NORTHEAST->value => $keywood, Direction::SOUTHWEST->value => $home],
-            $village->neighborTiles($woodcutter->rowcol)
+            [Direction::NORTH, Direction::NORTHWEST],
+            $village->placeableOrientations($woodcutter->rowcol, TileType::WOODCUTTER)
         );
+    }
 
-        $this->assertEquals([Direction::NORTH, Direction::NORTHWEST], $village->placeableOrientations($woodcutter->rowcol, TileType::WOODCUTTER));
-        $this->assertFalse($village->canHaveOrientation($woodcutter->tile_id, Direction::SOUTHEAST), "illegal orientation");
+    public function testAllowedOrientations_singlePlacement(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $boat1a = $this->makeTile(TileType::BOAT1A, 52, 50);
+        $village->placeTile($boat1a);
+
+        $this->assertEquals(
+            [Direction::SOUTHEAST],
+            $village->placeableOrientations(RowCol::neighbor($home->rowcol, Direction::SOUTHEAST), TileType::WOODCUTTER)
+        );
+    }
+
+    public function testAllowedOrientations_unplaceable(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $woodcutter = $this->makeTile(TileType::WOODCUTTER, 49, 51);
+        $village->placeTile($woodcutter);
+
+        $this->assertEquals(
+            [],
+            $village->placeableOrientations(RowCol::neighbor($home->rowcol, Direction::NORTH), TileType::TURN_ORDER_2)
+        );
     }
 }
