@@ -8,7 +8,6 @@ SFTP=sftp://vagabond:@sftp.studio.boardgamearena.com
 #GENSTATS=$(ROOT)/bgautil/genstats/genstats.php
 WORK=work
 STUBS=$(WORK)/module/table/table.game.php
-TS_STUBS=src/bga-framework.d.ts
 JS=modules/js/Game.js
 PHPSTAN_LEVEL=10
 
@@ -16,7 +15,7 @@ PHPSTAN_LEVEL=10
 
 build: $(JS) $(STUBS) $(STATS)
 
-$(JS): src/*.ts src/**/*.ts tsconfig.json $(TS_STUBS)
+$(JS): src/*.ts src/**/*.ts tsconfig.json bga-framework.d.ts
 	npm run build:ts
 
 #$(STATS): $(GENSTATS) stats.json Makefile
@@ -24,9 +23,6 @@ $(JS): src/*.ts src/**/*.ts tsconfig.json $(TS_STUBS)
 
 $(WORK):
 	mkdir $(WORK)
-
-$(TS_STUBS): bga-framework.d.ts misc/bga-fw.patch
-	patch -o $(TS_STUBS) bga-framework.d.ts misc/bga-fw.patch
 
 $(STUBS): $(WORK) _ide_helper.php Makefile
 	mkdir -p $(WORK)/module/table
@@ -47,7 +43,7 @@ deploy: test phpstan
 	lftp -e 'cd $(GAME); mirror -e -R --exclude .vscode/ --exclude .git/ --exclude work/ --exclude local/ --exclude backup/ --exclude bga-framework.d.ts --exclude node_modules/ --exclude _ide_helper.php; exit' $(SFTP)
 
 clean:
-	rm -rf $(WORK) $(TS_STUBS) $(JS) $(STATS)
+	rm -rf $(WORK) $(JS) $(STATS)
 
 pull-boilerplate:
 	lftp -e 'cd $(GAME); set xfer:clobber true; get _ide_helper.php; get bga-framework.d.ts; exit' $(SFTP)

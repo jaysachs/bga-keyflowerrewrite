@@ -32,6 +32,10 @@ class LogDecorator {
     /** @param \Closure(int):string $nameMapper  */
     public function __construct(private \Closure $nameMapper) {}
 
+    public function asCallable(): callable {
+        return $this->playerNames(...);
+    }
+
     /**
      * @param array<string,string|int|list<string>> $args
      * @return array<string,string|int|list<string>>

@@ -8,20 +8,22 @@ export function activePlayersChanged(): void {
     document.dispatchEvent(new CustomEvent(ACTIVE_PLAYERS_CHANGED));
 }
 
-export abstract class BaseState {
+export abstract class BaseState<T> implements StateClass<T> {
     constructor(protected bga: Bga<KFPlayer, KFGameDatas>,
         protected readonly animationManager: AnimationManager) {
     }
 
-    public onEnteringState(args: any, isCurrentPlayerActive: boolean) { }
+    public args: T|null;
 
-    public onLeavingState(args: any, isCurrentPlayerActive: boolean) { }
+    public onEnteringState(args: T, isCurrentPlayerActive: boolean) { }
+
+    public onLeavingState(args: T, isCurrentPlayerActive: boolean) { }
 
     /**
      * BGA calls this when the active players change within a state (multiple active player states).
      * A new turn doesn't call it: Game.onUpdateActionButtons reports those.
      */
-    public onPlayerActivationChange(args: any, isCurrentPlayerActive: boolean) {
+    public onPlayerActivationChange(args: T, isCurrentPlayerActive: boolean) {
         activePlayersChanged();
     }
 
