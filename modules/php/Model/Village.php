@@ -228,7 +228,6 @@ class Village {
     }
 
     private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
-        error_log("placeableAt {$rc} {$type->value} {$ori->value}");
         $placeable = true;
         $hasNeighbor = false;
         foreach ($this->neighborTiles($rc) as $dirval => $neighbor) {
