@@ -59,4 +59,10 @@ class RowCol
     public static function of(int $row, int $col): int {
         return $row * 100 + $col;
     }
+
+    public static function distance(int $from, int $to): int {
+        $rowdiff = abs(self::row($to) - self::row($from));
+        $coldiff = abs(self::col($to) - self::col($from));
+        return $coldiff + max(0, ($rowdiff - $coldiff)/2);
+    }
 }

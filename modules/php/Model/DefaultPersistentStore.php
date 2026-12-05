@@ -51,6 +51,7 @@ enum LocType: string {
     case BOAT = "boat";
     case WON = "won";
     case BOX = "box";
+    case WINTER = "winter";
 }
 
 class DefaultPersistentStore implements PersistentStore {
@@ -75,11 +76,18 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,TileType> */
         $tileTypes = [];
 
+        /** @var array<int,list<VillageTile>> */
+        $villageTiles = array_fill_keys($playerIds, []);
+
+        // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
+        // Instead, break the incoming array in pieces by piece type and then loc_type
+        //   and process the pieces in the "right" order. It's just an array (of arrays ...).
         foreach ($this->db->getObjectList(
             "SELECT piece_type, id, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
              ORDER BY CASE
-               WHEN piece_type = '" . PieceType::TILE->value . "' THEN ''
+               WHEN piece_type = '" . PieceType::TILE->value . "' THEN
+                 CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END
                ELSE piece_type
              END, loc_type, loc_id, loc_pos") as $row) {
             $loc_type = LocType::from($row['loc_type']);
@@ -103,22 +111,30 @@ class DefaultPersistentStore implements PersistentStore {
                             $result->discardedTiles[$id] = $type;
                             break;
                         case LocType::VILLAGE:
-                            $result->villages[$pid]->placeTile(new VillageTile($id, $type, $loc_id, Direction::from($loc_pos)));
+                            $villageTiles[$pid][] = new VillageTile($id, $type, $loc_id, Direction::from($loc_pos));
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:
                             $bids[$id] = array_fill_keys($playerIds, []);
                             $acts[$id] = [];
-                            // $result->market->addTile(new MarketLot($id, $type));
+                            $result->market->addLot(new MarketLot($id, $type));
                             break;
                         case LocType::DOCK:
                             $result->dock->add(new DockTile($id, $type, $pid));
                             break;
                         case LocType::WON:
-                            $result->villages[$pid]->addWonTile(new StockTile($id, $type));
+                            if ($loc_id == 0) {
+                                $result->villages[$pid]->addWonTile(new StockTile($id, $type));
+                            }
+                            else {
+                                $villageTiles[$pid][] = new VillageTile($id, $type, $loc_id, Direction::from($loc_pos), true);
+                            }
                             break;
                         case LocType::STOCK:
                             $result->tilesStock->addTile(new StockTile($id, $type));
+                            break;
+                        case LocType::WINTER:
+                            $result->villages[$pid]->addWinterTile(new StockTile($id, $type));
                             break;
                     }
                     break;
@@ -201,12 +217,28 @@ class DefaultPersistentStore implements PersistentStore {
                     /** @phpstan-ignore encapsedStringPart.nonString */
                     throw new InvalidArgumentException("Unexpected piece type {$piece_type->value} for piece");
             }
-            // TODO populate data
+        }
+
+        foreach ($villageTiles as $pid => $tiles) {
+            usort($tiles,
+                  fn ($t1, $t2) => RowCol::distance($t1->rowcol, Village::$origin) - RowCol::distance($t2->rowcol, Village::$origin));
+            foreach ($tiles as $tile) {
+                $result->villages[$pid]->placeTile($tile);
+            }
         }
 
         foreach ($bids as $mid => $pbids) {
-            $wgb = array_map(fn ($b) => new WorkerGroup($b), array_filter($pbids, fn (array $pbid) => count($pbid) > 0));
-            $result->market->addLot(new MarketLot($mid, $tileTypes[$mid], $wgb));
+            // sort bids low to high
+            $lot = $result->market->lotByTileId($mid);
+            if ($lot === null) {
+                throw new InvalidArgumentException("no market lot {$mid}");
+            }
+            uasort($pbids, fn ($pb1, $pb2) => count($pb1) - count($pb2));
+            foreach ($pbids as $pid => $wrks)  {
+                if (count($wrks) > 0) {
+                    $lot->bid($pid, WorkerGroup::of(...$wrks));
+                }
+            }
         }
         foreach ($acts as $tid => $pacts) {
             $v = $result->market->lotByTileId($tid);
@@ -342,17 +374,21 @@ class DefaultPersistentStore implements PersistentStore {
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
-                $values[] = $this->vals($vt->tile_id, PieceType::TILE, LocType::VILLAGE, $vt->type->value, $vt->rowcol, $vt->orientation->value, $village->playerId);
+                $locType = $vt->isPending() ? LocType::WON : LocType::VILLAGE;
+                $values[] = $this->vals($vt->tile_id, PieceType::TILE, $locType, $vt->type->value, $vt->rowcol, $vt->orientation()->value, $village->playerId);
                 array_push($values, ... $this->activationVals($vt->productionActivations(), $vt->tile_id));
                 array_push($values, ... $this->resourceVals($vt->resources()->allItems(), $vt->tile_id, $pid));
             }
             array_push($values, ... $this->workervals(LocType::VILLAGE, $village->workers(), null, $village->playerId));
-            array_push($values, ... $this->skillVals(LocType::VILLAGE, $village->skills, null, $village->playerId));
+            array_push($values, ... $this->skillVals(LocType::VILLAGE, $village->skills(), null, $village->playerId));
             if ($village->hasStartPlayer()) {
                 $values[] = $this->vals(1, PieceType::STARTPLAYER, LocType::VILLAGE, null, null, null, $village->playerId);
             }
             foreach ($village->wonTiles() as $pos => $tile) {
                 $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, null, $pos, $village->playerId);
+            }
+            foreach ($village->winterTiles() as $pos => $tile) {
+                $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, null, $pos, $village->playerId);
             }
         }
 

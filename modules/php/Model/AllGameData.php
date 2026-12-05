@@ -39,7 +39,7 @@ class AllGameData {
         $this->tilesStock = new TilesStock();
         $this->villages = [];
         foreach ($this->playerIds as $pid) {
-            $this->villages[$pid] = new Village($pid, [], new WorkerGroup(), new SkillSet(), [], [], false);
+            $this->villages[$pid] = new Village($pid);
         }
 
         $this->market = new Market();

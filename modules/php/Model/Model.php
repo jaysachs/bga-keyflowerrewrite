@@ -52,9 +52,7 @@ class Model {
     /**
      * @param list<int> $playerIds
      */
-    public static function createNewGame(array $playerIds, PersistentStore $ps): AllGameData {
-        /** @var int */
-        static $origin = RowCol::of(50, 50);
+    public static function createNewGame(array $playerIds, PersistentStore $ps, bool $randomHome = true): AllGameData {
         $numPlayers = count($playerIds);
         if ($numPlayers < 2 || $numPlayers > 6) {
             throw new InvalidArgumentException("player count must be between 2 and 6");
@@ -72,7 +70,9 @@ class Model {
         }
 
         $homes = TileType::initialHomeTiles();
-        shuffle($homes);
+        if ($randomHome) {
+            shuffle($homes);
+        }
         array_splice($homes, $numPlayers);
         $min = TileType::HOME6;
         foreach ($homes as $home) {
@@ -85,18 +85,18 @@ class Model {
         $winterTiles = $result->tilesStock->takeTilesFor(Season::WINTER);
         $perPlayer = intval(count($winterTiles) / $numPlayers);
         foreach ($playerIds as $playerId) {
-            $workers = $result->workerStock->takeFromBag(8);
-            $wts = array_splice($winterTiles, 0, $perPlayer);
             /** @var TileType */
             $home = array_shift($homes);
-            $result->villages[$playerId] = new Village(
-                $playerId,
-                [new VillageTile(++$lastTileId, $home, $origin, Direction::NORTH)],
-                $workers,
-                new SkillSet(),
-                $wts,
-                [],
-                $home == $min);
+            $village = new Village($playerId);
+            foreach (array_splice($winterTiles, 0, $perPlayer) as $wt) {
+                $village->addWinterTile($wt);
+            };
+            $village->addWorkerGroup($result->workerStock->takeFromBag(8));
+            $village->placeTile(new VillageTile(++$lastTileId, $home, Village::$origin, Direction::NORTH));
+            $result->villages[$playerId] = $village;
+            if ($home == $min) {
+                $village->setHasStartPlayer(true);
+            }
         }
 
         $result->dock = Dock::forNewGame($numPlayers);
@@ -281,7 +281,7 @@ class Model {
     private function computeActivationCost(mixed $tile, ?int $skill_pmt_id, ?int $worker_pmt_id): ActivationPayment {
         $skill = null;
         if ($skill_pmt_id !== null) {
-            $skill = $this->village()->skills->skillById($skill_pmt_id);
+            $skill = $this->village()->skills()->skillById($skill_pmt_id);
             if (!$skill) {
                 throw new InvalidArgumentException("No skill {$skill_pmt_id} found");
             }
@@ -571,7 +571,7 @@ class Model {
                 $destTile->addResource($resource);
             }
         } else if (!$result->skills->isEmpty()) {
-            $this->village()->skills->addSet($result->skills);
+            $this->village()->skills()->addSet($result->skills);
         } else if (!$result->workers->isEmpty()) {
             $this->village()->addWorkerGroup($result->workers);
         }
@@ -797,7 +797,7 @@ class Model {
         $passengers = $boat->takeAllPassengers();
         $boat->setTakenByPlayer($this->activePlayerId);
         $this->village()->workers()->addGroup($passengers);
-        $this->village()->skills->addSet($cargo);
+        $this->village()->skills()->addSet($cargo);
 
         $this->hackSaveAll();
 
@@ -824,22 +824,56 @@ class Model {
     }
 
 
-    public function placeTile(int $tile_id, int $rowcol, Direction $orientation): VillageTile {
+    public function placePendingTile(int $tile_id, int $rowcol, Direction $orientation): VillageTile {
         $tile = array_find($this->village()->wonTiles(), fn ($t) => $t->tile_id == $tile_id);
         if ($tile === null) {
             throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
         }
-        $vt = new VillageTile($tile_id, $tile->type, $rowcol, $orientation);
+        $vt = new VillageTile($tile_id, $tile->type, $rowcol, $orientation, true);
         $this->village()->placeTile($vt);
         $this->hackSaveAll();
         return $vt;
     }
 
-    public function confirmPlacements(): void {
+    public function rotatePendingTile(int $tile_id, Direction $orientation): VillageTile {
+        $tile = $this->village()->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
+        }
+        if (!$this->village()->canHaveOrientation($tile->tile_id, $orientation)) {
+            throw new InvalidArgumentException("{$tile_id} cannot not be rotated to {$orientation->value}");
+        }
+        $tile->setOrientation($orientation);
+
+        $this->hackSaveAll();
+        return $tile;
+    }
+
+    /** @return array{tile:StockTile,others:list<StockTile>} */
+    public function unplacePendingTile(int $tile_id): array {
+        $tile = $this->village()->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
+        }
+        $result = $this->village()->removePendingTile($tile_id);
+        $this->hackSaveAll();
+        return $result;
+    }
+
+    /** @return list<VillageTile> */
+    public function confirmPlacements(): array {
         if (count($this->village()->wonTiles()) > 0) {
             throw new InvalidArgumentException("all won tiles not placed");
         }
-        // ...
+        $result = $this->village()->confirmAllPendingPlacements();
+        $this->hackSaveAll();
+        return $result;
     }
 
     public function passTurn(): void {
