@@ -283,12 +283,15 @@ final class VillageTest extends TestBase {
         );
     }
     /*
-    AH    WS
-       HO    MI
-          KW
+    AH/4    WS/1
 
-          QM
-             KQ
+        HO/0    MI/5
+
+            KW/5
+
+            QM/1
+
+            KQ/1
     */
     public function testPendingTilesConnectedOnlyBy(): void {
         $home = $this->makeTile(TileType::HOME1);
@@ -296,7 +299,7 @@ final class VillageTest extends TestBase {
 
         $alehouse = $this->makeTile(TileType::ALEHOUSE, 49, 49, Direction::SOUTH, true);
         $workshop = $this->makeTile(TileType::WORKSHOP, 49, 51, Direction::NORTHEAST, true);
-        $keywood = $this->makeTile(TileType::KEYWOOD, 51, 51, Direction::NORTHEAST, true);
+        $keywood = $this->makeTile(TileType::KEYWOOD, 51, 51, Direction::NORTHWEST, true);
         $miner = $this->makeTile(TileType::MINER, 50, 52, Direction::NORTHWEST, true);
         $quarryman = $this->makeTile(TileType::QUARRYMAN, 53, 51, Direction::NORTH, true);
         $keyquarry = $this->makeTile(TileType::KEYSTONEQUARRY, 54, 52, Direction::NORTH, true);
@@ -336,5 +339,43 @@ final class VillageTest extends TestBase {
             ],
             $result);
         $this->assertEqualsCanonicalizing([], $village->pendingTiles());
+    }
+
+    public function testAllowedOrientations_rotate(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $woodcutter = $this->makeTile(TileType::WOODCUTTER, 49, 51);
+        $village->placeTile($woodcutter);
+        $keywood = $this->makeTile(TileType::KEYWOOD, 48, 52, Direction::SOUTHEAST);
+        $village->placeTile($keywood);
+
+        $this->assertEquals(
+            [Direction::NORTH, Direction::NORTHWEST],
+            $village->placeableOrientations($woodcutter->rowcol, TileType::WOODCUTTER)
+        );
+    }
+
+    public function testAllowedOrientations_singlePlacement(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $boat1a = $this->makeTile(TileType::BOAT1A, 52, 50);
+        $village->placeTile($boat1a);
+
+        $this->assertEquals(
+            [Direction::SOUTHEAST],
+            $village->placeableOrientations(RowCol::neighbor($home->rowcol, Direction::SOUTHEAST), TileType::WOODCUTTER)
+        );
+    }
+
+    public function testAllowedOrientations_unplaceable(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $woodcutter = $this->makeTile(TileType::WOODCUTTER, 49, 51);
+        $village->placeTile($woodcutter);
+
+        $this->assertEquals(
+            [],
+            $village->placeableOrientations(RowCol::neighbor($home->rowcol, Direction::NORTH), TileType::TURN_ORDER_2)
+        );
     }
 }

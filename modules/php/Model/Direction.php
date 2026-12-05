@@ -43,7 +43,7 @@ enum Direction: int {
     }
 
     /** Rotates so $orientation points to initial NORTH ("counterclockwise")  */
-    public function deorientTo(Direction $orientation): Direction {
+    public function deorientedTo(Direction $orientation): Direction {
         $v = $this->value - $orientation->value;
         if ($v < 0) {
             $v += 6;
