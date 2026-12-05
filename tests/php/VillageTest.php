@@ -7,6 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     MarketLot,
     RowCol,
     SkillSet,
+    StockTile,
     TileType,
     Village,
     VillageTile,
@@ -23,7 +24,7 @@ final class VillageTest extends TestBase {
     private Village $village;
 
     public function setUp(): void {
-        $this->village = new Village(self::PLAYER_ID, [], WorkerGroup::of(), SkillSet::of(), [], [], false);
+        $this->village = new Village(self::PLAYER_ID);
     }
 
     private int $lastWorkerId = 5000;
@@ -41,8 +42,8 @@ final class VillageTest extends TestBase {
     }
 
     private int $lastTileId = 4000;
-    private function makeTile(TileType $type, int $row = 50, int $col = 50, Direction $dir = Direction::NORTH): VillageTile {
-        return new VillageTile($this->lastTileId++, $type, RowCol::of($row, $col), $dir);
+    private function makeTile(TileType $type, int $row = 50, int $col = 50, Direction $dir = Direction::NORTH, bool $pending = false): VillageTile {
+        return new VillageTile($this->lastTileId++, $type, RowCol::of($row, $col), $dir, $pending);
     }
 
     private function makeLot(TileType $type): MarketLot {
@@ -210,7 +211,11 @@ final class VillageTest extends TestBase {
 
     /** @param list<VillageTile> $tiles */
     private function makeVillage(array $tiles): Village {
-        return new Village(self::PLAYER_ID, $tiles, WorkerGroup::of(), SkillSet::of(), [], [], false);
+        $village = new Village(self::PLAYER_ID);
+        foreach ($tiles as $tile) {
+            $village->placeTile($tile);
+        }
+        return $village;
     }
 
     // tests on placeable tiles
@@ -276,5 +281,60 @@ final class VillageTest extends TestBase {
                 TileType::ALEHOUSE
             )
         );
+    }
+    /*
+    AH    WS
+       HO    MI
+          KW
+
+          QM
+             KQ
+    */
+    public function testPendingTilesConnectedOnlyBy(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+
+        $alehouse = $this->makeTile(TileType::ALEHOUSE, 49, 49, Direction::SOUTH, true);
+        $workshop = $this->makeTile(TileType::WORKSHOP, 49, 51, Direction::NORTHEAST, true);
+        $keywood = $this->makeTile(TileType::KEYWOOD, 51, 51, Direction::NORTHEAST, true);
+        $miner = $this->makeTile(TileType::MINER, 50, 52, Direction::NORTHWEST, true);
+        $quarryman = $this->makeTile(TileType::QUARRYMAN, 53, 51, Direction::NORTH, true);
+        $keyquarry = $this->makeTile(TileType::KEYSTONEQUARRY, 54, 52, Direction::NORTH, true);
+
+        $village->placeTile($alehouse);
+        $village->placeTile($workshop);
+        $village->placeTile($keywood);
+        $village->placeTile($miner);
+        $village->placeTile($quarryman);
+        $village->placeTile($keyquarry);
+        $this->assertEqualsCanonicalizing(
+            [$quarryman, $keyquarry],
+            $village->pendingTilesConnectedOnlyBy($keywood->tile_id)
+        );
+        $this->assertEqualsCanonicalizing(
+            [],
+            $village->pendingTilesConnectedOnlyBy($keyquarry->tile_id)
+        );
+    }
+
+    public function testRemovePendingTile(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $alehouse = $this->makeTile(TileType::ALEHOUSE, 49, 49, Direction::SOUTH, true);
+        $wonTile = new StockTile($alehouse->tile_id, TileType::ALEHOUSE);
+        $village->addWonTile($wonTile);
+
+        $this->assertEqualsCanonicalizing([], $village->pendingTiles());
+        $village->placeTile($alehouse);
+
+        $this->assertEqualsCanonicalizing([$alehouse], $village->pendingTiles());
+
+        $result = $village->removePendingTile($alehouse->tile_id);
+        $this->assertEquals([
+                "tile" => $wonTile,
+                "others" => []
+            ],
+            $result);
+        $this->assertEqualsCanonicalizing([], $village->pendingTiles());
     }
 }

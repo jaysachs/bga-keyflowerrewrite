@@ -36,4 +36,28 @@ final class RowColTest extends TestBase
         $this->assertEquals(13, RowCol::row($other));
         $this->assertEquals(14, RowCol::col($other));
     }
+
+    public function testDistance(): void {
+        $c = RowCol::of(50, 50);
+        $this->assertEquals(0, RowCol::distance($c, $c));
+        $todo = [$c];
+        $seen = [];
+        for ($i = 1; $i < 4; ++$i) {
+            $next = [];
+            foreach ($todo as $t) {
+                foreach (Direction::cases() as $dir) {
+                    $nb = RowCol::neighbor($t, $dir);
+                    if (array_search($nb, $seen) !== false) {
+                        continue;
+                    }
+                    // error_log("{$i}: looking at {$nb}, next=[" . implode(',', $next) . "], seen=[" . implode(',', $seen) . "]");
+                    $this->assertEquals($i, RowCol::distance($c, $nb), "comparing distance {$c} -> {$nb}");
+                    $next[] = $nb;
+                    $seen[] = $nb;
+                }
+                $seen[] = $t;
+            }
+            $todo = $next;
+        }
+    }
 }

@@ -36,24 +36,31 @@ class Village {
 
     /** @var array<int, VillageTile> keyed by rowcol */
     private array $tiles;
+    private WorkerGroup $workers;
+    private SkillSet $skills;
+    /** @var list<StockTile> */
+    private array $winterTiles;
+    /** @var array<int,StockTile> */
+    private array $wonTiles;
+    private bool $hasStartPlayer;
 
-    /**
-     * @param list<VillageTile> $tiles
-     * @param list<StockTile> $winterTiles
-     * @param list<StockTile> $wonTiles
-     */
-    public function __construct(
-        public readonly int $playerId,
-        array $tiles,
-        private WorkerGroup $workers,
-        public SkillSet $skills,
-        private array $winterTiles,
-        private array $wonTiles,
-        private bool $hasStartPlayer) {
+    public function __construct(public readonly int $playerId) {
+        $this->winterTiles = [];
         $this->tiles = [];
-        foreach ($tiles as $tile) {
-            $this->tiles[$tile->rowcol] = $tile;
+        $this->workers = new WorkerGroup();
+        $this->skills = new SkillSet();
+        $this->wonTiles = [];
+        $this->hasStartPlayer = false;
+    }
+
+    public function addWinterTile(StockTile $tile): void {
+        if ($tile->type->season() !== Season::WINTER) {
+            throw new InvalidArgumentException("tile {$tile->tile_id}/{$tile->type->value} is not a winter tile");
         }
+        if (count($this->tiles) > 0 || count ($this->wonTiles) > 0) {
+            throw new InvalidArgumentException("cannot add winter tiles if any tiles in village");
+        }
+        $this->winterTiles[] = $tile;
     }
 
     public function takeWorkersFromStock(WorkerColor $color, int $num): WorkerGroup {
@@ -67,6 +74,10 @@ class Village {
 
     public function workers(): WorkerGroup {
         return $this->workers;
+    }
+
+    public function skills(): SkillSet {
+        return $this->skills;
     }
 
     // FIXME: do we need these 3 forwarders now?
@@ -101,17 +112,30 @@ class Village {
 
     /** @return list<StockTile> */
     public function wonTiles(): array {
-        return $this->wonTiles;
+        return array_values($this->wonTiles);
     }
 
     public function addWonTile(StockTile $tile): void {
-        // TODO: validate not elsewhere in village
-        $this->wonTiles[] = $tile;
+        if (array_find($this->tiles, fn ($t) => $t->tile_id === $tile->tile_id) !== null) {
+            throw new InvalidArgumentException("Tile {$tile->tile_id} still in village");
+        }
+        if (isset($this->wonTiles[$tile->tile_id])) {
+            throw new InvalidArgumentException("Tile {$tile->tile_id} already in won tiles");
+        }
+        $this->wonTiles[$tile->tile_id] = $tile;
+    }
+
+    private function wonTileById(int $tile_id): StockTile {
+        $tile = $this->wonTiles[$tile_id] ?? null;
+        if ($tile === null) {
+            throw new InvalidArgumentException("tile {$tile_id} not in won tiles");
+        }
+        return $tile;
     }
 
     public function placeTile(VillageTile $tile): void {
-        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation)) {
-            throw new InvalidArgumentException("tile {$tile->tile_id} cannot be placed at {$tile->rowcol} facing {$tile->orientation->value}");
+        if (!$this->canBePlaced($tile->rowcol, $tile->type, $tile->orientation())) {
+            throw new InvalidArgumentException("tile {$tile->tile_id}:{$tile->type->value} cannot be placed at {$tile->rowcol} facing {$tile->orientation()->value}");
         }
         $this->tiles[$tile->rowcol] = $tile;
         $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
@@ -184,29 +208,50 @@ class Village {
         return $result;
     }
 
+    function canHaveOrientation(int $tile_id, Direction $orientation): bool {
+        $tile = $this->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id}");
+        }
+        return $this->placeableAt($tile->rowcol, $tile->type, $orientation);
+    }
+
     function canBePlaced(int $rc, TileType $type, Direction $orientation): bool {
-        return array_search($orientation, $this->placeableOrientations($rc, $type)) !== false;
+        // initial home tile is fine
+        if ($type->isHome() && count($this->tiles) == 0 && $rc === self::$origin) {
+            return true;
+        }
+        if (isset($this->tiles[$rc])) {
+            return false;
+        }
+        return $this->placeableAt($rc, $type, $orientation);
+    }
+
+    private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
+        $placeable = true;
+        $hasNeighbor = false;
+        foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+            $hasNeighbor = true;
+            $dir = Direction::from($dirval);
+            $incomingDir = $dir->opposite()->orientedTo($tile->orientation());
+            $incomingEdge = $tile->type->edge($incomingDir);
+            $outgoingEdge = $type->edge($dir->deorientTo($ori));
+            if ($incomingEdge !== $outgoingEdge) {
+                $placeable = false;
+                break;
+            }
+        }
+        if (!$hasNeighbor) {
+            return false;
+        }
+        return $placeable;
     }
 
     /** @return list<Direction> */
-    /* private */ function placeableOrientations(int $rc, TileType $type): array {
-        if (isset($this->tiles[$rc])) {
-            return [];
-        }
+    public function placeableOrientations(int $rc, TileType $type): array {
         $result = [];
         foreach (Direction::cases() as $ori) {
-            $placeable = true;
-            foreach ($this->neighborTiles($rc) as $dirval => $tile) {
-                $dir = Direction::from($dirval);
-                $incomingDir = $dir->opposite()->orientedTo($tile->orientation);
-                $incomingEdge = $tile->type->edge($incomingDir);
-                $outgoingEdge = $type->edge($dir->deorientTo($ori));
-                if ($incomingEdge !== $outgoingEdge) {
-                    $placeable = false;
-                    break;
-                }
-            }
-            if ($placeable) {
+            if ($this->placeableAt($rc, $type, $ori)) {
                 $result[] = $ori;
             }
         }
@@ -225,19 +270,85 @@ class Village {
         return $result;
     }
 
+    /** @return list<VillageTile> */
+    public function pendingTiles(): array {
+        $result = [];
+        foreach ($this->tiles as $tile) {
+            if ($tile->isPending()) {
+                $result[] = $tile;
+            }
+        }
+        return $result;
+    }
+
+    /** @return list<VillageTile> the confirmed placements */
+    public function confirmAllPendingPlacements(): array {
+        $result = $this->pendingTiles();
+        foreach ($result as $tile) {
+            $tile->confirmPlaced();
+        }
+        return $result;
+    }
+
+    /** @return array{tile:StockTile,others:list<StockTile>} */
+    public function removePendingTile(int $tile_id): array {
+        $tile = $this->tileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("no tile {$tile_id}");
+        }
+        if (!$tile->isPending()) {
+            throw new InvalidArgumentException("tile {$tile_id} is not pending");
+        }
+        $others = $this->pendingTilesConnectedOnlyBy($tile_id);
+        foreach ($others as $other) {
+            unset($this->tiles[$other->rowcol]);
+            $this->addWonTile(new StockTile($other->tile_id, $other->type));
+        }
+        unset($this->tiles[$tile->rowcol]);
+        $this->addWonTile(new StockTile($tile->tile_id, $tile->type));
+        return [
+            "tile" => $this->wonTileById($tile_id),
+            "others" => array_map(fn ($t) => $this->wonTileById($t->tile_id), $others),
+        ];
+    }
+
+    /** @return list<VillageTile> */
+    public function pendingTilesConnectedOnlyBy(int $tile_id): array {
+        // If a tile isn't pending, we know it will remain connected to home even if we
+        // remove all pending tiles. So we only need to really consider what pending
+        // tiles that are solely connected.
+
+        // seeding this with tile_id accomplishes "removal" from the village
+        $seen = [ $tile_id ];
+
+        // Basic BFS traversal starting with home tile
+        $tiles = [ $this->homeTile() ];
+        while (($tile = array_shift($tiles)) !== null) {
+            $seen[] = $tile->tile_id;
+            foreach ($this->neighborTiles($tile->rowcol) as $nt) {
+                if (array_search($nt->tile_id, $seen) === false) {
+                    $tiles[] = $nt;
+                }
+            }
+        }
+        // Any pending tiles not in $seen would be disconnected
+        return array_values(array_filter($this->pendingTiles(), fn ($t) => array_search($t->tile_id, $seen) === false));
+    }
+
     /**
      * @return array<mixed>
      */
     public function marshal(bool $allData = false): array {
         $result = [
-            'tiles' => array_values(array_map(fn ($vt) => $vt->marshal(), $this->tiles())),
-            'won_tiles' => array_map(fn ($wt) => $wt->marshal(), $this->wonTiles()),
+            'tiles' => array_values(array_map(fn ($vt) => $vt->marshal(), $this->tiles)),
+            'won_tiles' => array_map(fn ($wt) => $wt->marshal(), $this->wonTiles),
             'player_id' => $this->playerId,
             'has_start_player' => $this->hasStartPlayer(),
         ];
         if ($allData) {
             $result['workers'] = $this->workers()->marshal();
             $result['skills'] = $this->skills->marshal();
+            $result['winter_tiles'] = array_map(fn ($wt) => $wt->marshal(), $this->winterTiles);
         }
         return $result;
     }
