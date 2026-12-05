@@ -680,7 +680,7 @@ enum TileType: string implements Marshalable
             self::PEDDLAR => [$road, $road, $open, $road, $open, $road],
             self::QUARRYMAN => [$road, $open, $road, $road, $open, $road],
             self::STABLE => [$road, $open, $road, $road, $road, $open],
-            self::WOODCUTTER => [$open, $open, $road, $road, $road, $road],
+            self::WOODCUTTER => [$road, $open, $open, $road, $road, $road],
             self::WORKSHOP => [$road, $road, $road, $road, $open, $open],
             self::BREWER => [$open, $road, $open, $open, $road, $road],
             self::CARPENTER => [$road, $road, $open, $open, $road, $open],

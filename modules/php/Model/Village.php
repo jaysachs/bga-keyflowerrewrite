@@ -228,14 +228,21 @@ class Village {
     }
 
     private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
+        error_log("placeableAt {$rc} {$type->value} {$ori->value}");
         $placeable = true;
         $hasNeighbor = false;
-        foreach ($this->neighborTiles($rc) as $dirval => $tile) {
+        foreach ($this->neighborTiles($rc) as $dirval => $neighbor) {
             $hasNeighbor = true;
-            $dir = Direction::from($dirval);
-            $incomingDir = $dir->opposite()->orientedTo($tile->orientation());
-            $incomingEdge = $tile->type->edge($incomingDir);
-            $outgoingEdge = $type->edge($dir->deorientTo($ori));
+            $neighbordir = Direction::from($dirval);
+            /*
+                 what direction points to neighbordir opposite rotation
+                   when neighbor tile is rotated to its orientation?
+            */
+            $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
+            $incomingEdge = $neighbor->type->edge($incomingDir);
+
+            $outgoingDir = $neighbordir->deorientedTo($ori);
+            $outgoingEdge = $type->edge($outgoingDir);
             if ($incomingEdge !== $outgoingEdge) {
                 $placeable = false;
                 break;

@@ -283,12 +283,15 @@ final class VillageTest extends TestBase {
         );
     }
     /*
-    AH    WS
-       HO    MI
-          KW
+    AH/4    WS/1
 
-          QM
-             KQ
+        HO/0    MI/5
+
+            KW/5
+
+            QM/1
+
+            KQ/1
     */
     public function testPendingTilesConnectedOnlyBy(): void {
         $home = $this->makeTile(TileType::HOME1);
@@ -296,7 +299,7 @@ final class VillageTest extends TestBase {
 
         $alehouse = $this->makeTile(TileType::ALEHOUSE, 49, 49, Direction::SOUTH, true);
         $workshop = $this->makeTile(TileType::WORKSHOP, 49, 51, Direction::NORTHEAST, true);
-        $keywood = $this->makeTile(TileType::KEYWOOD, 51, 51, Direction::NORTHEAST, true);
+        $keywood = $this->makeTile(TileType::KEYWOOD, 51, 51, Direction::NORTHWEST, true);
         $miner = $this->makeTile(TileType::MINER, 50, 52, Direction::NORTHWEST, true);
         $quarryman = $this->makeTile(TileType::QUARRYMAN, 53, 51, Direction::NORTH, true);
         $keyquarry = $this->makeTile(TileType::KEYSTONEQUARRY, 54, 52, Direction::NORTH, true);
@@ -336,5 +339,22 @@ final class VillageTest extends TestBase {
             ],
             $result);
         $this->assertEqualsCanonicalizing([], $village->pendingTiles());
+    }
+
+    public function testAllowedOrientations_invalid1(): void {
+        $home = $this->makeTile(TileType::HOME1);
+        $village = $this->makeVillage([$home]);
+        $woodcutter = $this->makeTile(TileType::WOODCUTTER, 49, 51);
+        $village->placeTile($woodcutter);
+        $keywood = $this->makeTile(TileType::KEYWOOD, 48, 52, Direction::SOUTHEAST);
+        $village->placeTile($keywood);
+
+        $this->assertEquals(
+            [ Direction::NORTHEAST->value => $keywood, Direction::SOUTHWEST->value => $home],
+            $village->neighborTiles($woodcutter->rowcol)
+        );
+
+        $this->assertEquals([Direction::NORTH, Direction::NORTHWEST], $village->placeableOrientations($woodcutter->rowcol, TileType::WOODCUTTER));
+        $this->assertFalse($village->canHaveOrientation($woodcutter->tile_id, Direction::SOUTHEAST), "illegal orientation");
     }
 }
