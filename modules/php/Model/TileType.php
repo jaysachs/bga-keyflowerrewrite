@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-enum TileType: string implements Marshalable
+enum TileType: string implements Translatable
 {
     case HOME1 = "home1";
     case HOME2 = "home2";
