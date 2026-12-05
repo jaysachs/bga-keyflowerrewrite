@@ -18,5 +18,6 @@
     "slow_additional_time": 100,
     "tie_breaker_description": "",
     "is_coop": 0,
-    "exception_on_warning": true
+    "exception_on_warning": true,
+    "db_undo_support": false
 }
