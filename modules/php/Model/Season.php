@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 
-enum Season: string {
+enum Season: string implements Translatable {
     case SPRING = "spring";
     case SUMMER = "summer";
     case FALL = "fall";
@@ -41,5 +41,9 @@ enum Season: string {
             Season::FALL => clienttranslate("Autumn"),
             Season::WINTER => clienttranslate("Winter"),
         };
+    }
+
+    public function marshal(): string {
+        return $this->value;
     }
 }

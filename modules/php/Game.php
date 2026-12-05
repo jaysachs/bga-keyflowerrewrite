@@ -20,10 +20,12 @@ namespace Bga\Games\keyflowerrewrite;
 use Bga\GameFramework\Table as GameFrameworkTable;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
+use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
+use Bga\Games\keyflowerrewrite\Model\Translatable;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 use Bga\Games\keyflowerrewrite\States\SeasonSetup;
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
@@ -144,6 +146,21 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /**
+     * @param list<Translatable> $cases
+     * @return array<string,string>
+    */
+    private function translatedNames(array $cases): array {
+        $result = [];
+        foreach ($cases as $case) {
+            $m = $case->marshal();
+            if ($m !== null) {
+                $result[$m] = $case->translatedName();
+            }
+        }
+        return $result;
+    }
+
+    /**
      * @return array<string,mixed>
      */
     protected function getAllDatas(int $current_player_id): array
@@ -160,7 +177,7 @@ class Game extends \Bga\GameFramework\Table
             $sv[$playerId] = $village->marshal($current_player_id == $playerId);
         }
         return [
-            'season' => $model->season()?->value,
+            'season' => $model->season()?->marshal(),
             'startPlayerId' => $startPlayerId,
             'dock' => $model->dock()->marshal(),
             'market' => $model->market()->marshal(),
@@ -168,27 +185,19 @@ class Game extends \Bga\GameFramework\Table
             'greenCount' => $model->workerStock()->greensSize(),
             'bagCount' => $model->workerStock()->bagSize(),
             'villages' => $sv,
-            'translations' => [
-                'tiles' => array_combine(
-                    array_map(fn ($t) => $t->value, TileType::cases()),
-                    array_map(fn ($t) => $t->translatedName(), TileType::cases())
-                ),
-                'resources' => array_combine(
-                    array_map(fn ($t) => $t->value, ResourceType::cases()),
-                    array_map(fn ($t) => $t->translatedName(), ResourceType::cases())
-                ),
-                'skills' => array_combine(
-                    array_map(fn ($t) => $t->value, SkillType::cases()),
-                    array_map(fn ($t) => $t->translatedName(), SkillType::cases())
-                ),
-                'colors' => array_combine(
-                    array_map(fn ($t) => $t->value, WorkerColor::cases()),
-                    array_map(fn ($t) => $t->translatedName(), WorkerColor::cases())
-                ),
-                'seasons' => array_combine(
-                    array_map(fn ($t) => $t->value, Season::cases()),
-                    array_map(fn ($t) => $t->translatedName(), Season::cases())
+            'tile_edges' => array_combine(
+                array_map(fn ($t) => $t->marshal(), TileType::cases()),
+                array_map(
+                    fn (TileType $tileType) => array_map(fn (EdgeType $edge) => $edge->marshal(), $tileType->edges()),
+                    TileType::cases()
                 )
+            ),
+            'translations' => [
+                'tiles' => $this->translatedNames(TileType::cases()),
+                'resources' => $this->translatedNames(ResourceType::cases()),
+                'skills' => $this->translatedNames(SkillType::concreteCases()),
+                'colors' => $this->translatedNames(WorkerColor::concreteCases()),
+                'seasons' => $this->translatedNames(Season::cases()),
             ],
         ];
     }

@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-enum ResourceType: string implements Marshalable {
+enum ResourceType: string  implements Translatable  {
     case STONE = "stone";
     case WOOD = "wood";
     case IRON = "iron";
