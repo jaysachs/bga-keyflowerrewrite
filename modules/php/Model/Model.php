@@ -126,7 +126,7 @@ class Model {
 
         $this->market()->replenish($season, $this->tilesStock());
 
-        $this->ps->clearPasses();
+        $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
         return [
@@ -269,8 +269,8 @@ class Model {
         $newBid = $assembled["group"];
         $lot->bid($this->activePlayerId, $newBid);
 
+        $this->allData()->playerPassCount = 0;
         $this->saveAllData();
-        $this->ps->clearPasses();
 
         return new BidResult($newBid, $lot->tile_id, $assembled["movedBids"]);
     }
@@ -576,8 +576,8 @@ class Model {
             $this->village()->addWorkerGroup($result->workers);
         }
 
+        $this->allData()->playerPassCount = 0;
         $this->saveAllData();
-        $this->ps->clearPasses();
 
         return new ActivationResult($tile, $result, $activatingWorkerGroup, $activationInfo["movedBids"], $destTile);
     }
@@ -665,7 +665,7 @@ class Model {
 
     /** @return array{losingBids:array<int,list<int>>,discardedLots:list<MarketLot>,awardedLots:array<int,int>,collectedWorkers:array<int,list<int>>} */
     public function endSeason(): array {
-        $this->ps->setStartPlayerAwarded(false);
+        $this->allData()->startPlayerAwarded = false;
         $losingBids = $this->returnLosingBids();
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
@@ -726,7 +726,7 @@ class Model {
         $gotStartPlayer = false;
         if ($lot->type->awardsStartPlayer()) {
             $gotStartPlayer = true;
-            $this->ps->setStartPlayerAwarded(true);
+            $this->allData()->startPlayerAwarded = true;
             $this->setStartPlayerId($winningPlayerId);
         }
         $this->saveAllData();
@@ -808,7 +808,7 @@ class Model {
             throw new InvalidArgumentException("can't move start player until all boats awarded");
         }
         $newStartPlayer = null;
-        if (!$this->ps->getStartPlayerAwarded()) {
+        if (!$this->allData()->startPlayerAwarded) {
             $newStartPlayer = $this->playerOrder[$this->currentStartPlayerId()];
             $this->setStartPlayerId($newStartPlayer);
         }
@@ -870,11 +870,12 @@ class Model {
     }
 
     public function passTurn(): void {
-        $this->ps->incPasses();
+        $this->allData()->playerPassCount++;
+        $this->saveAllData();
     }
 
     public function numPassed(): int {
-        return $this->ps->numPasses();
+        return $this->allData()->playerPassCount;
     }
 
     function saveAllData(): void {

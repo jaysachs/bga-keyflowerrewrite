@@ -69,6 +69,10 @@ class DefaultPersistentStore implements PersistentStore {
         $seasonString = $this->globals->get(self::GLOBAL_SEASON, null);
         $result = new AllGameData($playerIds, $seasonString === null ? null : Season::from(strval($seasonString)));
 
+        /** @phpstan-ignore argument.type */
+        $result->playerPassCount = intval($this->globals->get(self::GLOBAL_PASSES), 0);
+        $result->startPlayerAwarded = boolval($this->globals->get(self::GLOBAL_START_PLAYER_AWARDED, false));
+
         /** @var array<int,array<int,list<Worker>>> tile x playerid x workers */
         $bids = [];
 
@@ -406,34 +410,7 @@ class DefaultPersistentStore implements PersistentStore {
         if ($data->season !== null) {
             $this->globals->set(self::GLOBAL_SEASON, $data->season->value);
         }
-    }
-
-    #[Override]
-    public function clearPasses(): void {
-        $this->globals->set(self::GLOBAL_PASSES, 0);
-    }
-
-    #[Override]
-    public function incPasses(): void {
-        $this->globals->inc(self::GLOBAL_PASSES, 1);
-    }
-
-    #[Override]
-    public function numPasses(): int {
-        /** @phpstan-ignore argument.type */
-        return intval($this->globals->get(self::GLOBAL_PASSES));
-    }
-
-    #[Override]
-    public function setStartPlayerAwarded(bool $awarded): void
-    {
-        $this->globals->set(self::GLOBAL_START_PLAYER_AWARDED, $awarded);
-    }
-
-    #[Override]
-    public function getStartPlayerAwarded(): bool
-    {
-        /** @phpstan-ignore return.type */
-        return $this->globals->get(self::GLOBAL_START_PLAYER_AWARDED, false);
+        $this->globals->set(self::GLOBAL_PASSES, $data->playerPassCount);
+        $this->globals->set(self::GLOBAL_START_PLAYER_AWARDED, $data->startPlayerAwarded);
     }
 }

@@ -30,39 +30,6 @@ class CompoundStore implements PersistentStore {
         $this->dps->saveAllData($data);
     }
 
-    #[Override]
-    public function incPasses(): void
-    {
-        $this->ims->incPasses();
-        $this->dps->incPasses();
-    }
-
-    #[Override]
-    public function numPasses(): int
-    {
-        return $this->ims->numPasses();
-    }
-
-    #[Override]
-    public function clearPasses(): void
-    {
-        $this->ims->clearPasses();
-        $this->dps->clearPasses();
-    }
-
-    #[Override]
-    public function setStartPlayerAwarded(bool $awarded): void
-    {
-        $this->ims->setStartPlayerAwarded($awarded);
-        $this->dps->setStartPlayerAwarded($awarded);
-    }
-
-    #[Override]
-    public function getStartPlayerAwarded(): bool
-    {
-        return $this->ims->getStartPlayerAwarded();
-    }
-
     function verify(): void {
         TestBase::assertEqualsCanonicalizing($this->ims->readAllData(), $this->dps->readAllData());
     }

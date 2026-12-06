@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use InvalidArgumentException;
 
 class AllGameData {
     /** @param list<int> $playerIds */
@@ -63,4 +62,7 @@ class AllGameData {
 
     /** @var array<int,TileType>  id => type */
     public array $discardedTiles = [];
+
+    public int $playerPassCount = 0;
+    public bool $startPlayerAwarded = false;
 }

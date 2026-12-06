@@ -30,10 +30,4 @@ namespace Bga\Games\keyflowerrewrite\Model;
 interface PersistentStore {
     public function readAllData(): AllGameData;
     public function saveAllData(AllGameData $data): void;
-    public function clearPasses(): void;
-    public function incPasses(): void;
-    public function numPasses(): int;
-
-    public function setStartPlayerAwarded(bool $awarded): void;
-    public function getStartPlayerAwarded(): bool;
 }
