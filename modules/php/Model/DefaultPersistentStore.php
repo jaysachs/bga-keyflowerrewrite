@@ -30,6 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use Bga\GameFramework\Db\Globals;
 use Bga\Games\keyflowerrewrite\Utils\Db;
 use InvalidArgumentException;
+use Override;
 
 enum PieceType: string {
     case WORKER = "worker";
@@ -61,6 +62,7 @@ class DefaultPersistentStore implements PersistentStore {
     private const GLOBAL_PASSES = 'passes';
     private const GLOBAL_START_PLAYER_AWARDED = 'startPlayerAwarded';
 
+    #[Override]
     public function readAllData(): AllGameData {
         $playerIds = array_map(fn ($p) => intval($p), $this->db->getSingleFieldList('SELECT player_id FROM player'));
         /** @var string|null */
@@ -281,22 +283,6 @@ class DefaultPersistentStore implements PersistentStore {
         return $i === null ? "NULL" : "{$i}";
     }
 
-    /** @param array<int> $ids */
-    private function sqlUpdateLocation(
-        array $ids,
-        LocType $loc_type,
-        ?int $loc_id = null,
-        ?int $loc_pos = null,
-        ?int $pid = null): string {
-        return
-            "UPDATE pieces
-                SET loc_type='{$loc_type->value}',
-                    loc_id={$this->intVal($loc_id)},
-                    player_id={$this->intVal($pid)},
-                    loc_pos={$this->intVal($loc_pos)}
-              WHERE id IN ( " . implode(",", $ids) . " )";
-    }
-
     private function vals(
         int $id,
         PieceType $piece_type,
@@ -362,6 +348,7 @@ class DefaultPersistentStore implements PersistentStore {
             $resources);
     }
 
+    #[Override]
     public function saveAllData(AllGameData $data): void {
         $values = [];
 
@@ -421,74 +408,29 @@ class DefaultPersistentStore implements PersistentStore {
         }
     }
 
-    public function updateActivation(
-        int $player_id,
-        int $tile_id,
-        int $activationPos,
-        WorkerGroup $group,
-        ProductionResult $productionResult,
-        ActivationPayment $payment,
-        ?VillageTile $destTile): void {
-        $this->db->execute($this->sqlUpdateLocation(
-            array_map(fn ($w) => $w->id, $group->allItems()),
-            LocType::TILE, $tile_id, $activationPos, $player_id)
-        );
-        if ($payment->worker) {
-            $this->db->execute($this->sqlUpdateLocation([$payment->worker->id], LocType::BAG));
-        }
-        if ($payment->skill) {
-            $this->db->execute($this->sqlUpdateLocation([$payment->skill->id], LocType::SKILLPILE));
-        }
-        if (!$productionResult->workers->isEmpty()) {
-            $this->db->execute($this->sqlUpdateLocation(
-                array_keys($productionResult->workers->allItems()),
-                LocType::VILLAGE, null, null, $player_id)
-            );
-        }
-        else if (!$productionResult->skills->isEmpty()) {
-            $this->db->execute($this->sqlUpdateLocation(
-                array_map(fn ($w) => $w->id, $productionResult->skills->allItems()),
-                LocType::VILLAGE, null, null, $player_id)
-            );
-        }
-        else if (!$productionResult->resources->isEmpty()) {
-            if ($destTile === null) {
-                throw new InvalidArgumentException("must specify destTile for resource production awards");
-            }
-            $this->db->execute($this->sqlUpdateLocation(
-                array_map(fn ($w) => $w->id, $productionResult->resources->allItems()),
-                LocType::TILE, $destTile->tile_id, null, $player_id)
-            );
-        } else {
-            // FIXME: do nothing for upgrades? or store a global counter of upgrade moves remaining?
-        }
-    }
-
-    public function updateBidWorkerLocations(int $player_id, MarketLot $bidTile, WorkerGroup $newBid): void {
-        $this->db->execute($this->sqlUpdateLocation(
-            array_map(fn ($w) => $w->id, $newBid->allItems()),
-            LocType::MARKET, $bidTile->tile_id, null, $player_id)
-        );
-    }
-
+    #[Override]
     public function clearPasses(): void {
         $this->globals->set(self::GLOBAL_PASSES, 0);
     }
 
+    #[Override]
     public function incPasses(): void {
         $this->globals->inc(self::GLOBAL_PASSES, 1);
     }
 
+    #[Override]
     public function numPasses(): int {
         /** @phpstan-ignore argument.type */
         return intval($this->globals->get(self::GLOBAL_PASSES));
     }
 
+    #[Override]
     public function setStartPlayerAwarded(bool $awarded): void
     {
         $this->globals->set(self::GLOBAL_START_PLAYER_AWARDED, $awarded);
     }
 
+    #[Override]
     public function getStartPlayerAwarded(): bool
     {
         /** @phpstan-ignore return.type */

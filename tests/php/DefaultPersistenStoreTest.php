@@ -3,51 +3,31 @@
 declare(strict_types=1);
 
 use Bga\Games\keyflowerrewrite\Model\ActivationCost;
-use Bga\Games\keyflowerrewrite\Model\ActivationPayment;
 use Bga\Games\keyflowerrewrite\Model\ActivationReward;
 use Bga\Games\keyflowerrewrite\Model\AllGameData;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\Direction;
-use Bga\Games\keyflowerrewrite\Model\MarketLot;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
-use Bga\Games\keyflowerrewrite\Model\ProductionResult;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
-use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
-use Bga\Games\keyflowerrewrite\Model\WorkerGroup;
 
 class CompoundStore implements PersistentStore {
 
     function __construct(private InMemoryStore $ims, private PersistentStore $dps) {}
 
+    #[Override]
     public function readAllData(): AllGameData
     {
         return $this->ims->readAllData();
     }
 
+    #[Override]
     public function saveAllData(AllGameData $data): void
     {
         $this->ims->saveAllData($data);
         $this->dps->saveAllData($data);
-    }
-
-    #[Override]
-    public function updateBidWorkerLocations(int $player_id, MarketLot $bidTile, WorkerGroup $newBid): void
-    {
-    }
-
-    public function updateActivation(
-        int $player_id,
-        int $tile_id,
-        int $activationPos,
-        WorkerGroup $group,
-        ProductionResult $productionResult,
-        ActivationPayment $payment,
-        ?VillageTile $destTile): void
-    {
-
     }
 
     #[Override]
@@ -70,15 +50,21 @@ class CompoundStore implements PersistentStore {
         $this->dps->clearPasses();
     }
 
+    #[Override]
     public function setStartPlayerAwarded(bool $awarded): void
     {
         $this->ims->setStartPlayerAwarded($awarded);
         $this->dps->setStartPlayerAwarded($awarded);
     }
 
+    #[Override]
     public function getStartPlayerAwarded(): bool
     {
         return $this->ims->getStartPlayerAwarded();
+    }
+
+    function verify(): void {
+        TestBase::assertEqualsCanonicalizing($this->ims->readAllData(), $this->dps->readAllData());
     }
 }
 
@@ -155,13 +141,11 @@ final class DefaultPersistenStoreTest extends TestBase {
                     foreach ($x->allItems() as $x1) {
                         $model->villageFor($pid)->addWorker($x1);
                     }
-                    // $wrks->addGroup($x);
                 }
             }
         }
-        $model->hackSaveAll();
+        $ps->saveAllData($model->allData());
 
-        $allData = $model->allData();
         // Now do some stuff we know will work.
 
         $req0 = $lotsToActivate[0]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::WOOD : null;
@@ -185,16 +169,18 @@ final class DefaultPersistenStoreTest extends TestBase {
         $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
 
         $mod(1)->placePendingTile($lotsToActivate[0]->tile_id, 4850, Direction::NORTH);
-        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $ps->verify();
+
         $mod(1)->placePendingTile($lotsToActivate[1]->tile_id, 4650, Direction::NORTH);
-        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $ps->verify();
+
         $mod(1)->confirmPlacements();
-        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $ps->verify();
 
         $mod(2)->confirmPlacements();
-        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $ps->verify();
 
         $mod(0)->nextSeason();
-        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $ps->verify();
     }
 }
