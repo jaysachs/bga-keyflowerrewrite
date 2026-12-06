@@ -347,7 +347,7 @@ class Village {
     public function marshal(bool $allData = false): array {
         $result = [
             'tiles' => array_values(array_map(fn ($vt) => $vt->marshal(), $this->tiles)),
-            'won_tiles' => array_map(fn ($wt) => $wt->marshal(), $this->wonTiles),
+            'won_tiles' => array_values(array_map(fn ($wt) => $wt->marshal(), $this->wonTiles)),
             'player_id' => $this->playerId,
             'has_start_player' => $this->hasStartPlayer(),
         ];
