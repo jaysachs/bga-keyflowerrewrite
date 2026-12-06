@@ -358,9 +358,13 @@ export class PlaceWonTilesState extends BaseState<any> {
         const t = this.tiles.find(x => x.tile_id == this.selected);
         const spot = t?.spots.find(sp => sp.rowcol == rowcol);
         if (!t || !spot) { return; }
-        // Moving a placed tile: back to the strip, then to its new spot (#92 has no separate move)
-        if (isPlaced(t)) { await this.bga.actions.performAction('actUnplaceTile', { tile_id: t.tile_id }); }
-        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] });
+        // Moving a placed tile: back to the strip, then to its new spot (#92 has no separate move). The server
+        // has answered the take-back by then, but BGA keeps the interface locked until its messages are
+        // handled, so the placing skips that check (else: "Please wait, an action is already in progress").
+        const moving = isPlaced(t);
+        if (moving) { await this.bga.actions.performAction('actUnplaceTile', { tile_id: t.tile_id }); }
+        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] },
+            moving ? { checkAction: false } : undefined);
         this.villages.focus(`kf_tile_${t.tile_id}`);
     }
 
