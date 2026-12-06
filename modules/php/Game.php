@@ -21,6 +21,7 @@ use Bga\GameFramework\Table as GameFrameworkTable;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
+use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
@@ -60,7 +61,6 @@ class GameLogger implements Logger {
 class Game extends \Bga\GameFramework\Table
 {
 	// private Stats $stats;
-    private DefaultPersistentStore $ps;
 
     function __construct()
     {
@@ -71,9 +71,16 @@ class Game extends \Bga\GameFramework\Table
 		$this->notify->addDecorator($logDecorator->asCallable());
         $this->bga->notify->alwaysMergePrivate();
  		// $this->stats = Stats::createForGame($this);
-        $this->ps = new DefaultPersistentStore(new DefaultDb(), $this->globals);
 
 		$this->initGameStateLabels([]);
+    }
+
+    private ?PersistentStore $ps = null;
+    private function persistentStore(): PersistentStore {
+        if ($this->ps === null) {
+            $this->ps = new DefaultPersistentStore(new DefaultDb(), $this->globals, array_keys($this->getPrevPlayerTable()));
+        }
+        return $this->ps;
     }
 
     /*
@@ -135,13 +142,13 @@ class Game extends \Bga\GameFramework\Table
             0
         );
 
-        Model::createNewGame(array_keys($players), $this->ps);
+        Model::createNewGame(array_keys($players), $this->persistentStore());
 
         return SeasonSetup::class;
     }
 
     public function createModel(int $active_player_id): Model {
-        return new Model($active_player_id, $this->getNextPlayerTable(), $this->ps);
+        return new Model($active_player_id, $this->getNextPlayerTable(), $this->persistentStore());
     }
 
     /**

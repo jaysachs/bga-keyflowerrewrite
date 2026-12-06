@@ -56,7 +56,9 @@ enum LocType: string {
 }
 
 class DefaultPersistentStore implements PersistentStore {
-    public function __construct(private Db $db, private Globals $globals) {}
+    // FIXME: don't use Globals, but instead use distinguished IDs for global state.
+    /** @param list<int> $playerIds */
+    public function __construct(private Db $db, private Globals $globals, private array $playerIds) {}
 
     private const GLOBAL_SEASON = 'season';
     private const GLOBAL_PASSES = 'passes';
@@ -64,10 +66,9 @@ class DefaultPersistentStore implements PersistentStore {
 
     #[Override]
     public function readAllData(): AllGameData {
-        $playerIds = array_map(fn ($p) => intval($p), $this->db->getSingleFieldList('SELECT player_id FROM player'));
         /** @var string|null */
         $seasonString = $this->globals->get(self::GLOBAL_SEASON, null);
-        $result = new AllGameData($playerIds, $seasonString === null ? null : Season::from(strval($seasonString)));
+        $result = new AllGameData($this->playerIds, $seasonString === null ? null : Season::from(strval($seasonString)));
 
         /** @phpstan-ignore argument.type */
         $result->playerPassCount = intval($this->globals->get(self::GLOBAL_PASSES), 0);
@@ -83,10 +84,10 @@ class DefaultPersistentStore implements PersistentStore {
         $tileTypes = [];
 
         /** @var array<int,list<VillageTile>> */
-        $villageTiles = array_fill_keys($playerIds, []);
+        $villageTiles = array_fill_keys($this->playerIds, []);
 
         /** @var array<int,array<int,list<Resource>>> pid * tileid -> resources */
-        $tileResources = array_fill_keys($playerIds, []);
+        $tileResources = array_fill_keys($this->playerIds, []);
 
         // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
         // Instead, break the incoming array in pieces by piece type and then loc_type
@@ -123,7 +124,7 @@ class DefaultPersistentStore implements PersistentStore {
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:
-                            $bids[$id] = array_fill_keys($playerIds, []);
+                            $bids[$id] = array_fill_keys($this->playerIds, []);
                             $acts[$id] = [];
                             $result->market->addLot(new MarketLot($id, $type));
                             break;

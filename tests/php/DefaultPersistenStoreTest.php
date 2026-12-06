@@ -53,7 +53,7 @@ final class DefaultPersistenStoreTest extends TestBase {
     }
 
     public function testStoreLoad_newGame(): void {
-        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals());
+        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
 
         $allData = new AllGameData(self::PIDS, Season::SPRING);
 
@@ -65,7 +65,7 @@ final class DefaultPersistenStoreTest extends TestBase {
     }
 
     public function testStoreLoad_startNewSeason(): void {
-        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals());
+        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
 
         $allData = Model::createNewGame(self::PIDS, $ps);
         $model = new Model(0, self::PIDS, $ps);
@@ -77,7 +77,7 @@ final class DefaultPersistenStoreTest extends TestBase {
     }
 
     public function testStoreLoad_bidsAndActivate(): void {
-        $dps = new DefaultPersistentStore(self::$db, new FakeGlobals());
+        $dps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
 
         $ps = new CompoundStore(new InMemoryStore(), $dps);
 
