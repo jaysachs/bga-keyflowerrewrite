@@ -78,7 +78,7 @@ class Game extends \Bga\GameFramework\Table
     private ?PersistentStore $ps = null;
     private function persistentStore(): PersistentStore {
         if ($this->ps === null) {
-            $this->ps = new DefaultPersistentStore(new DefaultDb(), $this->globals, array_keys($this->getPrevPlayerTable()));
+            $this->ps = new DefaultPersistentStore(new DefaultDb(), array_keys($this->getPrevPlayerTable()));
         }
         return $this->ps;
     }

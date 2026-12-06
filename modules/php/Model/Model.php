@@ -58,7 +58,7 @@ class Model {
             throw new InvalidArgumentException("player count must be between 2 and 6");
         }
 
-        $result = new AllGameData($playerIds, null);
+        $result = new AllGameData($playerIds);
         $result->workerStock = WorkerStock::forNewGame();
         $result->skillPile = SkillSet::forNewGame();
         $result->resourceStock = ResourceSet::forNewGame();

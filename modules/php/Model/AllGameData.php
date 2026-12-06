@@ -30,7 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 
 class AllGameData {
     /** @param list<int> $playerIds */
-    public function __construct(public readonly array $playerIds, public ?Season $season)
+    public function __construct(public readonly array $playerIds)
     {
         $this->workerStock = new WorkerStock();
         $this->skillPile = new SkillSet();
@@ -43,7 +43,10 @@ class AllGameData {
 
         $this->market = new Market();
         $this->dock = new Dock();
+        $this->season = null;
     }
+
+    public ?Season $season;
 
     public WorkerStock $workerStock;
 

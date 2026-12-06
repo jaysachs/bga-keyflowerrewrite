@@ -9,7 +9,7 @@ use Bga\Games\keyflowerrewrite\Model\{
 
 class InMemoryStore implements PersistentStore {
 
-    function __construct(public AllGameData $allData = new AllGameData([], null)) {}
+    function __construct(public AllGameData $allData) {}
 
     #[Override]
     public function readAllData(): AllGameData

@@ -52,10 +52,10 @@ final class DefaultPersistenStoreTest extends TestBase {
     public static function tearDownAfterClass(): void {
     }
 
-    public function testStoreLoad_newGame(): void {
-        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
+    public function testStoreLoad_empty(): void {
+        $ps = new DefaultPersistentStore(self::$db, self::PIDS);
 
-        $allData = new AllGameData(self::PIDS, Season::SPRING);
+        $allData = new AllGameData(self::PIDS);
 
         $ps->saveAllData($allData);
 
@@ -64,8 +64,18 @@ final class DefaultPersistenStoreTest extends TestBase {
         $this->assertEqualsCanonicalizing($allData, $newAllData);
     }
 
+    public function testStoreLoad_newGame(): void {
+        $ps = new DefaultPersistentStore(self::$db, self::PIDS);
+
+        $allData = Model::createNewGame(self::PIDS, $ps);
+
+        $newAllData = $ps->readAllData();
+
+        $this->assertEqualsCanonicalizing($allData, $newAllData);
+    }
+
     public function testStoreLoad_startNewSeason(): void {
-        $ps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
+        $ps = new DefaultPersistentStore(self::$db, self::PIDS);
 
         $allData = Model::createNewGame(self::PIDS, $ps);
         $model = new Model(0, self::PIDS, $ps);
@@ -77,9 +87,9 @@ final class DefaultPersistenStoreTest extends TestBase {
     }
 
     public function testStoreLoad_bidsAndActivate(): void {
-        $dps = new DefaultPersistentStore(self::$db, new FakeGlobals(), self::PIDS);
+        $dps = new DefaultPersistentStore(self::$db, self::PIDS);
 
-        $ps = new CompoundStore(new InMemoryStore(), $dps);
+        $ps = new CompoundStore(new InMemoryStore(new AllGameData(self::PIDS)), $dps);
 
         /** @phpstan-ignore offsetAccess.notFound */
         $mod = fn (int $p) => new Model($p == 0 ? 0 : self::PIDS[$p-1], self::PIDS, $ps);
