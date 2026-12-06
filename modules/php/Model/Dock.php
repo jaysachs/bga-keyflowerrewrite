@@ -32,8 +32,9 @@ use InvalidArgumentException;
 class Dock implements Marshalable {
     // TODO: convert to array<id, DockTile>
     /** @var list<DockTile> $boats */
-    private  array $boats;
+    private array $boats;
     public function __construct() {
+        $this->boats = [];
     }
 
     public function add(DockTile $boat): void {
