@@ -7,6 +7,7 @@ use Bga\Games\keyflowerrewrite\Model\ActivationPayment;
 use Bga\Games\keyflowerrewrite\Model\ActivationReward;
 use Bga\Games\keyflowerrewrite\Model\AllGameData;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
+use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\MarketLot;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
@@ -164,7 +165,7 @@ final class DefaultPersistenStoreTest extends TestBase {
         // Now do some stuff we know will work.
 
         $req0 = $lotsToActivate[0]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::WOOD : null;
-        $req1 = $lotsToActivate[0]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::IRON : null;
+        $req1 = $lotsToActivate[1]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::IRON : null;
         $mod(1)->bid($lotsToActivate[0]->tile_id, [], 1, WorkerColor::BLUE);
 
         $mod(2)->activate($lotsToActivate[0]->tile_id, [], 1, 0, 0, 0, null, null, $req0);
@@ -181,6 +182,19 @@ final class DefaultPersistenStoreTest extends TestBase {
 
         $mod(2)->selectBoat($model->dock()->boats()[1]->id);
 
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+
+        $mod(1)->placePendingTile($lotsToActivate[0]->tile_id, 4850, Direction::NORTH);
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $mod(1)->placePendingTile($lotsToActivate[1]->tile_id, 4650, Direction::NORTH);
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+        $mod(1)->confirmPlacements();
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+
+        $mod(2)->confirmPlacements();
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
+
+        $mod(0)->nextSeason();
         $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
     }
 }
