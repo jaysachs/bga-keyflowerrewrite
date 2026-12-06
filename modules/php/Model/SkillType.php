@@ -33,11 +33,10 @@ enum SkillType: string implements Translatable {
     case PICKAXE = "pickaxe";
     case SAW = "saw";
     case ANY = "any";
-    case NONE = "none";
 
     public function isConcrete(): bool {
         return match ($this) {
-            self::ANY, self::NONE => false,
+            self::ANY => false,
             default => true
         };
     }
@@ -53,7 +52,7 @@ enum SkillType: string implements Translatable {
         if (!$this->isConcrete()) {
             return false;
         }
-        if ($other === self::ANY || $other == self::NONE) {
+        if ($other === self::ANY) {
             return true;
         }
         return $this === $other;
@@ -65,7 +64,6 @@ enum SkillType: string implements Translatable {
             SkillType::PICKAXE => clienttranslate("pickaxe"),
             SkillType::SAW => clienttranslate("saw"),
             SkillType::ANY => "",
-            SkillType::NONE => "",
         };
     }
 
