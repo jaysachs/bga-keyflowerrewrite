@@ -72,7 +72,7 @@ class SkillSet implements Marshalable {
     }
 
     public function hasMatching(SkillType $type): bool {
-        return array_find($this->skills, fn ($sk) => $type->matches($sk->type)) !== null;
+        return array_find($this->skills, fn ($sk) => $sk->type->matches($type)) !== null;
     }
 
     public static function of(Skill... $ws): SkillSet {
@@ -99,6 +99,9 @@ class SkillSet implements Marshalable {
     public function add(Skill $skill): void {
         if (isset($this->skills[$skill->id])) {
             throw new InvalidArgumentException("cannot add skill twice to set");
+        }
+        if (!$skill->type->isConcrete()) {
+            throw new InvalidArgumentException("can only add concrete skill to set");
         }
         $this->skills[$skill->id] = $skill;
     }
