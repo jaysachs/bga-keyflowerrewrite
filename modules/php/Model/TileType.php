@@ -419,7 +419,7 @@ enum TileType: string implements Translatable
             TileType::CARPENTER => ActivationCost::SKILL_SAW,
             TileType::HIRINGFAIR => ActivationCost::SKILL_ANY,
             TileType::MASON => ActivationCost::SKILL_PICKAXE,
-            TileType::SMELTER => ActivationCost::SKILL_PICKAXE,
+            TileType::SMELTER => ActivationCost::SKILL_ANVIL,
             TileType::STORE => ActivationCost::WORKER_BLUE,
             TileType::TAVERN => ActivationCost::WORKER_ANY,
 
