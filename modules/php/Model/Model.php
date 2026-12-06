@@ -58,7 +58,7 @@ class Model {
             throw new InvalidArgumentException("player count must be between 2 and 6");
         }
 
-        $result = new AllGameData($playerIds, null);
+        $result = new AllGameData($playerIds);
         $result->workerStock = WorkerStock::forNewGame();
         $result->skillPile = SkillSet::forNewGame();
         $result->resourceStock = ResourceSet::forNewGame();
@@ -126,8 +126,8 @@ class Model {
 
         $this->market()->replenish($season, $this->tilesStock());
 
-        $this->ps->clearPasses();
-        $this->hackSaveAll();
+        $this->allData()->playerPassCount = 0;
+        $this->saveAllData();
 
         return [
             'season' => $season,
@@ -269,8 +269,8 @@ class Model {
         $newBid = $assembled["group"];
         $lot->bid($this->activePlayerId, $newBid);
 
-        $this->ps->updateBidWorkerLocations($this->activePlayerId, $lot, $newBid);
-        $this->ps->clearPasses();
+        $this->allData()->playerPassCount = 0;
+        $this->saveAllData();
 
         return new BidResult($newBid, $lot->tile_id, $assembled["movedBids"]);
     }
@@ -576,15 +576,8 @@ class Model {
             $this->village()->addWorkerGroup($result->workers);
         }
 
-        $this->ps->updateActivation(
-            $this->activePlayerId,
-            $tile->tile_id,
-            count($tile->productionActivations()->activations()) - 1,
-            $activatingWorkerGroup,
-            $result,
-            $payment,
-            $destTile);
-        $this->ps->clearPasses();
+        $this->allData()->playerPassCount = 0;
+        $this->saveAllData();
 
         return new ActivationResult($tile, $result, $activatingWorkerGroup, $activationInfo["movedBids"], $destTile);
     }
@@ -672,7 +665,7 @@ class Model {
 
     /** @return array{losingBids:array<int,list<int>>,discardedLots:list<MarketLot>,awardedLots:array<int,int>,collectedWorkers:array<int,list<int>>} */
     public function endSeason(): array {
-        $this->ps->setStartPlayerAwarded(false);
+        $this->allData()->startPlayerAwarded = false;
         $losingBids = $this->returnLosingBids();
         $discardedLots = $this->discardUnbidLots();
         $awardedLots = $this->awardWonTiles();
@@ -681,7 +674,7 @@ class Model {
             $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
         }
         // FIXME: optimize this!
-        $this->hackSaveAll();
+        $this->saveAllData();
 
         return [
             "losingBids" => $losingBids,
@@ -733,10 +726,10 @@ class Model {
         $gotStartPlayer = false;
         if ($lot->type->awardsStartPlayer()) {
             $gotStartPlayer = true;
-            $this->ps->setStartPlayerAwarded(true);
+            $this->allData()->startPlayerAwarded = true;
             $this->setStartPlayerId($winningPlayerId);
         }
-        $this->hackSaveAll();
+        $this->saveAllData();
         return [
             "winningPlayerId" => $winningPlayerId,
             "winningBid" => $winningBid,
@@ -799,7 +792,7 @@ class Model {
         $this->village()->workers()->addGroup($passengers);
         $this->village()->skills()->addSet($cargo);
 
-        $this->hackSaveAll();
+        $this->saveAllData();
 
         return [
             "boat" => $boat,
@@ -815,11 +808,11 @@ class Model {
             throw new InvalidArgumentException("can't move start player until all boats awarded");
         }
         $newStartPlayer = null;
-        if (!$this->ps->getStartPlayerAwarded()) {
+        if (!$this->allData()->startPlayerAwarded) {
             $newStartPlayer = $this->playerOrder[$this->currentStartPlayerId()];
             $this->setStartPlayerId($newStartPlayer);
         }
-        $this->hackSaveAll();
+        $this->saveAllData();
         return $newStartPlayer;
     }
 
@@ -831,7 +824,7 @@ class Model {
         }
         $vt = new VillageTile($tile_id, $tile->type, $rowcol, $orientation, true);
         $this->village()->placeTile($vt);
-        $this->hackSaveAll();
+        $this->saveAllData();
         return $vt;
     }
 
@@ -848,7 +841,7 @@ class Model {
         }
         $tile->setOrientation($orientation);
 
-        $this->hackSaveAll();
+        $this->saveAllData();
         return $tile;
     }
 
@@ -862,7 +855,7 @@ class Model {
             throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
         }
         $result = $this->village()->removePendingTile($tile_id);
-        $this->hackSaveAll();
+        $this->saveAllData();
         return $result;
     }
 
@@ -872,19 +865,20 @@ class Model {
             throw new InvalidArgumentException("all won tiles not placed");
         }
         $result = $this->village()->confirmAllPendingPlacements();
-        $this->hackSaveAll();
+        $this->saveAllData();
         return $result;
     }
 
     public function passTurn(): void {
-        $this->ps->incPasses();
+        $this->allData()->playerPassCount++;
+        $this->saveAllData();
     }
 
     public function numPassed(): int {
-        return $this->ps->numPasses();
+        return $this->allData()->playerPassCount;
     }
 
-    public function hackSaveAll(): void {
+    function saveAllData(): void {
         $this->ps->saveAllData($this->allData());
     }
 }

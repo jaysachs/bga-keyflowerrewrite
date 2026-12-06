@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bga\Games\keyflowerrewrite\Model\{
     ActivationResult,
+    AllGameData,
     BidResult,
     Direction,
     DockTile,
@@ -37,8 +38,8 @@ final class ModelTest extends TestBase {
     private InMemoryStore $ps;
 
     public function setUp(): void {
-        $this->ps = new InMemoryStore();
         $pids = [self::PID1, self::PID2];
+        $this->ps = new InMemoryStore(new AllGameData($pids));
         $data = Model::createNewGame($pids, $this->ps, false);
         $data->market->removeUnbidLots();
         $this->ps->saveAllData($data);

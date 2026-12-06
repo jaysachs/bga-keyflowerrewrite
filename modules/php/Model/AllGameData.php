@@ -27,11 +27,10 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use InvalidArgumentException;
 
 class AllGameData {
     /** @param list<int> $playerIds */
-    public function __construct(public readonly array $playerIds, public ?Season $season)
+    public function __construct(public readonly array $playerIds)
     {
         $this->workerStock = new WorkerStock();
         $this->skillPile = new SkillSet();
@@ -44,7 +43,10 @@ class AllGameData {
 
         $this->market = new Market();
         $this->dock = new Dock();
+        $this->season = null;
     }
+
+    public ?Season $season;
 
     public WorkerStock $workerStock;
 
@@ -63,4 +65,7 @@ class AllGameData {
 
     /** @var array<int,TileType>  id => type */
     public array $discardedTiles = [];
+
+    public int $playerPassCount = 0;
+    public bool $startPlayerAwarded = false;
 }

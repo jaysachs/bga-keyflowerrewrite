@@ -27,16 +27,16 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-use Bga\GameFramework\Db\Globals;
 use Bga\Games\keyflowerrewrite\Utils\Db;
 use InvalidArgumentException;
+use Override;
 
 enum PieceType: string {
     case WORKER = "worker";
     case RESOURCE = "resource";
     case SKILL = "skill";
-    case STARTPLAYER = "start";
     case TILE = "tile";
+    case GLOBAL = "global";
 }
 
 enum LocType: string {
@@ -52,20 +52,22 @@ enum LocType: string {
     case WON = "won";
     case BOX = "box";
     case WINTER = "winter";
+    case GAME = "game";
 }
 
 class DefaultPersistentStore implements PersistentStore {
-    public function __construct(private Db $db, private Globals $globals) {}
+    // FIXME: don't use Globals, but instead use distinguished IDs for global state.
+    /** @param list<int> $playerIds */
+    public function __construct(private Db $db, private array $playerIds) {}
 
-    private const GLOBAL_SEASON = 'season';
-    private const GLOBAL_PASSES = 'passes';
-    private const GLOBAL_START_PLAYER_AWARDED = 'startPlayerAwarded';
+    private const ID_START_PLAYER = 42;
+    private const ID_SEASON = 43;
+    private const ID_PASSES = 44;
+    private const ID_START_AWARDED = 45;
 
+    #[Override]
     public function readAllData(): AllGameData {
-        $playerIds = array_map(fn ($p) => intval($p), $this->db->getSingleFieldList('SELECT player_id FROM player'));
-        /** @var string|null */
-        $seasonString = $this->globals->get(self::GLOBAL_SEASON, null);
-        $result = new AllGameData($playerIds, $seasonString === null ? null : Season::from(strval($seasonString)));
+        $result = new AllGameData($this->playerIds);
 
         /** @var array<int,array<int,list<Worker>>> tile x playerid x workers */
         $bids = [];
@@ -77,10 +79,10 @@ class DefaultPersistentStore implements PersistentStore {
         $tileTypes = [];
 
         /** @var array<int,list<VillageTile>> */
-        $villageTiles = array_fill_keys($playerIds, []);
+        $villageTiles = array_fill_keys($this->playerIds, []);
 
         /** @var array<int,array<int,list<Resource>>> pid * tileid -> resources */
-        $tileResources = array_fill_keys($playerIds, []);
+        $tileResources = array_fill_keys($this->playerIds, []);
 
         // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
         // Instead, break the incoming array in pieces by piece type and then loc_type
@@ -102,8 +104,23 @@ class DefaultPersistentStore implements PersistentStore {
             $loc_pos = intval($row['loc_pos']);
 
             switch ($piece_type) {
-                case PieceType::STARTPLAYER:
-                    $result->villages[$pid]->setHasStartPlayer(true);
+                case PieceType::GLOBAL:
+                    switch ($id) {
+                        case self::ID_SEASON:
+                            $result->season = $subtype == null ? null : Season::from($subtype);
+                            break;
+                        case self::ID_PASSES:
+                            $result->playerPassCount = $loc_id;
+                            break;
+                        case self::ID_START_AWARDED:
+                            $result->startPlayerAwarded = boolval($loc_id);
+                            break;
+                        case self::ID_START_PLAYER:
+                            $result->villages[$pid]->setHasStartPlayer(true);
+                            break;
+                        default:
+                            throw new InvalidArgumentException("unknown global subtype {$subtype}");
+                    }
                     break;
                 case PieceType::TILE:
                     $type = TileType::from($subtype);
@@ -117,7 +134,7 @@ class DefaultPersistentStore implements PersistentStore {
                             $acts[$id] = [[],[],[]];
                             break;
                         case LocType::MARKET:
-                            $bids[$id] = array_fill_keys($playerIds, []);
+                            $bids[$id] = array_fill_keys($this->playerIds, []);
                             $acts[$id] = [];
                             $result->market->addLot(new MarketLot($id, $type));
                             break;
@@ -281,22 +298,6 @@ class DefaultPersistentStore implements PersistentStore {
         return $i === null ? "NULL" : "{$i}";
     }
 
-    /** @param array<int> $ids */
-    private function sqlUpdateLocation(
-        array $ids,
-        LocType $loc_type,
-        ?int $loc_id = null,
-        ?int $loc_pos = null,
-        ?int $pid = null): string {
-        return
-            "UPDATE pieces
-                SET loc_type='{$loc_type->value}',
-                    loc_id={$this->intVal($loc_id)},
-                    player_id={$this->intVal($pid)},
-                    loc_pos={$this->intVal($loc_pos)}
-              WHERE id IN ( " . implode(",", $ids) . " )";
-    }
-
     private function vals(
         int $id,
         PieceType $piece_type,
@@ -362,6 +363,7 @@ class DefaultPersistentStore implements PersistentStore {
             $resources);
     }
 
+    #[Override]
     public function saveAllData(AllGameData $data): void {
         $values = [];
 
@@ -393,7 +395,7 @@ class DefaultPersistentStore implements PersistentStore {
             array_push($values, ... $this->workervals(LocType::VILLAGE, $village->workers(), null, $village->playerId));
             array_push($values, ... $this->skillVals(LocType::VILLAGE, $village->skills(), null, $village->playerId));
             if ($village->hasStartPlayer()) {
-                $values[] = $this->vals(1, PieceType::STARTPLAYER, LocType::VILLAGE, null, null, null, $village->playerId);
+                $values[] = $this->vals(self::ID_START_PLAYER, PieceType::GLOBAL, LocType::GAME, null, null, null, $village->playerId);
             }
             foreach ($village->wonTiles() as $pos => $tile) {
                 $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, null, $pos, $village->playerId);
@@ -402,7 +404,6 @@ class DefaultPersistentStore implements PersistentStore {
                 $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, null, $pos, $village->playerId);
             }
         }
-
         foreach ($data->tilesStock->allTiles() as $pos => $tile) {
             $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::STOCK, $tile->type->value, null, $pos, null);
         }
@@ -410,88 +411,13 @@ class DefaultPersistentStore implements PersistentStore {
             $values[] = $this->vals($id, PieceType::TILE, LocType::BOX, $type->value, null, null, null);
         }
 
-        if (count($values) > 0) {
-            $this->db->execute(
-                "REPLACE INTO `pieces`
-                (id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id)
-                VALUES " . implode(",\n", $values));
-        }
-        if ($data->season !== null) {
-            $this->globals->set(self::GLOBAL_SEASON, $data->season->value);
-        }
-    }
+        $values[] = $this->vals(self::ID_SEASON, PieceType::GLOBAL, LocType::GAME, $data->season?->value, null, null, null);
+        $values[] = $this->vals(self::ID_PASSES, PieceType::GLOBAL, LocType::GAME, null, $data->playerPassCount, null, null);
+        $values[] = $this->vals(self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, null, intval($data->startPlayerAwarded), null, null);
 
-    public function updateActivation(
-        int $player_id,
-        int $tile_id,
-        int $activationPos,
-        WorkerGroup $group,
-        ProductionResult $productionResult,
-        ActivationPayment $payment,
-        ?VillageTile $destTile): void {
-        $this->db->execute($this->sqlUpdateLocation(
-            array_map(fn ($w) => $w->id, $group->allItems()),
-            LocType::TILE, $tile_id, $activationPos, $player_id)
-        );
-        if ($payment->worker) {
-            $this->db->execute($this->sqlUpdateLocation([$payment->worker->id], LocType::BAG));
-        }
-        if ($payment->skill) {
-            $this->db->execute($this->sqlUpdateLocation([$payment->skill->id], LocType::SKILLPILE));
-        }
-        if (!$productionResult->workers->isEmpty()) {
-            $this->db->execute($this->sqlUpdateLocation(
-                array_keys($productionResult->workers->allItems()),
-                LocType::VILLAGE, null, null, $player_id)
-            );
-        }
-        else if (!$productionResult->skills->isEmpty()) {
-            $this->db->execute($this->sqlUpdateLocation(
-                array_map(fn ($w) => $w->id, $productionResult->skills->allItems()),
-                LocType::VILLAGE, null, null, $player_id)
-            );
-        }
-        else if (!$productionResult->resources->isEmpty()) {
-            if ($destTile === null) {
-                throw new InvalidArgumentException("must specify destTile for resource production awards");
-            }
-            $this->db->execute($this->sqlUpdateLocation(
-                array_map(fn ($w) => $w->id, $productionResult->resources->allItems()),
-                LocType::TILE, $destTile->tile_id, null, $player_id)
-            );
-        } else {
-            // FIXME: do nothing for upgrades? or store a global counter of upgrade moves remaining?
-        }
-    }
-
-    public function updateBidWorkerLocations(int $player_id, MarketLot $bidTile, WorkerGroup $newBid): void {
-        $this->db->execute($this->sqlUpdateLocation(
-            array_map(fn ($w) => $w->id, $newBid->allItems()),
-            LocType::MARKET, $bidTile->tile_id, null, $player_id)
-        );
-    }
-
-    public function clearPasses(): void {
-        $this->globals->set(self::GLOBAL_PASSES, 0);
-    }
-
-    public function incPasses(): void {
-        $this->globals->inc(self::GLOBAL_PASSES, 1);
-    }
-
-    public function numPasses(): int {
-        /** @phpstan-ignore argument.type */
-        return intval($this->globals->get(self::GLOBAL_PASSES));
-    }
-
-    public function setStartPlayerAwarded(bool $awarded): void
-    {
-        $this->globals->set(self::GLOBAL_START_PLAYER_AWARDED, $awarded);
-    }
-
-    public function getStartPlayerAwarded(): bool
-    {
-        /** @phpstan-ignore return.type */
-        return $this->globals->get(self::GLOBAL_START_PLAYER_AWARDED, false);
+        $this->db->execute(
+            "REPLACE INTO `pieces`
+            (id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id)
+            VALUES " . implode(",\n", $values));
     }
 }
