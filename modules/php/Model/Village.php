@@ -138,7 +138,7 @@ class Village {
             throw new InvalidArgumentException("tile {$tile->tile_id}:{$tile->type->value} cannot be placed at {$tile->rowcol} facing {$tile->orientation()->value}");
         }
         $this->tiles[$tile->rowcol] = $tile;
-        $this->wonTiles = array_values(array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id));
+        $this->wonTiles = array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id);
     }
 
     public function setHasStartPlayer(bool $hasStart): void {
