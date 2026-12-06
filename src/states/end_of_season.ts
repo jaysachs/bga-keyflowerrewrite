@@ -4,7 +4,11 @@ import { MarketComponent } from "../components/market";
 import { PanelsComponent } from "../components/panels";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
-import { Boat, KFGameDatas, KFPlayer, Skill, Worker } from "../kfdata";
+import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
+import { andList, chooseTile, fromPendingUnplaced, isPlaced, nextOrientation, placementText, returnNote, returning, stillToPlace } from "../libs/placement";
+import { playingPlayerId } from "../libs/players";
+import { Html } from "../libs/html";
+import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
@@ -197,23 +201,193 @@ export class TurnOrderAndUnloadBoatsState extends BaseState<any> {
 }
 
 /**
- * Placing won tiles (#68's ExpandVillages) isn't built yet on either side: for now a Confirm button,
- * so a game can go on to the next season. Everyone places at once, and BGA marks the players active
- * only after entering the state, so the button follows activation changes too (on a reload, the
- * players are already active on entering).
+ * Placing won tiles, the public part (#91): everyone places at once, each in their own private
+ * PlaceWonTiles step; this is where players wait, before and after theirs ("Players are placing their
+ * won tiles", from the server).
  */
 export class ExpandVillagesState extends BaseState<any> {
+}
+
+/**
+ * Placing won tiles (#73, #92), your private step, as in the mockup's "Placing tiles" step: the server
+ * sends you your won tiles with where each fits, in the args and again with each of your placement
+ * messages, and the client draws what it's told. Choose a won tile, then a spot ("Place here"); a placed
+ * tile stays chosen, to turn it (only to orientations that fit), move it or return it. Return names every
+ * tile that goes back with it. Confirm needs every tile placed; then you're back in the public step,
+ * waiting for the others.
+ */
+export class PlaceWonTilesState extends BaseState<any> {
+
+    private tiles: WonTilePlacement[] = [];
+    private selected: number | null = null;
+    private flash = '';
+
+    constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
+        private villages: VillageComponent, private translations: TranslationComponent) {
+        super(bga, animationManager);
+    }
+
     override onEnteringState(args: any, isCurrentPlayerActive: boolean): void {
-        this.showConfirm(isCurrentPlayerActive);
+        this.load(args);
+        this.show();
     }
 
-    override onPlayerActivationChange(args: any, isCurrentPlayerActive: boolean): void {
-        super.onPlayerActivationChange(args, isCurrentPlayerActive);
-        this.showConfirm(isCurrentPlayerActive);
+    override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
+        this.joinVillage();
     }
 
-    private showConfirm(active: boolean): void {
+    /** Your placed tiles join your village, confirmed (on placementsConfirmed, or when the step ends). */
+    private joinVillage(): void {
+        const me = playingPlayerId(this.bga), village = me == null ? undefined : this.bga.gameui.gamedatas.villages[me];
+        if (village && this.tiles.some(isPlaced)) {
+            const have = new Set(village.tiles.map(t => t.tile_id));
+            const placedIds = new Set(this.tiles.filter(isPlaced).map(t => t.tile_id));
+            village.tiles = [...village.tiles.map(t => placedIds.has(t.tile_id) ? { ...t, pending: false } : t),
+                ...this.tiles.filter(t => isPlaced(t) && !have.has(t.tile_id)).map(t => ({
+                tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol!, orientation: t.orientation ?? 1, activations: [], resources: [], pending: false }))];
+            village.won_tiles = (village.won_tiles ?? []).filter(t => !placedIds.has(t.tile_id));
+        }
+        this.tiles = [];
+        this.selected = null;
+        this.villages.setPlacement(null);
+        document.getElementById('kf_wonbar')?.remove();
+    }
+
+    /**
+     * #92's placement messages go to everyone, with the placer's fresh args: yours replace ours; another
+     * player's tile appears, turns or goes back in their village (dashed until they confirm). A take-back
+     * lists in `others` the tiles that go back with it.
+     */
+    async notif_tilePlaced(args: any) { this.placementNews(args); }
+    async notif_tileRotate(args: any) { this.placementNews(args); }
+    async notif_tileReturned(args: any) { this.placementNews(args, true); }
+
+    /** #92: a player confirmed their placements; their dashed outlines go. */
+    async notif_placementsConfirmed(args: { player_id: number, tile_ids: number[] }) {
+        if (args.player_id == playingPlayerId(this.bga)) {
+            this.joinVillage();
+            return;
+        }
+        this.villages.updatePlacements(Number(args.player_id), { confirmed: args.tile_ids });
+    }
+
+    /** One of #92's public placement messages: yours update your placing; another player's, their village. */
+    private placementNews(args: any, returned = false): void {
+        const pid = Number(args.player_id);
+        if (pid == playingPlayerId(this.bga)) {
+            this.flash = '';   // a message about the last attempt no longer applies
+            this.load(args);
+            if (this.tiles.length) { this.show(); }
+            return;
+        }
+        if (!returned && args.rowcol != null) {
+            this.villages.updatePlacements(pid, { placed: { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] } });
+        } else {
+            const others = (args.others ?? []).map((o: any) => Number(o.tile_id ?? o));
+            this.villages.updatePlacements(pid, { removed: [Number(args.tile_id), ...others] });
+        }
+    }
+
+    /** Your won tiles, from #92's `pending` (placed, not confirmed) and `unplaced` (private args come as _private). */
+    private load(args: any): void {
+        const data = args?._private ?? args;
+        if (data?.pending !== undefined && data?.unplaced !== undefined) {
+            this.tiles = fromPendingUnplaced(data.pending, data.unplaced);
+        }
+        this.selected = chooseTile(this.tiles, this.selected);
+    }
+
+    private name = (t: WonTilePlacement) => this.translations.tileName(t.tiletype);
+
+    private show(): void {
+        const me = playingPlayerId(this.bga);
+        if (me == null) { return; }
+        this.villages.setPlacement({
+            playerId: me, tiles: this.tiles, selected: this.selected, done: false,
+            onPickWon: id => this.choose(id),
+            onPickPlaced: id => this.choose(id),
+            onSpot: rowcol => this.place(rowcol),
+            onTurn: id => this.turn(id),
+        });
+        this.showButtons();
+    }
+
+    private choose(tileId: number): void {
+        this.selected = tileId;
+        this.flash = '';
+        this.show();
+    }
+
+    private showButtons(): void {
         this.bga.statusBar.removeActionButtons();
-        if (active) { this.bga.statusBar.addActionButton(_('Confirm'), () => this.bga.actions.performAction('actConfirm')); }
+        const text = this.flash || placementText(this.tiles, this.selected, this.name);
+        const note = this.selected != null ? returnNote(this.tiles, this.selected, this.name) : '';
+        if (text) { this.bga.statusBar.setTitle([text, note].filter(x => x).join(' ')); }
+        this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
+        const goes = this.selected != null ? returning(this.tiles, this.selected) : [];
+        if (goes.length) {
+            this.bga.statusBar.addActionButton(_('Return ${tiles}').replace('${tiles}', andList(goes.map(this.name))),
+                () => this.giveBack(this.selected!), { color: 'alert', classes: 'kf_return' });
+        }
+        this.showWonBar();
+    }
+
+    /**
+     * Phones, as in the mockup: your won tiles to place, as small buttons in the status bar, so you don't
+     * scroll between the strip above your village and the spots. The CSS shows it on phones only.
+     */
+    private showWonBar(): void {
+        document.getElementById('kf_wonbar')?.remove();
+        if (!this.tiles.length) { return; }   // nothing won this season
+        const left = this.tiles.filter(t => !isPlaced(t));
+        const bar = Html.div({ id: 'kf_wonbar', classes: 'kf_wonbar', attrs: { role: 'group', 'aria-label': _('Won this season') } },
+            Html.span({ classes: 'kf_wonbar_label', text: left.length ? _('Won:') : _('All placed') }),
+            ...left.map(t => {
+                const chosen = this.selected == t.tile_id;
+                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(t),
+                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(t) } },
+                    Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
+                    hexMark(chosen));
+                b.addEventListener('click', () => this.choose(t.tile_id));
+                return b;
+            }));
+        document.getElementById('generalactions')?.append(bar);
+    }
+
+    private async place(rowcol: number): Promise<void> {
+        const t = this.tiles.find(x => x.tile_id == this.selected);
+        const spot = t?.spots.find(sp => sp.rowcol == rowcol);
+        if (!t || !spot) { return; }
+        // Moving a placed tile: back to the strip, then to its new spot (#92 has no separate move). The server
+        // has answered the take-back by then, but BGA keeps the interface locked until its messages are
+        // handled, so the placing skips that check (else: "Please wait, an action is already in progress").
+        const moving = isPlaced(t);
+        if (moving) { await this.bga.actions.performAction('actUnplaceTile', { tile_id: t.tile_id }); }
+        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] },
+            moving ? { checkAction: false } : undefined);
+        this.villages.focus(`kf_tile_${t.tile_id}`);
+    }
+
+    private turn(tileId: number): void {
+        const t = this.tiles.find(x => x.tile_id == tileId);
+        const next = t ? nextOrientation(t) : null;
+        if (t && next != null) {
+            this.bga.actions.performAction('actRotateTile', { tile_id: tileId, orientation: next });
+        }
+    }
+
+    private giveBack(tileId: number): void {
+        this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId });
+    }
+
+    private confirm(): void {
+        const left = stillToPlace(this.tiles);
+        if (left.length) {
+            this.flash = _('Place ${tiles} before confirming.').replace('${tiles}', andList(left.map(this.name)));
+            this.selected = left[0]!.tile_id;
+            this.show();
+            return;
+        }
+        this.bga.actions.performAction('actConfirm');
     }
 }

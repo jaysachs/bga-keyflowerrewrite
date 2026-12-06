@@ -29,6 +29,31 @@ export interface VillageTile {
     activations: Activations;
     /** What's on the tile: products made there, and resources moved or sent to it (Home gets the market's). */
     resources: Resource[];
+    /** Placed this season and not confirmed yet (#92): drawn with a dashed outline, for everyone. */
+    pending?: boolean;
+}
+
+/** A spot where a won tile fits, with the orientations that fit there (#73). */
+export interface PlacementSpot {
+    rowcol: number;
+    orientations: number[];
+}
+
+/**
+ * A tile you won this season, while you place them (#73), sent to you only, in the state's args and
+ * again after each of your actions: where it can go, where it is once placed (not confirmed until you
+ * confirm), and which other tiles would go back with it.
+ */
+export interface WonTilePlacement {
+    tile_id: number;
+    tiletype: TileType;
+    /** Where you've placed it, and turned it; null while it's in your "Won this season" strip. */
+    rowcol?: number | null;
+    orientation?: number | null;
+    /** Where it fits: to place it, or to move it once placed. */
+    spots: PlacementSpot[];
+    /** Tiles that connect only through this one, so would go back with it. */
+    returns_with?: number[];
 }
 
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
@@ -47,6 +72,8 @@ export type Market = MarketLot[];
 export interface Boat {
     id: number;
     boattype: string;
+    /** The player who took this boat this season, 0 while nobody has (#84). */
+    taken_by?: number;
     passengers: Worker[];
     cargo: {id:number; type: SkillType}[];
 }
