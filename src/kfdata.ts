@@ -56,11 +56,6 @@ export interface WonTilePlacement {
     returns_with?: number[];
 }
 
-/** What placing won tiles sends you (#73). */
-export interface PlacementArgs {
-    won_tiles: WonTilePlacement[];
-}
-
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 /** A tile up for auction in the market, with the bids on it. */
 export interface MarketLot {

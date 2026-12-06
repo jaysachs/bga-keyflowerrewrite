@@ -1,4 +1,4 @@
-import { PlacementSpot, StockTile, WonTilePlacement } from "../kfdata";
+import { PlacementSpot, WonTilePlacement } from "../kfdata";
 
 /**
  * Placing won tiles (#73), the parts that need no page: what the status bar says, what the Return
@@ -48,15 +48,11 @@ export function chooseTile(tiles: WonTilePlacement[], wanted: number | null): nu
  * The status bar while you place, as in the mockup: what's done so far, then what you can do with the
  * chosen tile. Tile names come from `name`, already translated.
  */
-export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string, canChange = true): string {
+export function placementText(tiles: WonTilePlacement[], selected: number | null, name: (t: WonTilePlacement) => string): string {
     const placed = tiles.filter(isPlaced), left = tiles.filter(t => !isPlaced(t));
     const sel = tiles.find(t => t.tile_id == selected);
     if (!tiles.length) { return _('No tiles to place this season'); }
     const done = placed.length ? _('Not confirmed: ${tiles} placed.').replace('${tiles}', andList(placed.map(name))) : '';
-    // A server that can't move or take back placed tiles yet (#91's first version): just what's next
-    if (!canChange && (!sel || isPlaced(sel))) {
-        return (left[0] ? `${done} ${_('Now choose a spot for ${tile}.').replace('${tile}', name(left[0]))}` : `${done} ${_('Confirm when you\'re ready.')}`).trim();
-    }
     if (!sel) {
         return placed.length ? `${done} ${_('Tap a tile to move it, or confirm.')}` : '';
     }
@@ -84,24 +80,6 @@ export function returnNote(tiles: WonTilePlacement[], tileId: number, name: (t: 
 /** Confirm needs every won tile placed: which aren't yet. */
 export function stillToPlace(tiles: WonTilePlacement[]): WonTilePlacement[] {
     return tiles.filter(t => !isPlaced(t));
-}
-
-/** What #91's first version sends: the tiles not placed yet, each with where it fits. */
-export interface PossiblePlacement {
-    tile_id: number;
-    placements: PlacementSpot[];
-}
-
-/**
- * #91's data in the shape the client draws: the tiles you've placed (from its tilePlaced messages, final
- * for now: no turning, moving or returning yet), then those still to place. Names come from your won tiles.
- */
-export function fromPossible(possible: PossiblePlacement[], won: StockTile[], placed: WonTilePlacement[]): WonTilePlacement[] {
-    const type = (id: number) => won.find(w => w.tile_id == id)?.tiletype ?? '';
-    return [
-        ...placed.filter(t => !possible.some(p => p.tile_id == t.tile_id)),
-        ...possible.map(p => ({ tile_id: p.tile_id, tiletype: type(p.tile_id), rowcol: null, orientation: null, spots: p.placements })),
-    ];
 }
 
 /** What #92 sends: tiles you've placed (not confirmed yet) and tiles still to place, each with where it fits. */

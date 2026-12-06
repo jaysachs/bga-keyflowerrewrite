@@ -20,8 +20,6 @@ export interface PlacementView {
     tiles: WonTilePlacement[];
     selected: number | null;
     done: boolean;
-    /** Whether placed tiles can still be moved, turned or returned (not with #91's first version). */
-    canChange?: boolean;
     onPickWon(tileId: number): void;
     onPickPlaced(tileId: number): void;
     onSpot(rowcol: number): void;
@@ -306,7 +304,7 @@ export class VillageComponent extends BaseComponent<any> {
      */
     private placedDivs(t: WonTilePlacement, row: number, col: number, pv: PlacementView, goesBack: boolean): HTMLElement[] {
         const name = this.translations.tileName(t.tiletype);
-        const fixed = pv.done || pv.canChange === false;
+        const fixed = pv.done;
         const chosen = !fixed && pv.selected == t.tile_id;
         const pos = [`--kf-row: ${row}`, `--kf-col: ${col}`];
         const el = Html.div({ id: `kf_tile_${t.tile_id}`, classes: ['kf_tile', 'kf_placed', fixed ? '' : 'kf_selectable'],
