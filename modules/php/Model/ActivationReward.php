@@ -61,4 +61,29 @@ enum ActivationReward: string {
     case UPGRADE_6 = "upgrade6";
 
     case NONE = "none";
+
+    public function isResource(): bool {
+        return !$this->isUpgrade() && !$this->isWorker() && !$this->isSkill() && $this !== self::NONE;
+    }
+
+    public function isUpgrade(): bool {
+        return match ($this) {
+            self::UPGRADE_1, self::UPGRADE_2, self::UPGRADE_3, self::UPGRADE_4, self::UPGRADE_5, self::UPGRADE_6 => true,
+            default => false
+        };
+    }
+
+    public function isWorker(): bool {
+        return match ($this) {
+            self::WORKER_ANY, self::WORKER_ANY_2, self::WORKER_ANY_3, self::WORKER_GREEN, self::WORKER_GREEN_2 => true,
+            default => false
+        };
+    }
+
+    public function isSkill(): bool {
+        return match ($this) {
+            self::SKILL_ANY, self::SKILL_ANY_2, self::SKILL_ANY_3 => true,
+            default => false
+        };
+    }
 }

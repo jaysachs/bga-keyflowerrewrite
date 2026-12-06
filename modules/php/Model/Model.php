@@ -42,7 +42,7 @@ class Model {
 
     private ?AllGameData $_allData = null;
 
-    private function allData(): AllGameData {
+    public function allData(): AllGameData {
         if ($this->_allData === null) {
             $this->_allData = $this->ps->readAllData();
         }
