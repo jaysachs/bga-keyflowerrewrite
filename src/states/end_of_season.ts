@@ -214,6 +214,8 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     private tiles: WonTilePlacement[] = [];
     private selected: number | null = null;
     private flash = '';
+    /** A tile just returned: once it's back in your strip, the keyboard goes to it, to place it again. */
+    private refocus: number | null = null;
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private villages: VillageComponent, private translations: TranslationComponent) {
@@ -280,6 +282,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         this.flash = ''; // a message about the last attempt no longer applies
         this.load(args);
         if (this.tiles.length) { this.show(); }
+        if (this.refocus != null) { this.focusReturned(this.refocus); }
         return true;
     }
 
@@ -363,7 +366,15 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private giveBack(tileId: number): void {
-        this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId });
+        this.refocus = tileId;
+        this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }).catch(() => { this.refocus = null; });
+    }
+
+    /** The Return button is gone: focus the returned tile, still chosen, in your strip (or the status bar's on phones). */
+    private focusReturned(tileId: number): void {
+        this.refocus = null;
+        const candidates = [document.getElementById(`kf_won_tile_${tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
+        candidates.find(el => el && el.offsetParent != null)?.focus({ preventScroll: true });
     }
 
     private confirm(): void {
