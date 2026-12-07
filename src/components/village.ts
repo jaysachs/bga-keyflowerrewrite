@@ -64,7 +64,8 @@ export class VillageComponent extends BaseComponent<any> {
     private refreshMarks(): void {
         Object.values(this.bga.gameui.gamedatas.villages).flatMap(v => v.tiles).forEach(t => {
             const el = document.getElementById(`kf_tile_${t.tile_id}`);
-            if (!el) { return; }
+            // Your tiles placed and not confirmed (in the game data after a reload) are drawn, labelled and chosen by placedDivs
+            if (!el || el.classList.contains('kf_placed')) { return; }
             const can = this.selectable.has(t.tile_id), chosen = this.selected == t.tile_id;
             el.classList.toggle('kf_selectable', can);
             // Every tile is a button: a choosable one is chosen, the others show their rules (keyflower.ts)
