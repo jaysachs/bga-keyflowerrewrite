@@ -426,6 +426,11 @@ html {
    the screen stops at the screen's width (max-width above) and scrolls sideways; its name stays in place */
 .kf_village_scroll {
     overflow-x: auto;
+    /* Room for the outline on tiles at the village's edge (drawn on the hex's edge, up to 4.5px outside it),
+       which the scrolling box would cut; sideways it takes the village's own padding, so the tiles stay
+       in line with the name */
+    padding: 6px;
+    margin: 0 -6px;
 }
 
 /* The tiles won this season, waiting to be placed (village.ts), as in the mockup: a box in the player's
