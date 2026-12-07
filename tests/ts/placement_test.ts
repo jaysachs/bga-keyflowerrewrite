@@ -58,11 +58,12 @@ describe('placing won tiles', () => {
         const fresh = tiles().map(t => ({ ...t, rowcol: null, orientation: null }));
         assert.equal(placementText(fresh, 1, name), 'Place your won tiles: choose a spot for Brewer');
         assert.equal(placementText(tiles(), 3, name), 'Not confirmed: Brewer and Carpenter placed. Now choose a spot for Mason.');
-        assert.equal(placementText(tiles(), 1, name), 'Not confirmed: Brewer and Carpenter placed. Turn, move or return Brewer, or choose Mason next.');
-        assert.equal(placementText(tiles(), 2, name), 'Not confirmed: Brewer and Carpenter placed. Move or return Carpenter, or choose Mason next.');
+        assert.equal(placementText(tiles(), 1, name), 'Not confirmed: Brewer and Carpenter placed. Turn or return Brewer, or choose Mason next.');
+        assert.equal(placementText(tiles(), 2, name), 'Not confirmed: Brewer and Carpenter placed. Choose Mason next, or return Carpenter to place it elsewhere.');
         const all = tiles().map(t => ({ ...t, rowcol: t.rowcol ?? 5052, orientation: t.orientation ?? 1 }));
-        assert.equal(placementText(all, 2, name), 'Not confirmed: Brewer, Carpenter and Mason placed. Move or return Carpenter, then confirm.');
-        assert.equal(placementText(all, null, name), 'Not confirmed: Brewer, Carpenter and Mason placed. Tap a tile to move it, or confirm.');
+        assert.equal(placementText(all, 2, name), 'Not confirmed: Brewer, Carpenter and Mason placed. Confirm, or return Carpenter to place it elsewhere.');
+        assert.equal(placementText(all, 1, name), 'Not confirmed: Brewer, Carpenter and Mason placed. Turn or return Brewer, then confirm.');
+        assert.equal(placementText(all, null, name), 'Not confirmed: Brewer, Carpenter and Mason placed. Confirm, or tap a placed tile to turn or return it.');
     });
 
     it('confirms only once every tile is placed', () => {
@@ -74,25 +75,21 @@ describe('placing won tiles', () => {
     });
 
     it('reads #92: placed tiles with their spot, turns and dependencies, then the tiles still to place', () => {
-        const tiles = fromPendingUnplaced(
-            [{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [{ rowcol: 5149, orientations: [1] }], dependencies: [2], orientations: [2, 5] },
-             { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, placements: [], dependencies: [], orientations: [1] }],
-            [{ tile_id: 3, tiletype: 'mason', placements: [{ rowcol: 5052, orientations: [1, 4] }] }]);
+        const tiles = fromPendingUnplaced({
+            pending: [{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [{ rowcol: 5149, orientations: [1] }], dependencies: [2], orientations: [2, 5] },
+                      { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, placements: [], dependencies: [], orientations: [1] }],
+            unplaced: [{ tile_id: 3, tiletype: 'mason', placements: [{ rowcol: 5052, orientations: [1, 4] }] }] });
         assert.deepEqual(tiles.map(t => [t.tile_id, t.rowcol]), [[1, 4951], [2, 4852], [3, null]]);
         assert.equal(nextOrientation(tiles[0]!), 5, 'turns through the orientations #92 lists');
         assert.equal(nextOrientation(tiles[1]!), null);
         assert.deepEqual(returning(tiles, 1).map(t => t.tile_id), [1, 2]);
-        assert.deepEqual(tiles[0]!.spots.map(s => s.rowcol), [4951, 5149], 'its own spot, then where it could move');
+        assert.deepEqual(tiles[0]!.spots, [{ rowcol: 4951, orientations: [2, 5] }], 'a placed tile: only its own spot');
+        assert.deepEqual(tiles[2]!.spots.map(s => s.rowcol), [5052]);
     });
 
-    it('reads #92\'s lists also when they come keyed by tile id', () => {
-        const tiles = fromPendingUnplaced({ '1': { tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [], dependencies: [], orientations: [2] } } as any, []);
-        assert.deepEqual(tiles.map(t => t.tile_id), [1]);
-    });
-
-    it('treats a tile listed both as placed and still to place as back in the strip', () => {
-        const tiles = fromPendingUnplaced([{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [], dependencies: [], orientations: [2] }],
-            [{ tile_id: 1, tiletype: 'brewer', placements: [] }]);
-        assert.deepEqual(tiles.map(t => [t.tile_id, t.rowcol]), [[1, null]]);
+    it('keeps a returned tile chosen, to place it again', () => {
+        const back = tiles().map(t => t.tile_id == 2 ? { ...t, rowcol: null, orientation: null, spots: [{ rowcol: 5052, orientations: [1] }] } : t);
+        assert.equal(chooseTile(back, 2), 2);
+        assert.equal(placementText(back, 2, name), 'Not confirmed: Brewer placed. Now choose a spot for Carpenter.');
     });
 });

@@ -10,9 +10,11 @@ import { playingPlayerId, seatOrder } from "../libs/players";
 import { START_PLAYER_CHANGED } from "./panels";
 import { resourceCounts } from "../libs/resources";
 import { isPlaced, orientationsHere, returning } from "../libs/placement";
+import * as VillageData from "../libs/villagedata";
+import { VillageGrid } from "../libs/villagedata";
 
 /**
- * While you place your won tiles (ExpandVillagesState): your won tiles as the server last sent them,
+ * While you place your won tiles (PlaceWonTilesState): your won tiles as the server last sent them,
  * which one is chosen, and what a tap does. Done: confirmed, drawn as placed with nothing to tap.
  */
 export interface PlacementView {
@@ -22,6 +24,7 @@ export interface PlacementView {
     done: boolean;
     onPickWon(tileId: number): void;
     onPickPlaced(tileId: number): void;
+    /** A spot for the chosen tile, which is still to place (to move a placed tile, you return it, then place it again). */
     onSpot(rowcol: number): void;
     onTurn(tileId: number): void;
 }
@@ -94,34 +97,49 @@ export class VillageComponent extends BaseComponent<any> {
         const gamedatas = this.bga.gameui.gamedatas;
         const old = document.getElementById(`kf_village_${playerId}`);
         const village = gamedatas.villages[playerId], player = gamedatas.players[playerId];
-        if (!old || !village || !player) { return; }
+        if (!old || !village || !player) { console.error(`redrawVillage: no village drawn for player ${playerId}`); return; }
         const focused = document.activeElement?.id;
         old.replaceWith(this.villageDiv(village, player));
         this.refreshMarks();
         if (focused) { document.getElementById(focused)?.focus({ preventScroll: true }); }
     }
 
-    /**
-     * Another player's placements as they happen (#92: placements are public, marked pending until confirmed):
-     * a tile placed or turned, tiles taken back, or all of theirs confirmed. Keeps the game data in step.
+    /*
+     * Another player's placements as they happen (#92: placements are public, marked pending until
+     * confirmed). Your own village takes a different path while you place: it's drawn from your private
+     * args (setPlacement), which also give the spots, Turn and what goes back with Return; these draw
+     * only the tiles, dashed until confirmed. Each keeps the game data in step, then redraws the village.
      */
-    public updatePlacements(playerId: number, change: { placed?: VillageTile, removed?: number[], confirmed?: number[] }): void {
-        const village = this.bga.gameui.gamedatas.villages[playerId];
+
+    /** A tile placed or turned in another player's village, not confirmed yet. */
+    public showPlaced(playerId: number, tile: VillageTile): void {
+        const village = this.village(playerId);
         if (!village) { return; }
-        if (change.placed) {
-            const t = change.placed;
-            village.tiles = [...village.tiles.filter(x => x.tile_id != t.tile_id), { ...t, pending: true, activations: t.activations ?? [], resources: t.resources ?? [] }];
-            village.won_tiles = (village.won_tiles ?? []).filter(w => w.tile_id != t.tile_id);
-        }
-        if (change.removed?.length) {
-            const gone = village.tiles.filter(x => change.removed!.includes(x.tile_id));
-            village.tiles = village.tiles.filter(x => !change.removed!.includes(x.tile_id));
-            village.won_tiles = [...(village.won_tiles ?? []), ...gone.map(g => ({ tile_id: g.tile_id, tiletype: g.tiletype }))];
-        }
-        if (change.confirmed?.length) {
-            village.tiles = village.tiles.map(x => change.confirmed!.includes(x.tile_id) ? { ...x, pending: false } : x);
-        }
+        VillageData.addVillageTile(village, { ...tile, pending: true });
+        VillageData.removeWonTile(village, tile.tile_id);
         this.redrawVillage(playerId);
+    }
+
+    /** Tiles another player took back: out of their village, into their won tiles. */
+    public showReturned(playerId: number, tileIds: number[]): void {
+        const village = this.village(playerId);
+        if (!village) { return; }
+        VillageData.removeVillageTiles(village, tileIds).forEach(t => VillageData.addWonTile(village, t));
+        this.redrawVillage(playerId);
+    }
+
+    /** Another player confirmed their placements: the dashed outlines go. */
+    public showConfirmed(playerId: number, tileIds: number[]): void {
+        const village = this.village(playerId);
+        if (!village) { return; }
+        VillageData.confirmVillageTiles(village, tileIds);
+        this.redrawVillage(playerId);
+    }
+
+    private village(playerId: number): Village | undefined {
+        const village = this.bga.gameui.gamedatas.villages[playerId];
+        if (!village) { console.error(`No village for player ${playerId}`); }
+        return village;
     }
 
     /** Moves the keyboard focus to an element of a village, e.g. the tile just placed. */
@@ -157,22 +175,15 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     private villageDiv(village: Village, player: KFPlayer): HTMLElement {
-        // Tiles are placed relative to Home, so tiles left of or above it have negative rows and
-        // columns. Each tile gets its row and column counted from the village's top-left instead,
-        // and the map is sized to the village's span. The CSS turns rows and columns into positions.
-        // While placing: your placed (not confirmed) tiles and the spots for the chosen one count too
+        // While placing: your placed (not confirmed) tiles, and the spots for the chosen tile if it's still to place
         const pv = this.placement?.playerId == village.player_id ? this.placement : null;
         const placed = pv ? pv.tiles.filter(isPlaced) : [];
         const chosen = pv && !pv.done ? pv.tiles.find(t => t.tile_id == pv.selected) : undefined;
-        const spots = chosen ? chosen.spots.filter(sp => sp.rowcol != chosen.rowcol) : [];
+        const spots = chosen && !isPlaced(chosen) ? chosen.spots : [];
         const goingBack = new Set(chosen ? returning(pv!.tiles, chosen.tile_id).map(t => t.tile_id) : []);
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
         const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.tiles.some(w => w.tile_id == t.tile_id)) : village.tiles;
-        const all = [...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)].map(rc => RowCol.unpack(rc));
-        const rcs = tiles.map(t => RowCol.unpack(t.rowcol));
-        const minRow = Math.min(...all.map(rc => rc.row)), maxRow = Math.max(...all.map(rc => rc.row));
-        const minCol = Math.min(...all.map(rc => rc.col)), maxCol = Math.max(...all.map(rc => rc.col));
-        const at = (rowcol: number) => { const rc = RowCol.unpack(rowcol); return [rc.row - minRow, rc.col - minCol] as const; };
+        const grid = VillageGrid.around([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)]);
 
         return Html.div({
                 id: `kf_village_${village.player_id}`,
@@ -192,11 +203,11 @@ export class VillageComponent extends BaseComponent<any> {
             Html.div({ classes: 'kf_village_scroll' },
                 Html.div({
                         classes: 'kf_village_map',
-                        style: [`--kf-row-span: ${maxRow - minRow}`, `--kf-col-span: ${maxCol - minCol}`],
+                        style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
-                    ...tiles.flatMap((t, i) => this.tileDivs(t, rcs[i]!.row - minRow, rcs[i]!.col - minCol)),
-                    ...placed.flatMap(t => this.placedDivs(t, ...at(t.rowcol!), pv!, goingBack.has(t.tile_id))),
-                    ...spots.map(sp => this.spotDiv(chosen!, sp, ...at(sp.rowcol), pv!))
+                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col); }),
+                    ...placed.flatMap(t => this.placedDivs(t, grid.at(t.rowcol!), pv!, goingBack.has(t.tile_id))),
+                    ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!))
                 )
             )
         );
@@ -298,15 +309,15 @@ export class VillageComponent extends BaseComponent<any> {
 
     /**
      * A tile you've placed and not confirmed yet: at its spot and orientation, with a dashed outline
-     * (solid and thicker once chosen); tap it to turn, move or return it. Turn sits on the chosen one
+     * (solid and thicker once chosen); tap it to turn or return it. Turn sits on the chosen one
      * when it fits more than one way. Tiles that would go back with the chosen one get a mark that shows
      * while Return is hovered or focused.
      */
-    private placedDivs(t: WonTilePlacement, row: number, col: number, pv: PlacementView, goesBack: boolean): HTMLElement[] {
+    private placedDivs(t: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean): HTMLElement[] {
         const name = this.translations.tileName(t.tiletype);
         const fixed = pv.done;
         const chosen = !fixed && pv.selected == t.tile_id;
-        const pos = [`--kf-row: ${row}`, `--kf-col: ${col}`];
+        const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
         const el = Html.div({ id: `kf_tile_${t.tile_id}`, classes: ['kf_tile', 'kf_placed', fixed ? '' : 'kf_selectable'],
             attrs: { 'data-kf-tile': t.tiletype, 'data-kf-rowcol': String(t.rowcol), 'data-kf-orientation': String(t.orientation ?? 1) },
             style: pos, title: name });
@@ -331,23 +342,23 @@ export class VillageComponent extends BaseComponent<any> {
         return out;
     }
 
-    /** A spot where the chosen tile fits: "Place here" (or "Move here" for one already placed). */
-    private spotDiv(t: WonTilePlacement, spot: PlacementSpot, row: number, col: number, pv: PlacementView): HTMLElement {
+    /** A spot where the chosen tile fits: "Place here". */
+    private spotDiv(t: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView): HTMLElement {
         const name = this.translations.tileName(t.tiletype);
         const b = Html.button({ id: `kf_spot_${spot.rowcol}`, classes: 'kf_spot',
-                attrs: { type: 'button', 'aria-label': (isPlaced(t) ? _('Move ${tile} here') : _('Place ${tile} here')).replace('${tile}', name) },
-                style: [`--kf-row: ${row}`, `--kf-col: ${col}`] },
+                attrs: { type: 'button', 'aria-label': _('Place ${tile} here').replace('${tile}', name) },
+                style: [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`] },
             hexMark(false),
-            Html.span({ text: isPlaced(t) ? _('Move here') : _('Place here') }));
+            Html.span({ text: _('Place here') }));
         b.addEventListener('click', () => pv.onSpot(spot.rowcol));
         return b;
     }
 
     /** A tile won at the end of the season, added to the player's strip; returns it, to fly it there. */
     public addWonTile(playerId: number, tile: StockTile): HTMLElement | undefined {
-        const village = this.bga.gameui.gamedatas.villages[playerId];
-        if (!village) { console.error(`addWonTile: no village for ${playerId}`); return undefined; }
-        village.won_tiles = [...(village.won_tiles ?? []), tile];
+        const village = this.village(playerId);
+        if (!village) { return undefined; }
+        VillageData.addWonTile(village, tile);
         document.getElementById(`kf_won_${playerId}`)?.replaceWith(this.wonStrip(village));
         return document.getElementById(`kf_won_tile_${tile.tile_id}`) ?? undefined;
     }

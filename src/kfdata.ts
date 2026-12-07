@@ -50,7 +50,7 @@ export interface WonTilePlacement {
     /** Where you've placed it, and turned it; null while it's in your "Won this season" strip. */
     rowcol?: number | null;
     orientation?: number | null;
-    /** Where it fits: to place it, or to move it once placed. */
+    /** Where it fits: where it can be placed, or, once placed, its own spot with the turns that fit there. */
     spots: PlacementSpot[];
     /** Tiles that connect only through this one, so would go back with it. */
     returns_with?: number[];

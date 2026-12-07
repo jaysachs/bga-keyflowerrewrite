@@ -1,4 +1,4 @@
-import { PlacementSpot, WonTilePlacement } from "../kfdata";
+import { PlacementSpot, StockTile, TileType, WonTilePlacement } from "../kfdata";
 
 /**
  * Placing won tiles (#73), the parts that need no page: what the status bar says, what the Return
@@ -36,8 +36,8 @@ export function returning(tiles: WonTilePlacement[], tileId: number): WonTilePla
 }
 
 /**
- * Which tile to have chosen: the one asked for if it's still won, else the first one not placed yet,
- * else nothing (everything is placed: tap a tile to move it).
+ * Which tile to have chosen: the one asked for if it's still won (a tile you return stays chosen, so
+ * you can place it again elsewhere), else the first one not placed yet, else nothing.
  */
 export function chooseTile(tiles: WonTilePlacement[], wanted: number | null): number | null {
     if (wanted != null && tiles.some(t => t.tile_id == wanted)) { return wanted; }
@@ -54,17 +54,24 @@ export function placementText(tiles: WonTilePlacement[], selected: number | null
     if (!tiles.length) { return _('No tiles to place this season'); }
     const done = placed.length ? _('Not confirmed: ${tiles} placed.').replace('${tiles}', andList(placed.map(name))) : '';
     if (!sel) {
-        return placed.length ? `${done} ${_('Tap a tile to move it, or confirm.')}` : '';
+        return placed.length ? `${done} ${_('Confirm, or tap a placed tile to turn or return it.')}` : '';
     }
     if (!isPlaced(sel)) {
         return placed.length
             ? `${done} ${_('Now choose a spot for ${tile}.').replace('${tile}', name(sel))}`
             : _('Place your won tiles: choose a spot for ${tile}').replace('${tile}', name(sel));
     }
+    // A placed tile can be turned (if it fits more than one way) or returned; to move it, you return it and place it again
     const next = left[0];
-    const what = orientationsHere(sel).length > 1 ? _('Turn, move or return ${tile}') : _('Move or return ${tile}');
-    const then = next ? _(', or choose ${tile} next.').replace('${tile}', name(next)) : _(', then confirm.');
-    return `${done} ${what.replace('${tile}', name(sel))}${then}`;
+    const tile = name(sel);
+    if (orientationsHere(sel).length > 1) {
+        const then = next ? _(', or choose ${tile} next.').replace('${tile}', name(next)) : _(', then confirm.');
+        return `${done} ${_('Turn or return ${tile}').replace('${tile}', tile)}${then}`;
+    }
+    const rest = next
+        ? _('Choose ${next} next, or return ${tile} to place it elsewhere.').replace('${next}', name(next))
+        : _('Confirm, or return ${tile} to place it elsewhere.');
+    return `${done} ${rest.replace('${tile}', tile)}`;
 }
 
 /** Why other tiles go back with this one: "Carpenter connects only through Brewer, so it goes back too." */
@@ -82,10 +89,10 @@ export function stillToPlace(tiles: WonTilePlacement[]): WonTilePlacement[] {
     return tiles.filter(t => !isPlaced(t));
 }
 
-/** What #92 sends: tiles you've placed (not confirmed yet) and tiles still to place, each with where it fits. */
+/** A won tile you've placed, not confirmed yet (#92's `pending`), with where it fits. */
 export interface PendingPlacement {
     tile_id: number;
-    tiletype: string;
+    tiletype: TileType;
     rowcol: number;
     orientation: number;
     placements: PlacementSpot[];
@@ -94,27 +101,52 @@ export interface PendingPlacement {
     /** The orientations it can be turned to where it is. */
     orientations: number[];
 }
+
+/** A won tile still to place (#92's `unplaced`), with where it fits. */
 export interface UnplacedTile {
     tile_id: number;
-    tiletype: string;
+    tiletype: TileType;
     placements: PlacementSpot[];
 }
 
+/** PlaceWonTiles' args (#92), yours only: your won tiles, placed and still to place. */
+export interface PlaceWonTilesArgs {
+    pending: PendingPlacement[];
+    unplaced: UnplacedTile[];
+}
+
+/** tilePlaced and tileRotate, to everyone, with the placer's args. */
+export interface TilePlacedNotif extends PlaceWonTilesArgs {
+    player_id: number;
+    tile_id: number;
+    tiletype: TileType;
+    rowcol: number;
+    orientation: number;
+}
+
+/** tileReturned, to everyone, with the placer's args: the tile taken back and those that went back with it. */
+export interface TileReturnedNotif extends PlaceWonTilesArgs {
+    player_id: number;
+    tile_id: number;
+    tiletype: TileType;
+    others: StockTile[];
+}
+
+/** placementsConfirmed, to everyone. */
+export interface PlacementsConfirmedNotif extends PlaceWonTilesArgs {
+    player_id: number;
+    tile_ids: number[];
+}
+
 /** #92's args in the shape the client draws: placed tiles first (where they are, their turns, what goes back), then the rest. */
-export function fromPendingUnplaced(pending: PendingPlacement[] | Record<string, PendingPlacement>, unplaced: UnplacedTile[] | Record<string, UnplacedTile>): WonTilePlacement[] {
-    // PHP sends a list keyed by tile id as an object; either way, the entries are what count
-    const list = <T>(x: T[] | Record<string, T> | undefined): T[] => Array.isArray(x) ? x : Object.values(x ?? {});
-    unplaced = list(unplaced);
-    // A tile listed in both (seen after taking one back) is back in your strip
-    const back = new Set(unplaced.map(u => u.tile_id));
-    pending = list(pending).filter(p => !back.has(p.tile_id));
+export function fromPendingUnplaced(args: PlaceWonTilesArgs): WonTilePlacement[] {
     return [
-        ...pending.map(t => ({
+        ...args.pending.map(t => ({
             tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol, orientation: t.orientation,
-            // Its own spot first, with the turns that fit there, then where it could move
-            spots: [{ rowcol: t.rowcol, orientations: t.orientations }, ...t.placements.filter(p => p.rowcol != t.rowcol)],
+            // Where it is, with the turns that fit there (to place it elsewhere, you return it first)
+            spots: [{ rowcol: t.rowcol, orientations: t.orientations }],
             returns_with: t.dependencies,
         })),
-        ...unplaced.map(t => ({ tile_id: t.tile_id, tiletype: t.tiletype, rowcol: null, orientation: null, spots: t.placements })),
+        ...args.unplaced.map(t => ({ tile_id: t.tile_id, tiletype: t.tiletype, rowcol: null, orientation: null, spots: t.placements })),
     ];
 }
