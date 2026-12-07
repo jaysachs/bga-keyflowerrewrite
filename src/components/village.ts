@@ -142,11 +142,6 @@ export class VillageComponent extends BaseComponent<any> {
         return village;
     }
 
-    /** Moves the keyboard focus to an element of a village, e.g. the tile just placed. */
-    public focus(id: string): void {
-        document.getElementById(id)?.focus({ preventScroll: true });
-    }
-
     /**
      * Yours (when playing) and the others', each in a wrapper: on a wide screen yours goes beside the
      * market and the others below (the CSS lays it out); narrower, the wrappers don't count and the

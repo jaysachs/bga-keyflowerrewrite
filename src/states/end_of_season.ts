@@ -214,8 +214,11 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     private tiles: WonTilePlacement[] = [];
     private selected: number | null = null;
     private flash = '';
-    /** A tile just returned: once it's back in your strip, the keyboard goes to it, to place it again. */
-    private refocus: number | null = null;
+    /**
+     * Where the keyboard goes once the server's answer is drawn: a tile just placed (to turn or return it),
+     * or a tile just returned, still chosen in your strip (to place it again).
+     */
+    private refocus: { tileId: number, placed: boolean } | null = null;
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private villages: VillageComponent, private translations: TranslationComponent) {
@@ -282,7 +285,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         this.flash = ''; // a message about the last attempt no longer applies
         this.load(args);
         if (this.tiles.length) { this.show(); }
-        if (this.refocus != null) { this.focusReturned(this.refocus); }
+        if (this.refocus) { this.focusTile(this.refocus); }
         return true;
     }
 
@@ -353,8 +356,9 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         const t = this.tiles.find(x => x.tile_id == this.selected);
         const spot = t?.spots.find(sp => sp.rowcol == rowcol);
         if (!t || isPlaced(t) || !spot) { return; }
-        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] });
-        this.villages.focus(`kf_tile_${t.tile_id}`);
+        this.refocus = { tileId: t.tile_id, placed: true };
+        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] })
+            .catch(() => { this.refocus = null; });
     }
 
     private turn(tileId: number): void {
@@ -366,14 +370,16 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private giveBack(tileId: number): void {
-        this.refocus = tileId;
+        this.refocus = { tileId, placed: false };
         this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }).catch(() => { this.refocus = null; });
     }
 
-    /** The Return button is gone: focus the returned tile, still chosen, in your strip (or the status bar's on phones). */
-    private focusReturned(tileId: number): void {
+    /** Focuses the tile just placed, or the one just returned (in your strip, or the status bar's on phones). */
+    private focusTile(to: { tileId: number, placed: boolean }): void {
         this.refocus = null;
-        const candidates = [document.getElementById(`kf_won_tile_${tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
+        const candidates = to.placed
+            ? [document.getElementById(`kf_tile_${to.tileId}`)]
+            : [document.getElementById(`kf_won_tile_${to.tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
         candidates.find(el => el && el.offsetParent != null)?.focus({ preventScroll: true });
     }
 
