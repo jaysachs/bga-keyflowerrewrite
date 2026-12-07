@@ -828,8 +828,10 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     place-items: center;
     padding: 0;
     border: 0;
-    background: rgb(255 255 255 / 0.55);
-    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    background: none;
+    /* The hex in it takes the taps and draws the fill, not the box: neighbouring spots' boxes overlap, and
+       clipping the box to the hex would cut the outer half of its line, doubling it where two spots meet */
+    pointer-events: none;
     color: #1d5ea8;
     font: inherit;
     font-size: 13px;
@@ -841,8 +843,13 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     opacity: 1;
 }
 
-.kf_village_map .kf_spot:hover {
-    background: rgb(255 255 255 / 0.85);
+.kf_village_map .kf_spot .kf_hexmark_under {
+    fill: rgb(255 255 255 / 0.55);
+    pointer-events: fill;
+}
+
+.kf_village_map .kf_spot:hover .kf_hexmark_under {
+    fill: rgb(255 255 255 / 0.85);
 }
 
 .kf_village_map .kf_spot:focus-visible {
