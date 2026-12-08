@@ -6,7 +6,6 @@ import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
 import { andList, chooseTile, fromPendingUnplaced, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
-import * as VillageData from "../libs/villagedata";
 import { playingPlayerId } from "../libs/players";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -211,7 +210,7 @@ export class TurnOrderAndUnloadBoatsState extends BaseState<any> {
  */
 export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
 
-    private tiles: WonTilePlacement[] = [];
+    private wonPlacements: WonTilePlacement[] = [];
     private selected: number | null = null;
     private flash = '';
     /**
@@ -231,22 +230,15 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     override onLeavingState(args: PlaceWonTilesArgs, isCurrentPlayerActive: boolean): void {
-        this.joinVillage();
+        this.finish();
     }
 
     /** Your placed tiles join your village, confirmed (on placementsConfirmed, or when the step ends). */
-    private joinVillage(): void {
-        const me = playingPlayerId(this.bga), village = me == null ? undefined : this.bga.gameui.gamedatas.villages[me];
-        if (village) {
-            for (const t of this.tiles.filter(isPlaced)) {
-                VillageData.addVillageTile(village, { tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol!, orientation: t.orientation ?? 1,
-                    activations: [], resources: [], pending: false });
-                VillageData.removeWonTile(village, t.tile_id);
-            }
-        }
-        this.tiles = [];
+    private finish(): void {
+        const me = playingPlayerId(this.bga);
+        if (me != null) { this.villages.endPlacement(me, this.wonPlacements.filter(isPlaced)); }
+        this.wonPlacements = [];
         this.selected = null;
-        this.villages.setPlacement(null);
         document.getElementById('kf_wonbar')?.remove();
     }
 
@@ -267,7 +259,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     /** #92: a player confirmed their placements; their dashed outlines go. */
     async notif_placementsConfirmed(args: PlacementsConfirmedNotif) {
         if (args.player_id == playingPlayerId(this.bga)) {
-            this.joinVillage();
+            this.finish();
             return;
         }
         this.villages.showConfirmed(args.player_id, args.tile_ids);
@@ -280,28 +272,28 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     /** A placement message about your own tiles: its args replace ours. False if it's another player's. */
-    private updateMine(args: PlaceWonTilesArgs & { player_id: number }): boolean {
+    private updateMine(args: PlaceWonTilesArgs): boolean {
         if (args.player_id != playingPlayerId(this.bga)) { return false; }
         this.flash = ''; // a message about the last attempt no longer applies
         this.load(args);
-        if (this.tiles.length) { this.show(); }
+        if (this.wonPlacements.length) { this.show(); }
         if (this.refocus) { this.focusTile(this.refocus); }
         return true;
     }
 
     /** Your won tiles, from #92's `pending` (placed, not confirmed) and `unplaced`. */
     private load(args: PlaceWonTilesArgs): void {
-        this.tiles = fromPendingUnplaced(args);
-        this.selected = chooseTile(this.tiles, this.selected);
+        this.wonPlacements = fromPendingUnplaced(args);
+        this.selected = chooseTile(this.wonPlacements, this.selected);
     }
 
-    private name = (t: WonTilePlacement) => this.translations.tileName(t.tiletype);
+    private name = (wtp: WonTilePlacement) => this.translations.tileName(wtp.tiletype);
 
     private show(): void {
         const me = playingPlayerId(this.bga);
         if (me == null) { return; }
         this.villages.setPlacement({
-            playerId: me, tiles: this.tiles, selected: this.selected, done: false,
+            playerId: me, wonPlacements: this.wonPlacements, selected: this.selected, done: false,
             onPickWon: id => this.choose(id),
             onPickPlaced: id => this.choose(id),
             onSpot: rowcol => this.place(rowcol),
@@ -318,11 +310,11 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
 
     private showButtons(): void {
         this.bga.statusBar.removeActionButtons();
-        const text = this.flash || placementText(this.tiles, this.selected, this.name);
-        const note = this.selected != null ? returnNote(this.tiles, this.selected, this.name) : '';
+        const text = this.flash || placementText(this.wonPlacements, this.selected, this.name);
+        const note = this.selected != null ? returnNote(this.wonPlacements, this.selected, this.name) : '';
         if (text) { this.bga.statusBar.setTitle([text, note].filter(x => x).join(' ')); }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
-        const tilesReturned = this.selected != null ? returning(this.tiles, this.selected) : [];
+        const tilesReturned = this.selected != null ? returning(this.wonPlacements, this.selected) : [];
         if (tilesReturned.length) {
             this.bga.statusBar.addActionButton(_('Return ${tiles}').replace('${tiles}', andList(tilesReturned.map(this.name))),
                 () => this.giveBack(this.selected!), { color: 'alert', classes: 'kf_return' });
@@ -336,42 +328,54 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
      */
     private showWonBar(): void {
         document.getElementById('kf_wonbar')?.remove();
-        if (!this.tiles.length) { return; }   // nothing won this season
-        const left = this.tiles.filter(t => !isPlaced(t));
+        if (!this.wonPlacements.length) { return; }   // nothing won this season
+        const left = this.wonPlacements.filter(wtp => !isPlaced(wtp));
         const bar = Html.div({ id: 'kf_wonbar', classes: 'kf_wonbar', attrs: { role: 'group', 'aria-label': _('Won this season') } },
             Html.span({ classes: 'kf_wonbar_label', text: left.length ? _('Won:') : _('All placed') }),
-            ...left.map(t => {
-                const chosen = this.selected == t.tile_id;
-                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(t),
-                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(t) } },
-                    Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
+            ...left.map(wtp => {
+                const chosen = this.selected == wtp.tile_id;
+                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(wtp),
+                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(wtp) } },
+                    Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
                     hexMark(chosen));
-                b.addEventListener('click', () => this.choose(t.tile_id));
+                b.addEventListener('click', () => this.choose(wtp.tile_id));
                 return b;
             }));
         document.getElementById('generalactions')?.append(bar);
     }
 
+    /*
+     * The actions return the action's promise, so a refusal reaches the caller (BGA shows its message).
+     * Placing and returning say where the keyboard goes once the answer is drawn; if refused, it stays put.
+     */
     private async place(rowcol: number): Promise<void> {
-        const t = this.tiles.find(x => x.tile_id == this.selected);
-        const spot = t?.spots.find(sp => sp.rowcol == rowcol);
-        if (!t || isPlaced(t) || !spot) { return; }
-        this.refocus = { tileId: t.tile_id, placed: true };
-        await this.bga.actions.performAction('actPlaceTile', { tile_id: t.tile_id, rowcol, orientation: spot.orientations[0] })
-            .catch(() => { this.refocus = null; });
+        const wtp = this.wonPlacements.find(x => x.tile_id == this.selected);
+        const spot = wtp?.spots.find(sp => sp.rowcol == rowcol);
+        if (!wtp || isPlaced(wtp) || !spot) { return; }
+        await this.withRefocus({ tileId: wtp.tile_id, placed: true },
+            () => this.bga.actions.performAction('actPlaceTile', { tile_id: wtp.tile_id, rowcol, orientation: spot.orientations[0] }));
     }
 
-    private turn(tileId: number): void {
-        const t = this.tiles.find(x => x.tile_id == tileId);
-        const next = t ? nextOrientation(t) : null;
-        if (t && next != null) {
-            this.bga.actions.performAction('actRotateTile', { tile_id: tileId, orientation: next });
+    private async turn(tileId: number): Promise<void> {
+        const wtp = this.wonPlacements.find(x => x.tile_id == tileId);
+        const next = wtp ? nextOrientation(wtp) : null;
+        if (wtp && next != null) {
+            await this.bga.actions.performAction('actRotateTile', { tile_id: tileId, orientation: next });
         }
     }
 
-    private giveBack(tileId: number): void {
-        this.refocus = { tileId, placed: false };
-        this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }).catch(() => { this.refocus = null; });
+    private async giveBack(tileId: number): Promise<void> {
+        await this.withRefocus({ tileId, placed: false }, () => this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }));
+    }
+
+    private async withRefocus(to: { tileId: number, placed: boolean }, action: () => Promise<unknown>): Promise<void> {
+        this.refocus = to;
+        try {
+            await action();
+        } catch (e) {
+            this.refocus = null;
+            throw e;
+        }
     }
 
     /** Focuses the tile just placed, or the one just returned (in your strip, or the status bar's on phones). */
@@ -384,7 +388,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private confirm(): void {
-        const left = stillToPlace(this.tiles);
+        const left = stillToPlace(this.wonPlacements);
         if (left.length) {
             this.flash = _('Place ${tiles} before confirming.').replace('${tiles}', andList(left.map(this.name)));
             this.selected = left[0]!.tile_id;

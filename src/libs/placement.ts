@@ -111,13 +111,14 @@ export interface UnplacedTile {
 
 /** PlaceWonTiles' args (#92), yours only: your won tiles, placed and still to place. */
 export interface PlaceWonTilesArgs {
+    /** Whose placements these are: yours in your args, the player who acted in a notification. */
+    player_id: number;
     pending: PendingPlacement[];
     unplaced: UnplacedTile[];
 }
 
 /** tilePlaced and tileRotate, to everyone, with the placer's args. */
 export interface TilePlacedNotif extends PlaceWonTilesArgs {
-    player_id: number;
     tile_id: number;
     tiletype: TileType;
     rowcol: number;
@@ -126,7 +127,6 @@ export interface TilePlacedNotif extends PlaceWonTilesArgs {
 
 /** tileReturned, to everyone, with the placer's args: the tile taken back and those that went back with it. */
 export interface TileReturnedNotif extends PlaceWonTilesArgs {
-    player_id: number;
     tile_id: number;
     tiletype: TileType;
     others: StockTile[];
@@ -134,7 +134,6 @@ export interface TileReturnedNotif extends PlaceWonTilesArgs {
 
 /** placementsConfirmed, to everyone. */
 export interface PlacementsConfirmedNotif extends PlaceWonTilesArgs {
-    player_id: number;
     tile_ids: number[];
 }
 

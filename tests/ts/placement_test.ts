@@ -75,7 +75,7 @@ describe('placing won tiles', () => {
     });
 
     it('reads #92: placed tiles with their spot, turns and dependencies, then the tiles still to place', () => {
-        const tiles = fromPendingUnplaced({
+        const tiles = fromPendingUnplaced({ player_id: 1,
             pending: [{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [{ rowcol: 5149, orientations: [1] }], dependencies: [2], orientations: [2, 5] },
                       { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, placements: [], dependencies: [], orientations: [1] }],
             unplaced: [{ tile_id: 3, tiletype: 'mason', placements: [{ rowcol: 5052, orientations: [1, 4] }] }] });

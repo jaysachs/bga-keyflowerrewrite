@@ -19,14 +19,14 @@ import { VillageGrid } from "../libs/villagedata";
  */
 export interface PlacementView {
     playerId: number;
-    tiles: WonTilePlacement[];
+    wonPlacements: WonTilePlacement[];
     selected: number | null;
     done: boolean;
     onPickWon(tileId: number): void;
     onPickPlaced(tileId: number): void;
     /** A spot for the chosen tile, which is still to place (to move a placed tile, you return it, then place it again). */
-    onSpot(rowcol: number): void;
-    onTurn(tileId: number): void;
+    onSpot(rowcol: number): Promise<void>;
+    onTurn(tileId: number): Promise<void>;
 }
 
 /**
@@ -129,6 +129,22 @@ export class VillageComponent extends BaseComponent<any> {
         this.redrawVillage(playerId);
     }
 
+    /**
+     * You've confirmed your placements (or the step ended): your placed tiles join your village, confirmed,
+     * and leave your won tiles; placing stops drawing over your village.
+     */
+    public endPlacement(playerId: number, placed: WonTilePlacement[]): void {
+        const village = this.village(playerId);
+        if (village) {
+            for (const wtp of placed) {
+                VillageData.addVillageTile(village, { tile_id: wtp.tile_id, tiletype: wtp.tiletype, rowcol: wtp.rowcol!, orientation: wtp.orientation ?? 1,
+                    activations: [], resources: [], pending: false });
+                VillageData.removeWonTile(village, wtp.tile_id);
+            }
+        }
+        this.setPlacement(null);
+    }
+
     /** Another player confirmed their placements: the dashed outlines go. */
     public showConfirmed(playerId: number, tileIds: number[]): void {
         const village = this.village(playerId);
@@ -173,12 +189,12 @@ export class VillageComponent extends BaseComponent<any> {
     private villageDiv(village: Village, player: KFPlayer): HTMLElement {
         // While placing: your placed (not confirmed) tiles, and the spots for the chosen tile if it's still to place
         const pv = this.placement?.playerId == village.player_id ? this.placement : null;
-        const placed = pv ? pv.tiles.filter(isPlaced) : [];
-        const chosen = pv && !pv.done ? pv.tiles.find(t => t.tile_id == pv.selected) : undefined;
+        const placed = pv ? pv.wonPlacements.filter(isPlaced) : [];
+        const chosen = pv && !pv.done ? pv.wonPlacements.find(wtp => wtp.tile_id == pv.selected) : undefined;
         const spots = chosen && !isPlaced(chosen) ? chosen.spots : [];
-        const goingBack = new Set(chosen ? returning(pv!.tiles, chosen.tile_id).map(t => t.tile_id) : []);
+        const goingBack = new Set(chosen ? returning(pv!.wonPlacements, chosen.tile_id).map(wtp => wtp.tile_id) : []);
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
-        const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.tiles.some(w => w.tile_id == t.tile_id)) : village.tiles;
+        const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.wonPlacements.some(wtp => wtp.tile_id == t.tile_id)) : village.tiles;
         const grid = VillageGrid.around([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)]);
 
         return Html.div({
@@ -202,7 +218,7 @@ export class VillageComponent extends BaseComponent<any> {
                         style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
                     ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col); }),
-                    ...placed.flatMap(t => this.placedDivs(t, grid.at(t.rowcol!), pv!, goingBack.has(t.tile_id))),
+                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id))),
                     ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!))
                 )
             )
@@ -280,7 +296,7 @@ export class VillageComponent extends BaseComponent<any> {
      */
     private wonStrip(village: Village, pv: PlacementView | null = null): HTMLElement {
         // While you place, the server's copy counts: only the tiles not placed yet stay here, as buttons
-        const won = pv ? pv.tiles.filter(t => !isPlaced(t)) : village.won_tiles ?? [];
+        const won = pv ? pv.wonPlacements.filter(wtp => !isPlaced(wtp)) : village.won_tiles ?? [];
         // While you place, phones show your won tiles in the status bar instead (PlaceWonTilesState), so this one hides there
         const strip = Html.div({ id: `kf_won_${village.player_id}`, classes: ['kf_won', pv && !pv.done ? 'kf_won_placing' : ''], attrs: { role: 'group', 'aria-label': _('Won this season') } },
             Html.span({ classes: 'kf_won_label', text: _('Won this season') }),
@@ -292,14 +308,14 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** A won tile you can choose, to place it: the chosen one keeps its outline, as on the market. */
-    private wonButton(t: WonTilePlacement, pv: PlacementView): HTMLElement {
-        const chosen = pv.selected == t.tile_id;
-        const b = Html.button({ id: `kf_won_tile_${t.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'],
-                attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.translations.tileName(t.tiletype) },
-                title: this.translations.tileName(t.tiletype) },
-            Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
+    private wonButton(wtp: WonTilePlacement, pv: PlacementView): HTMLElement {
+        const chosen = pv.selected == wtp.tile_id;
+        const b = Html.button({ id: `kf_won_tile_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'],
+                attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.translations.tileName(wtp.tiletype) },
+                title: this.translations.tileName(wtp.tiletype) },
+            Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
             hexMark(chosen));
-        b.addEventListener('click', () => pv.onPickWon(t.tile_id));
+        b.addEventListener('click', () => pv.onPickWon(wtp.tile_id));
         return b;
     }
 
@@ -309,38 +325,38 @@ export class VillageComponent extends BaseComponent<any> {
      * when it fits more than one way. Tiles that would go back with the chosen one get a mark that shows
      * while Return is hovered or focused.
      */
-    private placedDivs(t: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean): HTMLElement[] {
-        const name = this.translations.tileName(t.tiletype);
+    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean): HTMLElement[] {
+        const name = this.translations.tileName(wtp.tiletype);
         const fixed = pv.done;
-        const chosen = !fixed && pv.selected == t.tile_id;
+        const chosen = !fixed && pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
-        const el = Html.div({ id: `kf_tile_${t.tile_id}`, classes: ['kf_tile', 'kf_placed', fixed ? '' : 'kf_selectable'],
-            attrs: { 'data-kf-tile': t.tiletype, 'data-kf-rowcol': String(t.rowcol), 'data-kf-orientation': String(t.orientation ?? 1) },
+        const el = Html.div({ id: `kf_tile_${wtp.tile_id}`, classes: ['kf_tile', 'kf_placed', fixed ? '' : 'kf_selectable'],
+            attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
         if (fixed) {
             Object.entries({ role: 'img', 'aria-label': pv.done ? name : _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));
         } else {
             Object.entries({ role: 'button', tabindex: '0', 'aria-pressed': String(chosen),
                 'aria-label': _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));
-            const pick = () => pv.onPickPlaced(t.tile_id);
+            const pick = () => pv.onPickPlaced(wtp.tile_id);
             el.addEventListener('click', pick);
             el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pick(); } });
         }
-        const mark = Html.div({ id: `kf_mark_${t.tile_id}`, classes: ['kf_tile_mark', pv.done ? '' : 'kf_pending_mark', goesBack ? 'kf_returning' : ''],
+        const mark = Html.div({ id: `kf_mark_${wtp.tile_id}`, classes: ['kf_tile_mark', pv.done ? '' : 'kf_pending_mark', goesBack ? 'kf_returning' : ''],
             attrs: { 'aria-hidden': 'true' }, style: pos }, hexMark(chosen));
         const out = [el, mark];
-        if (chosen && orientationsHere(t).length > 1) {
-            const turn = Html.button({ id: `kf_turn_${t.tile_id}`, classes: 'kf_turn',
+        if (chosen && orientationsHere(wtp).length > 1) {
+            const turn = Html.button({ id: `kf_turn_${wtp.tile_id}`, classes: 'kf_turn',
                 attrs: { type: 'button', 'aria-label': _('Turn ${tile}').replace('${tile}', name) }, title: _('Turn'), style: pos }, '↻');
-            turn.addEventListener('click', () => pv.onTurn(t.tile_id));
+            turn.addEventListener('click', () => pv.onTurn(wtp.tile_id));
             out.push(turn);
         }
         return out;
     }
 
     /** A spot where the chosen tile fits: "Place here". */
-    private spotDiv(t: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView): HTMLElement {
-        const name = this.translations.tileName(t.tiletype);
+    private spotDiv(wtp: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView): HTMLElement {
+        const name = this.translations.tileName(wtp.tiletype);
         const b = Html.button({ id: `kf_spot_${spot.rowcol}`, classes: 'kf_spot',
                 attrs: { type: 'button', 'aria-label': _('Place ${tile} here').replace('${tile}', name) },
                 style: [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`] },
