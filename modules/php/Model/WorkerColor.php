@@ -33,7 +33,7 @@ enum WorkerColor: string implements Translatable {
     case RED = "red";
     case YELLOW = "yellow";
     case GREEN = "green";
-    case ONE = "one";
+    case ONE = "any";
     case MANY = "many";
     case NONE = "none";
 

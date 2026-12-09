@@ -410,71 +410,34 @@ enum TileType: string implements Translatable
         };
     }
 
-    public function activationCost(): ActivationCost
-    {
+    public function activationWorkerCost(): WorkerColor {
         return match ($this) {
-            TileType::FAIR => ActivationCost::WORKER_RED,
-            TileType::PEDDLAR => ActivationCost::WORKER_YELLOW,
-            TileType::BREWER => ActivationCost::SKILL_ANY,
-            TileType::CARPENTER => ActivationCost::SKILL_SAW,
-            TileType::HIRINGFAIR => ActivationCost::SKILL_ANY,
-            TileType::MASON => ActivationCost::SKILL_PICKAXE,
-            TileType::SMELTER => ActivationCost::SKILL_ANVIL,
-            TileType::STORE => ActivationCost::WORKER_BLUE,
-            TileType::TAVERN => ActivationCost::WORKER_ANY,
+            TileType::FAIR => WorkerColor::RED,
+            TileType::PEDDLAR => WorkerColor::YELLOW,
+            TileType::STORE => WorkerColor::BLUE,
+            TileType::TAVERN => WorkerColor::ONE,
+            TileType::FAIR_U => WorkerColor::RED,
+            TileType::PEDDLAR_U => WorkerColor::YELLOW,
+            TileType::STORE_U => WorkerColor::BLUE,
+            TileType::TAVERN_U => WorkerColor::ONE,
+            default => WorkerColor::NONE
+        };
+    }
 
-            TileType::INN => ActivationCost::NONE,
-            TileType::WAINWRIGHT => ActivationCost::NONE,
-            TileType::HOME1 => ActivationCost::NONE,
-            TileType::HOME2 => ActivationCost::NONE,
-            TileType::HOME3 => ActivationCost::NONE,
-            TileType::HOME4 => ActivationCost::NONE,
-            TileType::HOME5 => ActivationCost::NONE,
-            TileType::HOME6 => ActivationCost::NONE,
-            TileType::ALEHOUSE => ActivationCost::NONE,
-            TileType::APPRENTICEHALL => ActivationCost::NONE,
-            TileType::GOLDMINE => ActivationCost::NONE,
-            TileType::KEYMINE => ActivationCost::NONE,
-            TileType::KEYSTONEQUARRY => ActivationCost::NONE,
-            TileType::KEYWOOD => ActivationCost::NONE,
-            TileType::MINER => ActivationCost::NONE,
-            TileType::QUARRYMAN => ActivationCost::NONE,
-            TileType::STABLE => ActivationCost::NONE,
-            TileType::WOODCUTTER => ActivationCost::NONE,
-            TileType::WORKSHOP => ActivationCost::NONE,
-            TileType::FARRIER => ActivationCost::NONE,
+    public function activationSkillCost(): SkillType {
+        return match ($this) {
+            TileType::BREWER => SkillType::ANY,
+            TileType::CARPENTER => SkillType::SAW,
+            TileType::HIRINGFAIR => SkillType::ANY,
+            TileType::MASON => SkillType::PICKAXE,
+            TileType::SMELTER => SkillType::ANVIL,
 
-            TileType::FAIR_U => ActivationCost::WORKER_RED,
-            TileType::PEDDLAR_U => ActivationCost::WORKER_YELLOW,
-            TileType::BREWER_U => ActivationCost::SKILL_ANY,
-            TileType::CARPENTER_U => ActivationCost::SKILL_SAW,
-            TileType::HIRINGFAIR_U => ActivationCost::SKILL_ANY,
-            TileType::MASON_U => ActivationCost::SKILL_PICKAXE,
-            TileType::SMELTER_U => ActivationCost::SKILL_ANVIL,
-            TileType::STORE_U => ActivationCost::WORKER_BLUE,
-            TileType::TAVERN_U => ActivationCost::WORKER_ANY,
-            TileType::INN_U => ActivationCost::NONE,
-            TileType::WAINWRIGHT_U => ActivationCost::NONE,
-            TileType::HOME1_U => ActivationCost::NONE,
-            TileType::HOME2_U => ActivationCost::NONE,
-            TileType::HOME3_U => ActivationCost::NONE,
-            TileType::HOME4_U => ActivationCost::NONE,
-            TileType::HOME5_U => ActivationCost::NONE,
-            TileType::HOME6_U => ActivationCost::NONE,
-            TileType::ALEHOUSE_U => ActivationCost::NONE,
-            TileType::APPRENTICEHALL_U => ActivationCost::NONE,
-            TileType::GOLDMINE_U => ActivationCost::NONE,
-            TileType::KEYMINE_U => ActivationCost::NONE,
-            TileType::KEYSTONEQUARRY_U => ActivationCost::NONE,
-            TileType::KEYWOOD_U => ActivationCost::NONE,
-            TileType::MINER_U => ActivationCost::NONE,
-            TileType::QUARRYMAN_U => ActivationCost::NONE,
-            TileType::STABLE_U => ActivationCost::NONE,
-            TileType::WOODCUTTER_U => ActivationCost::NONE,
-            TileType::WORKSHOP_U => ActivationCost::NONE,
-            TileType::FARRIER_U => ActivationCost::NONE,
-
-            default => ActivationCost::NONE,
+            TileType::BREWER_U => SkillType::ANY,
+            TileType::CARPENTER_U => SkillType::SAW,
+            TileType::HIRINGFAIR_U => SkillType::ANY,
+            TileType::MASON_U => SkillType::PICKAXE,
+            TileType::SMELTER_U => SkillType::ANVIL,
+            default => SkillType::NONE
         };
     }
 

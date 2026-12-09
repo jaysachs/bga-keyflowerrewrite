@@ -38,6 +38,7 @@ use Bga\Games\keyflowerrewrite\Model\Marshaller;
 use Bga\Games\keyflowerrewrite\Model\MovedBid;
 use Bga\Games\keyflowerrewrite\Model\ProductionActivations;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
+use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Village;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
@@ -66,13 +67,26 @@ class PlayerTurn extends AbstractState {
             return null;
         }
         $a = $tile->productionActivations();
+        $cost = match ($tile->type->activationSkillCost()) {
+            SkillType::ANVIL => "skillanvil",
+            SkillType::ANY => "skillany",
+            SkillType::PICKAXE => "skillpickaxe",
+            SkillType::SAW => "skillsaw",
+            default => match ($tile->type->activationWorkerCost()) {
+                WorkerColor::BLUE => "workerblue",
+                WorkerColor::RED => "workerred",
+                WorkerColor::YELLOW => "workeryellow",
+                WorkerColor::ONE => "workerany",
+                default => "none"
+            }
+        };
         return [
             "must_match" => !$hasBoat4b,
             "tile_id" => $tile->tile_id,
             "color" => $tile->requiredColor()->marshal(),
             "min" => $a->minRequiredToActivate(),
             "max" => $a->maxAllowedToActivate(),
-            "cost" => $tile->type->activationCost()->value,
+            "cost" => $cost,
         ];
     }
 

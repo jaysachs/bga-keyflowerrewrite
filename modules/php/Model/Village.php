@@ -370,9 +370,8 @@ class Village {
             return false;
         }
         $requiredColor = $tile->requiredColor();
-        $cost = $tile->type->activationCost();
-        $workerPmtColor = $cost->workerColor();
-        if (!$this->skills->hasSatisfying($cost->skillType())) {
+        $workerPmtColor = $tile->type->activationWorkerCost();
+        if (!$this->skills->hasSatisfying($tile->type->activationSkillCost())) {
             return false;
         }
         if (!$this->workers->hasSatisfying($workerPmtColor)) {
