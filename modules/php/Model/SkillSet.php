@@ -101,6 +101,9 @@ class SkillSet implements Marshalable {
         if (isset($this->skills[$skill->id])) {
             throw new InvalidArgumentException("cannot add skill twice to set");
         }
+        if (!$skill->type->isConcrete()) {
+            throw new InvalidArgumentException("can only add concrete skill to set");
+        }
         $this->skills[$skill->id] = $skill;
     }
 

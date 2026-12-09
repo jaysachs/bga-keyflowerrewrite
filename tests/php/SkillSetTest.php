@@ -87,6 +87,19 @@ final class SkillSetTest extends TestBase
         $this->assertEquals(2, $got->size());
     }
 
+    public function testNoNonConcrete(): void {
+        $this->assertThrows(fn () => SkillSet::of(new Skill(1, SkillType::ANY)), "no abstract skill types added (ANY)");
+    }
+
+    public function testHasSatisfying(): void {
+        $ss = SkillSet::of(new Skill(1, SkillType::ANVIL), new Skill(2, SkillType::PICKAXE), new Skill(3, SkillType::ANVIL));
+
+        $this->assertEquals(true, $ss->hasSatisfying(SkillType::ANVIL));
+        $this->assertEquals(true, $ss->hasSatisfying(SkillType::PICKAXE));
+        $this->assertEquals(false, $ss->hasSatisfying(SkillType::SAW));
+        $this->assertEquals(true, $ss->hasSatisfying(SkillType::ANY));
+    }
+
     public function testAddSet() : void{
         $ss = new SkillSet();
         $s1 = new Skill(3, SkillType::ANVIL);
