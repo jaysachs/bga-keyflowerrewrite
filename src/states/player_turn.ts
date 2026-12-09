@@ -24,8 +24,6 @@ interface BidInfo {
     must_match: boolean;
 }
 
-/** What a use costs: a worker or tool of a kind, any worker or tool, or nothing. */
-type ActivationCost = 'none' | 'workerred' | 'workerblue' | 'workeryellow' | 'workerany' | 'skillpickaxe' | 'skillsaw' | 'skillanvil' | 'skillany';
 
 /** A tile the active player may use, in the market or any village (PlayerTurn args). */
 interface ActivationInfo {
@@ -37,7 +35,8 @@ interface ActivationInfo {
     /** The smallest and largest number of workers for the next use. */
     min: number;
     max: number;
-    cost: ActivationCost;
+    skill_cost: SkillType |  'any' | 'none';
+    worker_cost: WorkerColor | 'any' | 'none';
     /** What it produces; the picker needs it for `resource1` (a basic resource of your choice). Not sent yet: see RESOURCE_CHOICE. */
     reward?: string;
 }
@@ -280,29 +279,30 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     /** The worker color a use's cost asks for (a fixed one, or the one chosen for "any worker"). */
     private costWorker(info: ActivationInfo, p?: Pick | null): WorkerColor | null {
-        const fixed = { workerred: 'red', workerblue: 'blue', workeryellow: 'yellow' }[info.cost as string] as WorkerColor | undefined;
-        if (fixed) { return fixed; }
-        return info.cost == 'workerany' && p?.payWith && (COLORS as string[]).includes(p.payWith) ? p.payWith as WorkerColor : null;
+        if (info.worker_cost === 'any') {
+            return p?.payWith && (COLORS as string[]).includes(p.payWith) ? p.payWith as WorkerColor : null;
+        }
+        return info.worker_cost === 'none' ? null : info.worker_cost;
     }
 
     /** The tool a use's cost asks for (a fixed one, or the one chosen for "any tool"). */
     private costSkill(info: ActivationInfo, p?: Pick | null): SkillType | null {
-        const fixed = { skillpickaxe: 'pickaxe', skillsaw: 'saw', skillanvil: 'anvil' }[info.cost as string] as SkillType | undefined;
-        if (fixed) { return fixed; }
-        return info.cost == 'skillany' && p?.payWith && (SKILLS as string[]).includes(p.payWith) ? p.payWith as SkillType : null;
+        if (info.skill_cost === 'any') {
+            return p?.payWith && (SKILLS as string[]).includes(p.payWith) ? p.payWith as SkillType : null;
+        }
+        return info.skill_cost === 'none' ? null : info.skill_cost;
     }
 
     /** Whether you have what the use costs. */
     private canPay(info: ActivationInfo): boolean {
-        switch (info.cost) {
-            case 'none': return true;
-            case 'workerany': return this.stock().length > 0;
-            case 'skillany': return this.skills().length > 0;
-            default: {
-                const w = this.costWorker(info), k = this.costSkill(info);
-                return w ? this.stockOf(w) > 0 : k ? this.skills().some(s => s.type == k) : true;
-            }
+        if (info.worker_cost == 'any') {
+            return this.stock().length > 0;
         }
+        if (info.skill_cost == 'any') {
+            return this.skills().length > 0;
+        }
+        const w = this.costWorker(info), k = this.costSkill(info);
+        return w ? this.stockOf(w) > 0 : k ? this.skills().some(s => s.type == k) : true;
     }
 
     /** Workers of a color you can place on a use: your stock, less one if it pays the cost. */
@@ -568,11 +568,11 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                     return b;
                 })));
         };
-        if (info.cost == 'workerany') {
+        if (info.worker_cost == 'any') {
             row(_('Pay with'), COLORS.filter(c => this.stockOf(c) > 0).map(c => ({ key: `pay:${c}`, value: c, content: [workerIcons(c, 1)], label: fill(_('Pay with 1 ${color}'), { color: this.translations.color(c) }) })),
                 p.payWith, v => { p.payWith = v as WorkerColor; if (p.color == v && p.fromStock > this.usableStock(info, v as WorkerColor, p)) { p.fromStock = this.usableStock(info, v as WorkerColor, p); } });
         }
-        if (info.cost == 'skillany') {
+        if (info.skill_cost == 'any') {
             row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s.type == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: fill(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
                 p.payWith, v => { p.payWith = v as SkillType; });
         }
@@ -587,7 +587,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private missing(p: Pick, need: number, total: number): string | null {
         if (p.mode == 'use') {
             const info = this.useInfo(p.tileId)!;
-            if ((info.cost == 'workerany' || info.cost == 'skillany') && !p.payWith) { return _('Choose what to pay with'); }
+            if ((info.worker_cost == 'any' || info.skill_cost == 'any') && !p.payWith) { return _('Choose what to pay with'); }
             if (this.needsResource(p.tileId) && !p.resource) { return _('Choose a resource to take'); }
         }
         if (p.mixing) {

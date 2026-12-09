@@ -67,26 +67,14 @@ class PlayerTurn extends AbstractState {
             return null;
         }
         $a = $tile->productionActivations();
-        $cost = match ($tile->type->activationSkillCost()) {
-            SkillType::ANVIL => "skillanvil",
-            SkillType::ANY => "skillany",
-            SkillType::PICKAXE => "skillpickaxe",
-            SkillType::SAW => "skillsaw",
-            default => match ($tile->type->activationWorkerCost()) {
-                WorkerColor::BLUE => "workerblue",
-                WorkerColor::RED => "workerred",
-                WorkerColor::YELLOW => "workeryellow",
-                WorkerColor::ONE => "workerany",
-                default => "none"
-            }
-        };
         return [
             "must_match" => !$hasBoat4b,
             "tile_id" => $tile->tile_id,
             "color" => $tile->requiredColor()->marshal(),
             "min" => $a->minRequiredToActivate(),
             "max" => $a->maxAllowedToActivate(),
-            "cost" => $cost,
+            "skill_cost" => $tile->type->activationSkillCost()->marshal(),
+            "worker_cost" => $tile->type->activationWorkerCost()->marshal(),
         ];
     }
 
