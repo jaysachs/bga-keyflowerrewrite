@@ -20,7 +20,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(6, $pa->maxAllowedToActivate());
         $this->assertEquals(1, $pa->minRequiredToActivate());
         $this->assertEquals(0, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::ONE, $pa->requiredColor());
+        $this->assertEquals(WorkerColor::ANY, $pa->requiredColor());
         $this->assertEquals([], $pa->activations());
         $this->assertEquals(0, $pa->lastActivationSize());
         $this->assertEquals(null, $pa->mostRecent());

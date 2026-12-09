@@ -406,7 +406,7 @@ class Village {
             }
             $matchingStockCount = $stock->satisfying($requiredColor)->size();
             // check for "any" worker after grabbing matching
-            if ($workerPmtColor === WorkerColor::ONE) {
+            if ($workerPmtColor === WorkerColor::ANY) {
                 if ($matchingStockCount === $stock->size()) {
                     $matchingStockCount--;
                 }

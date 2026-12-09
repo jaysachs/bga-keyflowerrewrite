@@ -88,7 +88,7 @@ class WorkerStock {
     }
 
     public function takeFromBag(int $n): WorkerGroup {
-        return $this->bag->takeNWorkersOfColor($n, WorkerColor::ONE);
+        return $this->bag->takeNWorkersOfColor($n, WorkerColor::ANY);
     }
 
     public function bagSize(): int {

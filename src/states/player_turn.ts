@@ -36,7 +36,7 @@ interface ActivationInfo {
     min: number;
     max: number;
     skill_cost: SkillType |  'any' | 'none';
-    worker_cost: WorkerColor | 'any' | 'none';
+    worker_cost: WorkerColor | 'any' | 'none'; // will never be 'multi'
     /** What it produces; the picker needs it for `resource1` (a basic resource of your choice). Not sent yet: see RESOURCE_CHOICE. */
     reward?: string;
 }

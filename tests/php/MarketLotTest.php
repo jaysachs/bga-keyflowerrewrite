@@ -30,7 +30,7 @@ final class MarketLotTest extends TestBase
         $mt = new MarketLot(1000, TileType::ALEHOUSE, $bids);
         $this->assertEquals(WorkerColor::BLUE, $mt->requiredColor());
         $mt = new MarketLot(1000, TileType::ALEHOUSE);
-        $this->assertEquals(WorkerColor::ONE, $mt->requiredColor());
+        $this->assertEquals(WorkerColor::ANY, $mt->requiredColor());
     }
 
     public function testHasNonWinningBid(): void {

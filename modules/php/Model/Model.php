@@ -578,7 +578,7 @@ class Model {
             $village->addWonTile(new StockTile($lot->tile_id, $lot->type));
             $pa = $lot->productionActivations();
             foreach ($pa->activations() as $activation) {
-                $village->addWorkerGroup($activation->takeNWorkersOfColor(100, WorkerColor::MANY));
+                $village->addWorkerGroup($activation->takeNWorkersOfColor(100, WorkerColor::MULTI));
             }
             $lot->removeAllBids();
         }
@@ -596,7 +596,7 @@ class Model {
             foreach ($village->tiles() as $tile) {
                 $pa = $tile->productionActivations();
                 foreach ($pa->activations() as $activation) {
-                    $village->addWorkerGroup($activation->takeNWorkersOfColor(100, WorkerColor::MANY));
+                    $village->addWorkerGroup($activation->takeNWorkersOfColor(100, WorkerColor::MULTI));
                 }
                 if (count($pa->activations()) > 0) {
                     $result[$pid][] = $tile->tile_id;

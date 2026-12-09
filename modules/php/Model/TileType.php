@@ -415,11 +415,11 @@ enum TileType: string implements Translatable
             TileType::FAIR => WorkerColor::RED,
             TileType::PEDDLAR => WorkerColor::YELLOW,
             TileType::STORE => WorkerColor::BLUE,
-            TileType::TAVERN => WorkerColor::ONE,
+            TileType::TAVERN => WorkerColor::ANY,
             TileType::FAIR_U => WorkerColor::RED,
             TileType::PEDDLAR_U => WorkerColor::YELLOW,
             TileType::STORE_U => WorkerColor::BLUE,
-            TileType::TAVERN_U => WorkerColor::ONE,
+            TileType::TAVERN_U => WorkerColor::ANY,
             default => WorkerColor::NONE
         };
     }

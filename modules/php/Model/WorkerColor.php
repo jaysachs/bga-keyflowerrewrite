@@ -33,8 +33,8 @@ enum WorkerColor: string implements Translatable {
     case RED = "red";
     case YELLOW = "yellow";
     case GREEN = "green";
-    case ONE = "any";
-    case MANY = "many";
+    case ANY = "any";
+    case MULTI = "multi";
     case NONE = "none";
 
     public function translatedName(): string {
@@ -43,15 +43,15 @@ enum WorkerColor: string implements Translatable {
             self::RED => clienttranslate("red"),
             self::YELLOW => clienttranslate("yellow"),
             self::GREEN => clienttranslate("green"),
-            self::ONE => clienttranslate("one"),
-            self::MANY => clienttranslate("many"),
+            self::ANY => clienttranslate("one"),
+            self::MULTI => clienttranslate("many"),
             self::NONE => clienttranslate("none"),
         };
     }
 
     public function isConcrete(): bool {
         return match ($this) {
-            self::ONE, self::MANY, self::NONE => false,
+            self::ANY, self::MULTI, self::NONE => false,
             default => true
         };
     }
@@ -65,10 +65,10 @@ enum WorkerColor: string implements Translatable {
         if ($this === $other) {
             return true;
         }
-        if ($this === self::ONE) {
+        if ($this === self::ANY) {
             return !$other->isConcrete();
         }
-        if ($this === self::MANY) {
+        if ($this === self::MULTI) {
             return $other === self::NONE;
         }
         return !$other->isConcrete();
@@ -81,18 +81,18 @@ enum WorkerColor: string implements Translatable {
                 return $this;
             }
             if ($other->isConcrete()) {
-                return WorkerColor::MANY;
+                return WorkerColor::MULTI;
             }
-            if ($other === WorkerColor::ONE || $other === WorkerColor::NONE) {
+            if ($other === WorkerColor::ANY || $other === WorkerColor::NONE) {
                 return $this;
             }
-            // if ($other == WorkerColor::MANY) {
+            // if ($other == WorkerColor::MULTI) {
             return $other;
         }
         if ($this === WorkerColor::NONE) {
             return $other;
         }
-        if ($this == WorkerColor::MANY) {
+        if ($this == WorkerColor::MULTI) {
             return $this;
         }
         // $this == WorkerColor::ONE
