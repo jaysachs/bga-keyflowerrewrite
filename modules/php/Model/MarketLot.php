@@ -73,7 +73,7 @@ class MarketLot {
         return null;
     }
 
-    public function currentColor(): WorkerColor {
+    public function requiredColor(): WorkerColor {
         // TODO: take into account any activations.
         // color of lowest bid is the bid color
         $lowest = null;
@@ -82,7 +82,7 @@ class MarketLot {
                 $lowest = $bid;
             }
         }
-        return $lowest === null ? $this->productionActivations->currentColor() : $lowest->color();
+        return $lowest === null ? $this->productionActivations->requiredColor() : $lowest->color();
     }
 
     /** Returns true if the player has a non-empty bid that is not the high bid */

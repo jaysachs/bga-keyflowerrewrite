@@ -47,16 +47,17 @@ enum SkillType: string implements Translatable {
         return array_values(array_filter(self::cases(), fn (SkillType $s) => $s->isConcrete()));
     }
 
-    // "satisfies"
-    public function matches(SkillType $other): bool {
-        // FIXME: think about the right semantics for ANY and NONE
-        if (!$this->isConcrete()) {
-            return false;
-        }
-        if ($other === self::ANY || $other == self::NONE) {
+    public function satisfies(SkillType $other): bool {
+        if ($this === $other) {
             return true;
         }
-        return $this === $other;
+        if ($other === self::ANY) {
+            return $this !== self::NONE;
+        }
+        if ($other === self::NONE) {
+            return true;
+        }
+        return false;
     }
 
     public function translatedName(): string {

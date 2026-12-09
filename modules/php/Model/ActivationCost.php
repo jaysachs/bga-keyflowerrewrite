@@ -40,4 +40,24 @@ enum ActivationCost: string {
     case SKILL_ANY = "skillany";
 
     case NONE = "none";
+
+    public function workerColor(): WorkerColor {
+        return match ($this) {
+            self::WORKER_BLUE => WorkerColor::BLUE,
+            self::WORKER_RED => WorkerColor::RED,
+            self::WORKER_YELLOW => WorkerColor::YELLOW,
+            self::WORKER_ANY => WorkerColor::ONE,
+            default => WorkerColor::NONE
+        };
+    }
+
+    public function skillType(): SkillType {
+        return match ($this) {
+            self::SKILL_ANVIL => SkillType::ANVIL,
+            self::SKILL_PICKAXE => SkillType::PICKAXE,
+            self::SKILL_SAW => SkillType::SAW,
+            self::SKILL_ANY => SkillType::ANY,
+            default => SkillType::NONE
+        };
+    }
 }

@@ -61,19 +61,17 @@ enum WorkerColor: string implements Translatable {
         return array_values(array_filter(self::cases(), fn (WorkerColor $s) => $s->isConcrete()));
     }
 
-    // "satisfies"
-    public function matches(WorkerColor $other): bool {
-        // FIXME: think about the right semantics for ANY and NONE
-        if ($this === self::NONE) {
+    public function satisfies(WorkerColor $other): bool {
+        if ($this === $other) {
             return true;
         }
-        if (!$this->isConcrete()) {
-            return false;
+        if ($this === self::ONE) {
+            return !$other->isConcrete();
         }
-        if ($other === self::ONE || $other === self::NONE || $other === self::MANY) {
-            return true;
+        if ($this === self::MANY) {
+            return $other === self::NONE;
         }
-        return $this === $other;
+        return !$other->isConcrete();
     }
 
     // FIXME: not clear how to handle non-concrete ones

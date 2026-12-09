@@ -369,40 +369,13 @@ class Village {
         if (!$pa->isActivatable()) {
             return false;
         }
-        $currentColor = $tile->currentColor();
+        $requiredColor = $tile->requiredColor();
         $cost = $tile->type->activationCost();
-        $requiredWorkerColor = WorkerColor::NONE;
-        $requiredSkill = null;
-        switch ($cost) {
-            case ActivationCost::SKILL_ANVIL:
-                $requiredSkill = SkillType::ANVIL;
-                break;
-            case ActivationCost::SKILL_SAW:
-                $requiredSkill = SkillType::SAW;
-                break;
-            case ActivationCost::SKILL_PICKAXE:
-                $requiredSkill = SkillType::PICKAXE;
-                break;
-            case ActivationCost::SKILL_ANY:
-                $requiredSkill = SkillType::ANY;
-                break;
-            case ActivationCost::WORKER_BLUE:
-                $requiredWorkerColor = WorkerColor::BLUE;
-                break;
-            case ActivationCost::WORKER_RED:
-                $requiredWorkerColor = WorkerColor::RED;
-                break;
-            case ActivationCost::WORKER_YELLOW:
-                $requiredWorkerColor = WorkerColor::YELLOW;
-                break;
-            case ActivationCost::WORKER_ANY:
-                $requiredWorkerColor = WorkerColor::ONE;
-                break;
-        }
-        if ($requiredSkill !== null && !$this->skills->hasMatching($requiredSkill)) {
+        $workerPmtColor = $cost->workerColor();
+        if (!$this->skills->hasSatisfying($cost->skillType())) {
             return false;
         }
-        if ($requiredWorkerColor !== WorkerColor::NONE && !$this->workers->hasMatching($requiredWorkerColor)) {
+        if (!$this->workers->hasSatisfying($workerPmtColor)) {
             return false;
         }
         // TODO: keep track that we might need to take a worker.
@@ -410,12 +383,13 @@ class Village {
         $bidCombos = Arrays::powerset($moveableBids);
         foreach ($bidCombos as $bidCombo) {
             $size = 0;
-            $color = WorkerColor::NONE;
+            $bidcolor = WorkerColor::NONE;
             foreach ($bidCombo as $bid) {
                 $size += $bid->size();
-                $color = $color->plus($bid->color());
+                $bidcolor = $bidcolor->plus($bid->color());
             }
-            if (!$color->matches($currentColor)) {
+
+            if (!$bidcolor->plus($requiredColor)->satisfies($requiredColor)) {
                 if (! $hasBoat4b) {
                     continue;
                 }
@@ -426,14 +400,14 @@ class Village {
             }
             $stock = WorkerGroup::of(... $this->workers->allItems());
             // if specific color required to pay, remove it here
-            if ($requiredWorkerColor->isConcrete()) {
-                if ($stock->takeNWorkersOfColor(1, $requiredWorkerColor)->isEmpty()) {
+            if ($workerPmtColor->isConcrete()) {
+                if ($stock->takeNWorkersOfColor(1, $workerPmtColor)->isEmpty()) {
                     continue;
                 }
             }
-            $matchingStockCount = $stock->matching($currentColor)->size();
+            $matchingStockCount = $stock->satisfying($requiredColor)->size();
             // check for "any" worker after grabbing matching
-            if ($requiredWorkerColor === WorkerColor::ONE) {
+            if ($workerPmtColor === WorkerColor::ONE) {
                 if ($matchingStockCount === $stock->size()) {
                     $matchingStockCount--;
                 }

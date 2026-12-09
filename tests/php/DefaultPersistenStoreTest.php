@@ -112,7 +112,7 @@ final class DefaultPersistenStoreTest extends TestBase {
             $wrks = $model->villageFor($pid)->workers();
             foreach (WorkerColor::concreteCases() as $c) {
                 if ($c === WorkerColor::GREEN) { continue; }
-                $ofColor = $wrks->matching($c);
+                $ofColor = $wrks->satisfying($c);
                 if ($ofColor->size() < 4) {
                     $x = $bag->takeNWorkersOfColor(4 - $ofColor->size(), $c);
                     foreach ($x->allItems() as $x1) {

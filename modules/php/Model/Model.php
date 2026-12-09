@@ -246,9 +246,9 @@ class Model {
 
         $lot = $market->marketLotById($market_tile_id);
 
-        $currentColor = $lot->currentColor();
-        if ($currentColor->isConcrete() && $workerColor != $currentColor) {
-            if (!$hasBoat4a || $currentColor == WorkerColor::GREEN) {
+        $requiredColor = $lot->requiredColor();
+        if ($requiredColor->isConcrete() && $workerColor != $requiredColor) {
+            if (!$hasBoat4a || $requiredColor == WorkerColor::GREEN) {
                 throw new InvalidArgumentException("bids must match bid color");
             }
         }
@@ -296,69 +296,13 @@ class Model {
         if ($worker && $skill) {
             throw new InvalidArgumentException("both skill and worker provided");
         }
-        switch ($tile->type->activationCost()) {
-            case ActivationCost::SKILL_ANY:
-                if (! $skill) {
-                    throw new InvalidArgumentException("skill required to active, non provided");
-                }
-                break;
-            case ActivationCost::SKILL_ANVIL:
-                if (! $skill) {
-                    throw new InvalidArgumentException("anvil skill required to active, non provided");
-                }
-                if ($skill->type != SkillType::ANVIL) {
-                    throw new InvalidArgumentException("anvil skill required to active, but {$skill->type->value} provided");
-                }
-                break;
-            case ActivationCost::SKILL_PICKAXE:
-                if (! $skill) {
-                    throw new InvalidArgumentException("pickaxe skill required to active, non provided");
-                }
-                if ($skill->type != SkillType::PICKAXE) {
-                    throw new InvalidArgumentException("pickaxe skill required to active, but {$skill->type->value} provided");
-                }
-                break;
-            case ActivationCost::SKILL_SAW:
-                if (! $skill) {
-                    throw new InvalidArgumentException("saw skill required to active, non provided");
-                }
-                if ($skill->type != SkillType::SAW) {
-                    throw new InvalidArgumentException("saw skill required to active, but {$skill->type->value} provided");
-                }
-                break;
-            case ActivationCost::WORKER_ANY:
-                if (!$worker) {
-                    throw new InvalidArgumentException("worker required for activation, none provided");
-                }
-                break;
-            case ActivationCost::WORKER_BLUE:
-                if (!$worker) {
-                    throw new InvalidArgumentException("blue worker required for activation, none provided");
-                }
-                if ($worker->color != WorkerColor::BLUE) {
-                    throw new InvalidArgumentException("blue worker required for activation, {$worker->color->value} provided");
-                }
-                break;
-            case ActivationCost::WORKER_RED:
-                if (!$worker) {
-                    throw new InvalidArgumentException("red worker required for activation, none provided");
-                }
-                if ($worker->color != WorkerColor::RED) {
-                    throw new InvalidArgumentException("red worker required for activation, {$worker->color->value} provided");
-                }
-                break;
-            case ActivationCost::WORKER_YELLOW:
-                if (!$worker) {
-                    throw new InvalidArgumentException("yellow worker required for activation, none provided");
-                }
-                if ($worker->color != WorkerColor::YELLOW) {
-                    throw new InvalidArgumentException("yellow worker required for activation, {$worker->color->value} provided");
-                }
-                break;
-            default:
-                if ($worker || $skill) {
-                    throw new InvalidArgumentException("no skill or worker required for activation but one provided");
-                }
+        $requiredSkill = $tile->type->activationCost()->skillType();
+        if (!($skill?->type ?? SkillType::NONE)->satisfies($requiredSkill)) {
+            throw new InvalidArgumentException("skill {$requiredSkill->value} required to activatee, {$skill?->type->value} provided");
+        }
+        $requiredWorker = $tile->type->activationCost()->workerColor();
+        if (!($worker?->color ?? WorkerColor::NONE)->satisfies($requiredWorker)) {
+            throw new InvalidArgumentException("worker {$requiredWorker->value} required to activate, {$worker?->color->value} provided");
         }
         return new ActivationPayment($worker, $skill);
     }
@@ -535,7 +479,7 @@ class Model {
         $activationInfo = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
         $activatingWorkerGroup = $activationInfo["group"];
 
-        $currentColor = $tile->currentColor();
+        $currentColor = $tile->requiredColor();
         if ($currentColor->isConcrete()) {
             if ($activatingWorkerGroup->color() !== $currentColor && !$hasBoat4b) {
                 throw new InvalidArgumentException("activations must match tile color {$currentColor->value} != {$activatingWorkerGroup->color()->value}");

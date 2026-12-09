@@ -63,11 +63,11 @@ class ProductionActivations implements Marshalable {
         $this->activations[] = $wg;
     }
 
-    public function currentColor(): WorkerColor {
+    public function requiredColor(): WorkerColor {
         if (isset($this->activations[0])) {
             return $this->activations[0]->color();
         }
-        return WorkerColor::NONE;
+        return WorkerColor::ONE;
     }
 
     public function isActivatable(): bool {

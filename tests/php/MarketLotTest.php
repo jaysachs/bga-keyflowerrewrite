@@ -28,9 +28,9 @@ final class MarketLotTest extends TestBase
     public function testBiddingColor(): void {
         $bids = [98 => WorkerGroup::of(new Worker(3, WorkerColor::BLUE))];
         $mt = new MarketLot(1000, TileType::ALEHOUSE, $bids);
-        $this->assertEquals(WorkerColor::BLUE, $mt->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $mt->requiredColor());
         $mt = new MarketLot(1000, TileType::ALEHOUSE);
-        $this->assertEquals(WorkerColor::NONE, $mt->currentColor());
+        $this->assertEquals(WorkerColor::ONE, $mt->requiredColor());
     }
 
     public function testHasNonWinningBid(): void {
