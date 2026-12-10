@@ -20,7 +20,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(6, $pa->maxAllowedToActivate());
         $this->assertEquals(1, $pa->minRequiredToActivate());
         $this->assertEquals(0, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::NONE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::ANY, $pa->requiredColor());
         $this->assertEquals([], $pa->activations());
         $this->assertEquals(0, $pa->lastActivationSize());
         $this->assertEquals(null, $pa->mostRecent());
@@ -44,7 +44,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(5, $pa->maxAllowedToActivate());
         $this->assertEquals(2, $pa->minRequiredToActivate());
         $this->assertEquals(1, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::BLUE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $pa->requiredColor());
         $this->assertEquals([$wg], $pa->activations());
         $this->assertEquals(1, $pa->lastActivationSize());
         $this->assertEquals($wg, $pa->mostRecent());
@@ -62,7 +62,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(3, $pa->maxAllowedToActivate());
         $this->assertEquals(3, $pa->minRequiredToActivate());
         $this->assertEquals(3, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::BLUE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $pa->requiredColor());
         $this->assertEquals([$wg1, $wg2], $pa->activations());
         $this->assertEquals(2, $pa->lastActivationSize());
         $this->assertEquals($wg2, $pa->mostRecent());
@@ -84,7 +84,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(0, $pa->maxAllowedToActivate());
         $this->assertEquals(4, $pa->minRequiredToActivate());
         $this->assertEquals(6, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::BLUE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $pa->requiredColor());
         $this->assertEquals([$wg1, $wg2, $wg3], $pa->activations());
         $this->assertEquals(3, $pa->lastActivationSize());
         $this->assertEquals($wg3, $pa->mostRecent());
@@ -104,7 +104,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(4, $pa->maxAllowedToActivate());
         $this->assertEquals(3, $pa->minRequiredToActivate());
         $this->assertEquals(2, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::BLUE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $pa->requiredColor());
         $this->assertEquals([$wg2], $pa->activations());
         $this->assertEquals(2, $pa->lastActivationSize());
         $this->assertEquals($wg2, $pa->mostRecent());
@@ -119,7 +119,7 @@ final class ProductionActivationsTest extends TestBase
         $this->assertEquals(2, $pa->maxAllowedToActivate());
         $this->assertEquals(5, $pa->minRequiredToActivate());
         $this->assertEquals(4, $pa->totalWorkers());
-        $this->assertEquals(WorkerColor::BLUE, $pa->currentColor());
+        $this->assertEquals(WorkerColor::BLUE, $pa->requiredColor());
         $this->assertEquals([$wg], $pa->activations());
         $this->assertEquals(4, $pa->lastActivationSize());
         $this->assertEquals($wg, $pa->mostRecent());

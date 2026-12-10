@@ -38,6 +38,7 @@ use Bga\Games\keyflowerrewrite\Model\Marshaller;
 use Bga\Games\keyflowerrewrite\Model\MovedBid;
 use Bga\Games\keyflowerrewrite\Model\ProductionActivations;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
+use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Village;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
@@ -69,10 +70,13 @@ class PlayerTurn extends AbstractState {
         return [
             "must_match" => !$hasBoat4b,
             "tile_id" => $tile->tile_id,
-            "color" => $tile->currentColor()->marshal(),
+            // FIXME: client should handle ANY/NONE
+            "color" => $tile->requiredColor() === WorkerColor::ANY ? null : $tile->requiredColor()->marshal(),
             "min" => $a->minRequiredToActivate(),
             "max" => $a->maxAllowedToActivate(),
-            "cost" => $tile->type->activationCost()->value,
+            // note that client handles ANY/NONE here fine.
+            "skill_cost" => $tile->type->activationSkillCost()->marshal(),
+            "worker_cost" => $tile->type->activationWorkerCost()->marshal(),
         ];
     }
 
@@ -111,13 +115,13 @@ class PlayerTurn extends AbstractState {
         return [
             "bidding_info" => array_map(
                 function (MarketLot $lot) use (&$active_player_id, $hasBoat4a): array {
-                    $bc = $lot->currentColor();
+                    $bc = $lot->requiredColor();
                     $bid = $lot->bidBy($active_player_id);
                     return [
                         "must_match" => !$hasBoat4a  || $bc === WorkerColor::GREEN,
                         "tile_id" => $lot->tile_id,
-                        // FIXME: do we need to do this? can/should client adapt to NONE ?
-                        "color" => $bc->marshal(),
+                        // FIXME: client should handle ANY/NONE
+                        "color" => $bc->isConcrete() ? $bc->marshal() : null,
                         "min" => $lot->highBid()->size()+1,
                         "moveable" => $lot->hasNonWinningBid($active_player_id),
                         // TODO: determine if this is needed

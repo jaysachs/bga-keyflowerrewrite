@@ -33,10 +33,11 @@ enum SkillType: string implements Translatable {
     case PICKAXE = "pickaxe";
     case SAW = "saw";
     case ANY = "any";
+    case NONE = "none";
 
     public function isConcrete(): bool {
         return match ($this) {
-            self::ANY => false,
+            self::ANY, self::NONE => false,
             default => true
         };
     }
@@ -46,16 +47,17 @@ enum SkillType: string implements Translatable {
         return array_values(array_filter(self::cases(), fn (SkillType $s) => $s->isConcrete()));
     }
 
-    // "satisfies"
-    public function matches(SkillType $other): bool {
-        // FIXME: think about the right semantics for ANY and NONE
-        if (!$this->isConcrete()) {
-            return false;
-        }
-        if ($other === self::ANY) {
+    public function satisfies(SkillType $other): bool {
+        if ($this === $other) {
             return true;
         }
-        return $this === $other;
+        if ($other === self::ANY) {
+            return $this !== self::NONE;
+        }
+        if ($other === self::NONE) {
+            return true;
+        }
+        return false;
     }
 
     public function translatedName(): string {
@@ -64,10 +66,11 @@ enum SkillType: string implements Translatable {
             SkillType::PICKAXE => clienttranslate("pickaxe"),
             SkillType::SAW => clienttranslate("saw"),
             SkillType::ANY => "",
+            SkillType::NONE => "",
         };
     }
 
-    public function marshal(): ?string {
-        return ($this->isConcrete()) ? $this->value : null;
+    public function marshal(): string {
+        return $this->value;
     }
 }

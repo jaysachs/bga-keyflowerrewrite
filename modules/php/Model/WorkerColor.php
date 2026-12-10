@@ -33,8 +33,8 @@ enum WorkerColor: string implements Translatable {
     case RED = "red";
     case YELLOW = "yellow";
     case GREEN = "green";
-    case ONE = "one";
-    case MANY = "many";
+    case ANY = "any";
+    case MULTI = "multi";
     case NONE = "none";
 
     public function translatedName(): string {
@@ -43,15 +43,15 @@ enum WorkerColor: string implements Translatable {
             self::RED => clienttranslate("red"),
             self::YELLOW => clienttranslate("yellow"),
             self::GREEN => clienttranslate("green"),
-            self::ONE => clienttranslate("one"),
-            self::MANY => clienttranslate("many"),
+            self::ANY => clienttranslate("one"),
+            self::MULTI => clienttranslate("many"),
             self::NONE => clienttranslate("none"),
         };
     }
 
     public function isConcrete(): bool {
         return match ($this) {
-            self::ONE, self::MANY, self::NONE => false,
+            self::ANY, self::MULTI, self::NONE => false,
             default => true
         };
     }
@@ -61,19 +61,17 @@ enum WorkerColor: string implements Translatable {
         return array_values(array_filter(self::cases(), fn (WorkerColor $s) => $s->isConcrete()));
     }
 
-    // "satisfies"
-    public function matches(WorkerColor $other): bool {
-        // FIXME: think about the right semantics for ANY and NONE
-        if ($this === self::NONE) {
+    public function satisfies(WorkerColor $other): bool {
+        if ($this === $other) {
             return true;
         }
-        if (!$this->isConcrete()) {
-            return false;
+        if ($this === self::ANY) {
+            return !$other->isConcrete();
         }
-        if ($other === self::ONE || $other === self::NONE || $other === self::MANY) {
-            return true;
+        if ($this === self::MULTI) {
+            return $other === self::NONE;
         }
-        return $this === $other;
+        return !$other->isConcrete();
     }
 
     // FIXME: not clear how to handle non-concrete ones
@@ -83,25 +81,25 @@ enum WorkerColor: string implements Translatable {
                 return $this;
             }
             if ($other->isConcrete()) {
-                return WorkerColor::MANY;
+                return WorkerColor::MULTI;
             }
-            if ($other === WorkerColor::ONE || $other === WorkerColor::NONE) {
+            if ($other === WorkerColor::ANY || $other === WorkerColor::NONE) {
                 return $this;
             }
-            // if ($other == WorkerColor::MANY) {
+            // if ($other == WorkerColor::MULTI) {
             return $other;
         }
         if ($this === WorkerColor::NONE) {
             return $other;
         }
-        if ($this == WorkerColor::MANY) {
+        if ($this == WorkerColor::MULTI) {
             return $this;
         }
         // $this == WorkerColor::ONE
         return $other;
     }
 
-    public function marshal(): ?string {
-        return ($this->isConcrete()) ? $this->value : null;
+    public function marshal(): string {
+        return $this->value;
     }
 }

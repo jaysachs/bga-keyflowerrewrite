@@ -71,8 +71,9 @@ class SkillSet implements Marshalable {
         return $ss;
     }
 
-    public function hasMatching(SkillType $type): bool {
-        return array_find($this->skills, fn ($sk) => $sk->type->matches($type)) !== null;
+    public function hasSatisfying(SkillType $type): bool {
+        if ($type == SkillType::NONE) { return true; }
+        return array_find($this->skills, fn ($sk) => $sk->type->satisfies($type)) !== null;
     }
 
     public static function of(Skill... $ws): SkillSet {
