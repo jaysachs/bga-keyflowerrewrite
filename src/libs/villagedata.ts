@@ -64,7 +64,10 @@ export function neighbour(rowcol: number, dir: number): number {
     return rowcol + [-200, -99, 101, 200, 99, -101][dir - 1]!;
 }
 
-/** The directions in which a position has another of these next to it. */
-export function joinedSides(rowcol: number, tiles: Set<number>): number[] {
-    return [1, 2, 3, 4, 5, 6].filter(dir => tiles.has(neighbour(rowcol, dir)));
+/** What's next to a position, from north clockwise: each direction that has something, with it. */
+export function around<T>(rowcol: number, at: Map<number, T>): { dir: number, value: T }[] {
+    return [1, 2, 3, 4, 5, 6].flatMap(dir => {
+        const value = at.get(neighbour(rowcol, dir));
+        return value === undefined ? [] : [{ dir, value }];
+    });
 }

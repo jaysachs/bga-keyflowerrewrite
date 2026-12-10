@@ -1,4 +1,4 @@
-import { KFGameDatas, KFPlayer, PlacementSpot, Resource, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, Worker } from "../kfdata";
+import { KFGameDatas, KFPlayer, PlacementSpot, TileType, Resource, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, Worker } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -9,9 +9,9 @@ import { TranslationComponent } from "./translation";
 import { playingPlayerId, seatOrder } from "../libs/players";
 import { START_PLAYER_CHANGED } from "./panels";
 import { resourceCounts } from "../libs/resources";
-import { isPlaced, orientationsHere, returning } from "../libs/placement";
+import { andList, isPlaced, orientationsHere, returning } from "../libs/placement";
 import * as VillageData from "../libs/villagedata";
-import { VillageGrid } from "../libs/villagedata";
+import { VillageGrid, around } from "../libs/villagedata";
 
 /**
  * While you place your won tiles (PlaceWonTilesState): your won tiles as the server last sent them,
@@ -209,8 +209,10 @@ export class VillageComponent extends BaseComponent<any> {
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
         const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.wonPlacements.some(wtp => wtp.tile_id == t.tile_id)) : village.tiles;
         const grid = VillageGrid.around([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)]);
-        // An unconfirmed tile's outline is left open where it meets another tile, so the art's roads and rivers show running across
-        const occupied = new Set([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!)]);
+        // What's where: names a spot or a placed tile by the tiles next to it, and leaves an unconfirmed tile's
+        // outline open on the sides where it meets another, so the art's roads and rivers show running across
+        const at = new Map<number, TileType>([...tiles.map(t => [t.rowcol, t.tiletype] as const), ...placed.map(wtp => [wtp.rowcol!, wtp.tiletype] as const)]);
+        const open = (rowcol: number) => VillageData.around(rowcol, at).map(n => n.dir);
 
         return Html.div({
                 id: `kf_village_${village.player_id}`,
@@ -232,9 +234,9 @@ export class VillageComponent extends BaseComponent<any> {
                         classes: 'kf_village_map',
                         style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
-                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? VillageData.joinedSides(t.rowcol, occupied) : []); }),
-                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), VillageData.joinedSides(wtp.rowcol!, occupied))),
-                    ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!))
+                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? open(t.rowcol) : []); }),
+                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), open(wtp.rowcol!), this.nextTo(wtp.rowcol!, at))),
+                    ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!, this.nextTo(sp.rowcol, at)))
                 )
             )
         );
@@ -340,7 +342,7 @@ export class VillageComponent extends BaseComponent<any> {
      * when it fits more than one way. Tiles that would go back with the chosen one get a mark that shows
      * while Return is hovered or focused.
      */
-    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean, open: number[]): HTMLElement[] {
+    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean, open: number[], nextTo: string): HTMLElement[] {
         const name = this.translations.tileName(wtp.tiletype);
         const chosen = pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
@@ -348,7 +350,7 @@ export class VillageComponent extends BaseComponent<any> {
             attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
         Object.entries({ role: 'button', tabindex: '0', 'aria-pressed': String(chosen),
-            'aria-label': _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));
+            'aria-label': (nextTo ? _('${tile}, placed next to ${tiles}, not confirmed') : _('${tile}, placed, not confirmed')).replace('${tile}', name).replace('${tiles}', nextTo) }).forEach(([k, v]) => el.setAttribute(k, v));
         const pick = () => pv.onPickPlaced(wtp.tile_id);
         el.addEventListener('click', pick);
         el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pick(); } });
@@ -364,16 +366,31 @@ export class VillageComponent extends BaseComponent<any> {
         return out;
     }
 
-    /** A spot where the chosen tile fits: "Place here". */
-    private spotDiv(wtp: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView): HTMLElement {
+    /**
+     * A spot where the chosen tile fits: "Place here". Its name says what's next to it, since every spot
+     * shows the same words ("Place Woodcutter here, next to Home to the south").
+     */
+    private spotDiv(wtp: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView, nextTo: string): HTMLElement {
         const name = this.translations.tileName(wtp.tiletype);
         const b = Html.button({ id: `kf_spot_${spot.rowcol}`, classes: 'kf_spot',
-                attrs: { type: 'button', 'aria-label': _('Place ${tile} here').replace('${tile}', name) },
+                attrs: { type: 'button', 'aria-label': (nextTo ? _('Place ${tile} here, next to ${tiles}') : _('Place ${tile} here')).replace('${tile}', name).replace('${tiles}', nextTo) },
                 style: [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`] },
             hexMark(false),
             Html.span({ text: _('Place here') }));
         b.addEventListener('click', () => pv.onSpot(spot.rowcol));
         return b;
+    }
+
+    /** "Home to the south and Keymine to the north-east": the tiles next to a position, from north clockwise. */
+    private nextTo(rowcol: number, at: Map<number, TileType>): string {
+        return andList(around(rowcol, at).map(({ dir, value }) => this.towards(dir, this.translations.tileName(value))));
+    }
+
+    /** "Home to the south", for a tile in one of the six directions (1 north, then clockwise). */
+    private towards(dir: number, tile: string): string {
+        const text = [_('${tile} to the north'), _('${tile} to the north-east'), _('${tile} to the south-east'),
+            _('${tile} to the south'), _('${tile} to the south-west'), _('${tile} to the north-west')][dir - 1]!;
+        return text.replace('${tile}', tile);
     }
 
     /** A tile won at the end of the season, added to the player's strip; returns it, to fly it there. */
