@@ -73,6 +73,12 @@ class MarketLot {
         return null;
     }
 
+    public function removeBidBy(int $playerId): void {
+        if (isset($this->bids[$playerId])) {
+            unset($this->bids[$playerId]);
+        }
+    }
+
     public function requiredColor(): WorkerColor {
         // TODO: take into account any activations.
         // color of lowest bid is the bid color

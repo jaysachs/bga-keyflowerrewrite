@@ -388,6 +388,11 @@ final class ModelTest extends TestBase {
 
         $wg->addGroup($bid1);
         $this->assertEquals(new BidResult($wg, $lot1->tile_id, [new MovedBid($bid1, $lot2)]), $result);
+
+        // now verify bid saved properly
+        $model = $this->modelFor(self::PID1);
+        $this->assertEquals($wg, $model->market()->lotByTileId($lot1->tile_id)?->bidBy(self::PID1));
+        $this->assertEquals(0, $model->market()->lotByTileId($lot2->tile_id)?->bidBy(self::PID1)?->size());
     }
 
     public function testBid_moveBidMustHaveOneColor(): void {
