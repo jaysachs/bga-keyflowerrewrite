@@ -225,8 +225,8 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     override onEnteringState(args: PlaceWonTilesArgs, isCurrentPlayerActive: boolean): void {
-        this.load(args);
-        this.show();
+        this.setWonPlacements(args);
+        this.renderWonPlacements();
     }
 
     override onLeavingState(args: PlaceWonTilesArgs, isCurrentPlayerActive: boolean): void {
@@ -247,13 +247,12 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
      * player's tile appears, turns or goes back in their village (dashed until they confirm). A take-back
      * lists in `others` the tiles that go back with it.
      */
-    async notif_tilePlaced(args: TilePlacedNotif) { this.placed(args); }
-    async notif_tileRotate(args: TilePlacedNotif) { this.placed(args); }
+    async notif_tilePlaced(args: TilePlacedNotif) { return this.placed(args); }
+    async notif_tileRotate(args: TilePlacedNotif) { return this.placed(args); }
 
     async notif_tileReturned(args: TileReturnedNotif) {
-        if (!this.updateMine(args)) {
-            this.villages.showReturned(args.player_id, [args.tile_id, ...args.others.map(o => o.tile_id)]);
-        }
+        if (this.updatePlacementsIfMine(args)) { return; }
+        return this.villages.showReturned(args.player_id, [args.tile_id, ...args.others.map(o => o.tile_id)]);
     }
 
     /** #92: a player confirmed their placements; their dashed outlines go. */
@@ -262,41 +261,41 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
             this.finish();
             return;
         }
-        this.villages.showConfirmed(args.player_id, args.tile_ids);
+        return this.villages.showConfirmed(args.player_id, args.tile_ids);
     }
 
-    private placed(args: TilePlacedNotif): void {
-        if (!this.updateMine(args)) {
-            this.villages.showPlaced(args.player_id, { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] });
-        }
+    private placed(args: TilePlacedNotif) {
+        if (this.updatePlacementsIfMine(args)) { return; }
+        return this.villages.showPlaced(args.player_id, { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] });
     }
 
     /** A placement message about your own tiles: its args replace ours. False if it's another player's. */
-    private updateMine(args: PlaceWonTilesArgs): boolean {
+    private updatePlacementsIfMine(args: PlaceWonTilesArgs): boolean {
         if (args.player_id != playingPlayerId(this.bga)) { return false; }
         this.flash = ''; // a message about the last attempt no longer applies
-        this.load(args);
-        if (this.wonPlacements.length) { this.show(); }
-        if (this.refocus) { this.focusTile(this.refocus); }
+        this.setWonPlacements(args);
+        if (this.wonPlacements.length) { this.renderWonPlacements(); }
+        if (this.refocus) { this.focusTile(this.refocus.tileId, this.refocus.placed); }
         return true;
     }
 
-    /** Your won tiles, from #92's `pending` (placed, not confirmed) and `unplaced`. */
-    private load(args: PlaceWonTilesArgs): void {
+    /** Your won tiles from the server's args, from #92's `pending` (placed, not confirmed) and `unplaced`; keeps the chosen one if it's still there. */
+    private setWonPlacements(args: PlaceWonTilesArgs): void {
         this.wonPlacements = fromPendingUnplaced(args);
         this.selected = chooseTile(this.wonPlacements, this.selected);
     }
 
     private name = (wtp: WonTilePlacement) => this.translations.tileName(wtp.tiletype);
 
-    private show(): void {
+    /** Draws your won tiles over your village, the status bar's buttons and, on phones, the won tiles bar. */
+    private renderWonPlacements(): void {
         const me = playingPlayerId(this.bga);
         if (me == null) { return; }
         this.villages.setPlacement({
-            playerId: me, wonPlacements: this.wonPlacements, selected: this.selected, done: false,
+            playerId: me, wonPlacements: this.wonPlacements, selected: this.selected,
             onPickWon: id => this.choose(id),
             onPickPlaced: id => this.choose(id),
-            onSpot: rowcol => this.place(rowcol),
+            onSpot: rowcol => this.savePlacementAt(rowcol),
             onTurn: id => this.turn(id),
         });
         this.showButtons();
@@ -305,7 +304,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     private choose(tileId: number): void {
         this.selected = tileId;
         this.flash = '';
-        this.show();
+        this.renderWonPlacements();
     }
 
     private showButtons(): void {
@@ -348,11 +347,11 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
      * The actions return the action's promise, so a refusal reaches the caller (BGA shows its message).
      * Placing and returning say where the keyboard goes once the answer is drawn; if refused, it stays put.
      */
-    private async place(rowcol: number): Promise<void> {
+    private async savePlacementAt(rowcol: number): Promise<void> {
         const wtp = this.wonPlacements.find(x => x.tile_id == this.selected);
         const spot = wtp?.spots.find(sp => sp.rowcol == rowcol);
         if (!wtp || isPlaced(wtp) || !spot) { return; }
-        await this.withRefocus({ tileId: wtp.tile_id, placed: true },
+        await this.withRefocus(wtp.tile_id, true,
             () => this.bga.actions.performAction('actPlaceTile', { tile_id: wtp.tile_id, rowcol, orientation: spot.orientations[0] }));
     }
 
@@ -365,11 +364,11 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private async giveBack(tileId: number): Promise<void> {
-        await this.withRefocus({ tileId, placed: false }, () => this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }));
+        await this.withRefocus(tileId, false, () => this.bga.actions.performAction('actUnplaceTile', { tile_id: tileId }));
     }
 
-    private async withRefocus(to: { tileId: number, placed: boolean }, action: () => Promise<unknown>): Promise<void> {
-        this.refocus = to;
+    private async withRefocus(tileId: number, placed: boolean, action: () => Promise<unknown>): Promise<void> {
+        this.refocus = { tileId, placed };
         try {
             await action();
         } catch (e) {
@@ -379,22 +378,22 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     /** Focuses the tile just placed, or the one just returned (in your strip, or the status bar's on phones). */
-    private focusTile(to: { tileId: number, placed: boolean }): void {
+    private focusTile(tileId: number, placed: boolean): void {
         this.refocus = null;
-        const candidates = to.placed
-            ? [document.getElementById(`kf_tile_${to.tileId}`)]
-            : [document.getElementById(`kf_won_tile_${to.tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
+        const candidates = placed
+            ? [document.getElementById(`kf_tile_${tileId}`)]
+            : [document.getElementById(`kf_won_tile_${tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
         candidates.find(el => el && el.offsetParent != null)?.focus({ preventScroll: true });
     }
 
-    private confirm(): void {
+    private async confirm(): Promise<void> {
         const left = stillToPlace(this.wonPlacements);
         if (left.length) {
             this.flash = _('Place ${tiles} before confirming.').replace('${tiles}', andList(left.map(this.name)));
             this.selected = left[0]!.tile_id;
-            this.show();
+            this.renderWonPlacements();
             return;
         }
-        this.bga.actions.performAction('actConfirm');
+        await this.bga.actions.performAction('actConfirm');
     }
 }
