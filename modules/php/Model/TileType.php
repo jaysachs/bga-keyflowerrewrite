@@ -367,7 +367,7 @@ enum TileType: string implements Translatable
             TileType::STABLE => ActivationReward::UPGRADE_2,
             TileType::WOODCUTTER => ActivationReward::WOOD_2,
             TileType::WORKSHOP => ActivationReward::RESOURCE_1,
-            TileType::BREWER => ActivationReward::SKILL_ANY_2,
+            TileType::BREWER => ActivationReward::WORKER_ANY_2,
             TileType::CARPENTER => ActivationReward::WOOD_3,
             TileType::FARRIER => ActivationReward::UPGRADE_3,
             TileType::HIRINGFAIR => ActivationReward::SKILL_ANY_3,
@@ -412,7 +412,6 @@ enum TileType: string implements Translatable
 
     public function activationWorkerCost(): WorkerColor {
         return match ($this) {
-            self::BREWER, self::BREWER_U => WorkerColor::ANY,
             self::TAVERN, self::TAVERN_U => WorkerColor::ANY,
             self::FAIR, self::FAIR_U => WorkerColor::RED,
             self::PEDDLAR, self::PEDDLAR_U => WorkerColor::YELLOW,
@@ -423,6 +422,7 @@ enum TileType: string implements Translatable
 
     public function activationSkillCost(): SkillType {
         return match ($this) {
+            self::BREWER, self::BREWER_U => SkillType::ANY,
             self::HIRINGFAIR, self::HIRINGFAIR_U => SkillType::ANY,
             self::CARPENTER, self::CARPENTER_U => SkillType::SAW,
             self::MASON, self::MASON_U => SkillType::PICKAXE,
