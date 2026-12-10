@@ -209,8 +209,8 @@ class Model {
             else if ($bid->color() != $workerColor) {
                 throw new InvalidArgumentException("cannot mix colors in a bid");
             }
-            // FIXME: remove from market tile? Or leave empty?
             $moved[] = new MovedBid($bid, $movedBidTile);
+            $movedBidTile->removeBidBy($this->activePlayerId);
         }
         if ($numWorkersFromStock <= 0 && count($moved) == 0) {
             throw new InvalidArgumentException("no workers bid from stock, no bids moved");
@@ -532,8 +532,8 @@ class Model {
             throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
         }
 
-        $activationInfo = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
-        $activatingWorkerGroup = $activationInfo["group"];
+        $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
+        $activatingWorkerGroup = $assembled["group"];
 
         $currentColor = $tile->currentColor();
         if ($currentColor->isConcrete()) {
@@ -579,7 +579,7 @@ class Model {
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new ActivationResult($tile, $result, $activatingWorkerGroup, $activationInfo["movedBids"], $destTile);
+        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["movedBids"], $destTile);
     }
 
 
