@@ -412,31 +412,21 @@ enum TileType: string implements Translatable
 
     public function activationWorkerCost(): WorkerColor {
         return match ($this) {
-            TileType::FAIR => WorkerColor::RED,
-            TileType::PEDDLAR => WorkerColor::YELLOW,
-            TileType::STORE => WorkerColor::BLUE,
-            TileType::TAVERN => WorkerColor::ANY,
-            TileType::FAIR_U => WorkerColor::RED,
-            TileType::PEDDLAR_U => WorkerColor::YELLOW,
-            TileType::STORE_U => WorkerColor::BLUE,
-            TileType::TAVERN_U => WorkerColor::ANY,
+            self::TAVERN, self::TAVERN_U => WorkerColor::ANY,
+            self::FAIR, self::FAIR_U => WorkerColor::RED,
+            self::PEDDLAR, self::PEDDLAR_U => WorkerColor::YELLOW,
+            self::STORE, self::STORE_U => WorkerColor::BLUE,
             default => WorkerColor::NONE
         };
     }
 
     public function activationSkillCost(): SkillType {
         return match ($this) {
-            TileType::BREWER => SkillType::ANY,
-            TileType::CARPENTER => SkillType::SAW,
-            TileType::HIRINGFAIR => SkillType::ANY,
-            TileType::MASON => SkillType::PICKAXE,
-            TileType::SMELTER => SkillType::ANVIL,
-
-            TileType::BREWER_U => SkillType::ANY,
-            TileType::CARPENTER_U => SkillType::SAW,
-            TileType::HIRINGFAIR_U => SkillType::ANY,
-            TileType::MASON_U => SkillType::PICKAXE,
-            TileType::SMELTER_U => SkillType::ANVIL,
+            self::BREWER, self::BREWER_U => SkillType::ANY,
+            self::HIRINGFAIR, self::HIRINGFAIR_U => SkillType::ANY,
+            self::CARPENTER, self::CARPENTER_U => SkillType::SAW,
+            self::MASON, self::MASON_U => SkillType::PICKAXE,
+            self::SMELTER, self::SMELTER_U => SkillType::ANVIL,
             default => SkillType::NONE
         };
     }
