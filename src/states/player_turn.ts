@@ -108,6 +108,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * Workers added to a bid; moved outbid workers come with them. `moved_from` lists the tiles the
      * moved groups leave: they're taken off there here, so everything happens in this one notification.
      */
+    /** Nothing to draw (the status bar moves on by itself); handled so it's said, like the other moves (keyflower.ts). */
+    async notif_playerPassed() { }
+
     async notif_bidMade(args: { player_id: number, marketlot_id: number, bid: Worker[], moved_from: number[] }) {
         // Your bid is now on the tile: stop showing it as pending, or it's counted twice
         // until the turn moves on.

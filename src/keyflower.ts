@@ -18,7 +18,8 @@ import { WordsComponent } from "./components/words";
 import { KFGameDatas, KFPlayer } from "./kfdata";
 import { BaseGame } from "./libs/basegame";
 import { Html } from "./libs/html";
-import { activePlayersChanged } from "./states/base";
+import { ACTIVE_PLAYERS_CHANGED, activePlayersChanged } from "./states/base";
+import { Announcer, isArchive, logWords } from "./libs/announcer";
 import { PlayerTurnState } from "./states/player_turn";
 import { EndOfSeasonState, PlaceWonTilesState, SelectBoatState, TurnOrderAndUnloadBoatsState } from "./states/end_of_season";
 import { SeasonSetupState } from "./states/season_setup";
@@ -34,6 +35,9 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     private villageComponent: VillageComponent;
     private panelsComponent: PanelsComponent;
     private tileRulesComponent: TileRulesComponent;
+    private announcer = new Announcer();
+    /** Whether you were active when last checked, to say so once when a turn of yours starts. */
+    private wasActive = false;
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>) {
         super(bga);
@@ -56,6 +60,10 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.bga.notifications.setupPromiseNotifications({
             // logger: console.log,
             handlers: [this, ...this.bga.states.getStateClasses()],
+            // Each move is said as it starts, in its log line's words (only moves made while you watch)
+            onStart: (name: string, msg: string, args: any) => {
+                if (msg && !isArchive()) { this.announcer.say(logWords(this.bga.gameui.format_string_recursive(_(msg), args))); }
+            },
             onEnd: () => this.logManager.processLogs()
         });
 
@@ -68,6 +76,23 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.panelsComponent.setup();
         this.showRulesOnTap(mainElem);
         this.showSeason(gamedatas.season);
+        this.announcer.attach();
+        document.addEventListener(ACTIVE_PLAYERS_CHANGED, () => this.announceTurn());
+    }
+
+    /**
+     * "Your turn", with the status bar's prompt, when a turn of yours starts (or a step where you act, as
+     * placing). Read once the state has set the prompt.
+     */
+    private announceTurn(): void {
+        const active = playingPlayerId(this.bga) != null && this.bga.gameui.isCurrentPlayerActive();
+        if (active && !this.wasActive) {
+            setTimeout(() => {
+                const prompt = document.getElementById('pagemaintitletext')?.textContent ?? '';
+                this.announcer.say([_('Your turn'), prompt].filter(x => x).join('. '));
+            }, 0);
+        }
+        this.wasActive = active;
     }
 
     /**
