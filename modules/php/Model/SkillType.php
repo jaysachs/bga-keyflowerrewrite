@@ -70,7 +70,7 @@ enum SkillType: string implements Translatable {
         };
     }
 
-    public function marshal(): ?string {
-        return ($this->isConcrete()) ? $this->value : null;
+    public function marshal(): string {
+        return $this->value;
     }
 }

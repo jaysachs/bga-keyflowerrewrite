@@ -24,7 +24,6 @@ interface BidInfo {
     must_match: boolean;
 }
 
-
 /** A tile the active player may use, in the market or any village (PlayerTurn args). */
 interface ActivationInfo {
     tile_id: number;
@@ -35,7 +34,7 @@ interface ActivationInfo {
     /** The smallest and largest number of workers for the next use. */
     min: number;
     max: number;
-    skill_cost: SkillType |  'any' | 'none';
+    skill_cost: SkillType | 'any' | 'none';
     worker_cost: WorkerColor | 'any' | 'none'; // will never be 'multi'
     /** What it produces; the picker needs it for `resource1` (a basic resource of your choice). Not sent yet: see RESOURCE_CHOICE. */
     reward?: string;

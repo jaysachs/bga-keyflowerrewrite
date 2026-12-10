@@ -70,9 +70,11 @@ class PlayerTurn extends AbstractState {
         return [
             "must_match" => !$hasBoat4b,
             "tile_id" => $tile->tile_id,
-            "color" => $tile->requiredColor()->marshal(),
+            // FIXME: client should handle ANY/NONE
+            "color" => $tile->requiredColor() === WorkerColor::ANY ? null : $tile->requiredColor()->marshal(),
             "min" => $a->minRequiredToActivate(),
             "max" => $a->maxAllowedToActivate(),
+            // note that client handles ANY/NONE here fine.
             "skill_cost" => $tile->type->activationSkillCost()->marshal(),
             "worker_cost" => $tile->type->activationWorkerCost()->marshal(),
         ];
@@ -118,8 +120,8 @@ class PlayerTurn extends AbstractState {
                     return [
                         "must_match" => !$hasBoat4a  || $bc === WorkerColor::GREEN,
                         "tile_id" => $lot->tile_id,
-                        // FIXME: do we need to do this? can/should client adapt to NONE ?
-                        "color" => $bc->marshal(),
+                        // FIXME: client should handle ANY/NONE
+                        "color" => $bc->isConcrete() ? $bc->marshal() : null,
                         "min" => $lot->highBid()->size()+1,
                         "moveable" => $lot->hasNonWinningBid($active_player_id),
                         // TODO: determine if this is needed

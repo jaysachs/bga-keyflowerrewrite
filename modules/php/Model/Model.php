@@ -299,7 +299,7 @@ class Model {
         $requiredSkill = $tile->type->activationSkillCost();
         if (!($skill->type ?? SkillType::NONE)->satisfies($requiredSkill)) {
             $provided = $skill?->type->value ?? 'none';
-            throw new InvalidArgumentException("skill {$requiredSkill->value} required to activatee, {$provided} provided");
+            throw new InvalidArgumentException("skill {$requiredSkill->value} required to activate, {$provided} provided");
         }
         $requiredWorker = $tile->type->activationWorkerCost();
         if (!($worker->color ?? WorkerColor::NONE)->satisfies($requiredWorker)) {
