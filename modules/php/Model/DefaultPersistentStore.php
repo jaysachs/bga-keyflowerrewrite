@@ -56,7 +56,7 @@ enum LocType: string {
 }
 
 class Rows {
-    /** @param array<int,array{id:int,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:int|null,loc_pos:int|null,player_id:int|null}> $data */
+    /** @param array<string,array{id:string,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:string|null,loc_pos:string|null,player_id:string|null}> $data */
     public function __construct(public array &$data = []) {
     }
 
@@ -68,18 +68,20 @@ class Rows {
         ?int $loc_id = null,
         ?int $loc_pos = null,
         ?int $pid = null): void {
-        $this->data[$id]  = [
-            "id" => $id,
+        $idval = strval($id);
+        /** @phpstan-ignore assign.propertyType */
+        $this->data[$idval] = [
+            "id" => $idval,
             "piece_type" => $piece_type->value,
             "piece_subtype" => $subtype,
             "loc_type" => $loc_type->value,
-            "loc_id" => $loc_id,
-            "loc_pos" => $loc_pos,
-            "player_id" => $pid
+            "loc_id" => $loc_id === null ? null : strval($loc_id),
+            "loc_pos" => $loc_pos === null ? null : strval($loc_pos),
+            "player_id" => $pid === null ? null : strval($pid)
         ];
     }
 
-    /** @return list<array{id:int,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:int|null,loc_pos:int|null,player_id:int|null}> $data */
+    /** @return list<array{id:string,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:string|null,loc_pos:string|null,player_id:string|null}> $data */
     public function update(Rows $other): array {
         $changed = [];
         foreach ($other->data as $id => $rowData) {
@@ -173,14 +175,10 @@ class DefaultPersistentStore implements PersistentStore {
             $loc_type = LocType::from($row['loc_type']);
             $piece_type = PieceType::from($row['piece_type']);
             $subtype = $row['piece_subtype'];
-            /** @var int */
-            $id = $row['id'];
-            /** @var int */
-            $pid = $row['player_id'] ?? 0;
-            /** @var int */
-            $loc_id = $row['loc_id'] ?? 0;
-            /** @var int */
-            $loc_pos = $row['loc_pos'] ?? 0;
+            $id = intval($row['id']);
+            $pid = intval($row['player_id']);
+            $loc_id = intval($row['loc_id']);
+            $loc_pos = intval($row['loc_pos']);
 
             switch ($piece_type) {
                 case PieceType::GLOBAL:
@@ -373,7 +371,7 @@ class DefaultPersistentStore implements PersistentStore {
         return $s === null ? "NULL" : "'{$s}'";
     }
 
-    private function intVal(?int $i): string {
+    private function intVal(?string $i): string {
         return $i === null ? "NULL" : "{$i}";
     }
 

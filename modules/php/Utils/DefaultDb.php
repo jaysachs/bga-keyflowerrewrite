@@ -34,7 +34,7 @@ class DefaultDb implements Db
 
     public function __construct() {}
 
-    /** @return array<int|string,array<string,string>> */
+    /** @return array<string,array<string,string>> */
     public function getCollectionFromDB(string $sql): array
     {
         /** @phpstan-ignore return.type */

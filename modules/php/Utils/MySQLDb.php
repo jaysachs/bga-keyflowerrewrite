@@ -35,7 +35,7 @@ class MySQLDb implements Db
         mysqli_report(MYSQLI_REPORT_STRICT);
     }
 
-    /** @return array<string|int,array<string,string>> */
+    /** @return array<string,array<string,string>> */
     public function getCollectionFromDB(string $sql): array
     {
         $result = $this->mysql->query(str_replace("DBPREFIX_", $this->dbprefix_sub . ".", $sql));

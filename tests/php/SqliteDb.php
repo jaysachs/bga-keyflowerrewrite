@@ -38,7 +38,7 @@ final class SqliteDb implements Db {
     }
 
     #[Override]
-    /** @return array<string|int,array<string,string>> */
+    /** @return array<string,array<string,string>> */
 	public function getCollectionFromDB(string $sql): array
     {
         $sqlres = $this->sqlite->query($sql);
@@ -47,8 +47,23 @@ final class SqliteDb implements Db {
         }
         $result = [];
         while (($row = $sqlres->fetchArray(SQLITE3_ASSOC)) !== false) {
+            $rowkey = null;
+            $first = true;
+            // Need to match BGA semantics, all values are string|null ...
+            foreach (array_keys($row) as $key) {
+                /** @var int|string|null|float|bool */
+                $val = $row[$key];
+                if ($val !== null) {
+                    $val = strval($val);
+                    $row[$key] = $val;
+                    if ($first) {
+                        $rowkey = $val;
+                    }
+                }
+                $first = false;
+            }
             /** @phpstan-ignore offsetAccess.invalidOffset */
-            $result[$row[array_keys($row)[0]]] = $row;
+            $result[$rowkey] = $row;
         }
         /** @phpstan-ignore return.type */
         return $result;
