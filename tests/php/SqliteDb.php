@@ -38,7 +38,7 @@ final class SqliteDb implements Db {
     }
 
     #[Override]
-    /** @return array<string,array<string,string>> */
+    /** @return array<string|int,array<string,string>> */
 	public function getCollectionFromDB(string $sql): array
     {
         $sqlres = $this->sqlite->query($sql);
@@ -46,9 +46,9 @@ final class SqliteDb implements Db {
             throw new Exception("sql query failed for {$sql}");
         }
         $result = [];
-        while (($row = $sqlres->fetchArray()) !== false) {
+        while (($row = $sqlres->fetchArray(SQLITE3_ASSOC)) !== false) {
             /** @phpstan-ignore offsetAccess.invalidOffset */
-            $result[$row[0]] = $row;
+            $result[$row[array_keys($row)[0]]] = $row;
         }
         /** @phpstan-ignore return.type */
         return $result;
@@ -62,7 +62,7 @@ final class SqliteDb implements Db {
             throw new Exception("sql query failed for {$sql}");
         }
         $result = [];
-        while (($row = $sqlres->fetchArray()) !== false) {
+        while (($row = $sqlres->fetchArray(SQLITE3_ASSOC)) !== false) {
             $result[] = $row;
         }
         /** @phpstan-ignore return.type */
@@ -77,7 +77,7 @@ final class SqliteDb implements Db {
             throw new Exception("sql query failed for {$sql}");
         }
         $result = [];
-        while (($row = $sqlres->fetchArray()) !== false) {
+        while (($row = $sqlres->fetchArray(SQLITE3_NUM)) !== false) {
             $result[] = $row[0];
         }
         /** @phpstan-ignore return.type */

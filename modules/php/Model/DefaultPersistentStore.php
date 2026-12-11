@@ -56,8 +56,9 @@ enum LocType: string {
 }
 
 class Rows {
-    /** @var array<string,array{id:string,piece_type:string,piece_subtype:string|null,loc_type:string|null,loc_id:string|null,loc_pos:string|null,player_id:string|null}> */
-    public array $data = [];
+    /** @param array<int,array{id:int,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:int|null,loc_pos:int|null,player_id:int|null}> $data */
+    public function __construct(public array &$data = []) {
+    }
 
     public function addVals(
         int $id,
@@ -67,17 +68,27 @@ class Rows {
         ?int $loc_id = null,
         ?int $loc_pos = null,
         ?int $pid = null): void {
-        /** @var string */
-        $idval = strval($id);
-        $this->data[$idval]  = [
-            "id" => $idval,
+        $this->data[$id]  = [
+            "id" => $id,
             "piece_type" => $piece_type->value,
             "piece_subtype" => $subtype,
             "loc_type" => $loc_type->value,
-            "loc_id" => $loc_id === null ? null : strval($loc_id),
-            "loc_pos" => $loc_pos === null ? null : strval($loc_pos),
-            "player_id" => $pid === null ? null : strval($pid)
+            "loc_id" => $loc_id,
+            "loc_pos" => $loc_pos,
+            "player_id" => $pid
         ];
+    }
+
+    /** @return list<array{id:int,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:int|null,loc_pos:int|null,player_id:int|null}> $data */
+    public function update(Rows $other): array {
+        $changed = [];
+        foreach ($other->data as $id => $rowData) {
+            if (($this->data[$id] ?? []) != $rowData) {
+                $changed[] = $rowData;
+                $this->data[$id] = $rowData;
+            }
+        }
+        return $changed;
     }
 
     public function addWorkerVals(LocType $loc, WorkerGroup $wg, ?int $loc_id = null, ?int $pid = null): void {
@@ -114,9 +125,12 @@ class Rows {
 }
 
 class DefaultPersistentStore implements PersistentStore {
-    // FIXME: don't use Globals, but instead use distinguished IDs for global state.
+    private Rows $rows;
+
     /** @param list<int> $playerIds */
-    public function __construct(private Db $db, private array $playerIds) {}
+    public function __construct(private Db $db, private array $playerIds) {
+        $this->rows = new Rows();
+    }
 
     private const ID_START_PLAYER = 42;
     private const ID_SEASON = 43;
@@ -142,24 +156,31 @@ class DefaultPersistentStore implements PersistentStore {
         /** @var array<int,array<int,list<Resource>>> pid * tileid -> resources */
         $tileResources = array_fill_keys($this->playerIds, []);
 
-        // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
-        // Instead, break the incoming array in pieces by piece type and then loc_type
-        //   and process the pieces in the "right" order. It's just an array (of arrays ...).
-        foreach ($this->db->getObjectList(
+        $dbRows = $this->db->getCollectionFromDB(
             "SELECT id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
              ORDER BY CASE WHEN piece_type = '" . PieceType::TILE->value . "' THEN '' ELSE piece_type END ASC,
                       CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END ASC,
                       loc_id ASC,
-                      loc_pos ASC") as $row) {
+                      loc_pos ASC");
+        /** @phpstan-ignore argument.type */
+        $this->rows = new Rows($dbRows);
+        // FIXME: this insistence on single-pass through is unwiedly and maybe silly.
+        // Instead, break the incoming array in pieces by piece type and then loc_type
+        //   and process the pieces in the "right" order. It's just an array (of arrays ...).
+        // Now that we have the Rows class, this is more feasible.
+        foreach ($this->rows->data as $row) {
             $loc_type = LocType::from($row['loc_type']);
-            /** @var PieceType */
             $piece_type = PieceType::from($row['piece_type']);
             $subtype = $row['piece_subtype'];
-            $id = intval($row['id']);
-            $pid = intval($row['player_id']);
-            $loc_id = intval($row['loc_id']);
-            $loc_pos = intval($row['loc_pos']);
+            /** @var int */
+            $id = $row['id'];
+            /** @var int */
+            $pid = $row['player_id'] ?? 0;
+            /** @var int */
+            $loc_id = $row['loc_id'] ?? 0;
+            /** @var int */
+            $loc_pos = $row['loc_pos'] ?? 0;
 
             switch ($piece_type) {
                 case PieceType::GLOBAL:
@@ -181,7 +202,7 @@ class DefaultPersistentStore implements PersistentStore {
                     }
                     break;
                 case PieceType::TILE:
-                    $type = TileType::from($subtype);
+                    $type = TileType::from($subtype ?? "");
                     $tileTypes[$id] = $type;
                     switch ($loc_type) {
                         case LocType::BOX:
@@ -216,7 +237,7 @@ class DefaultPersistentStore implements PersistentStore {
                     }
                     break;
                 case PieceType::WORKER:
-                    $worker = new Worker($id, WorkerColor::from($subtype));
+                    $worker = new Worker($id, WorkerColor::from($subtype ?? ""));
                     switch ($loc_type) {
                         case LocType::BAG:
                             $result->workerStock->putInBag($worker);
@@ -250,7 +271,7 @@ class DefaultPersistentStore implements PersistentStore {
                     }
                     break;
                 case PieceType::SKILL:
-                    $skill = new Skill($id, SkillType::from($subtype));
+                    $skill = new Skill($id, SkillType::from($subtype ?? ""));
                     switch ($loc_type) {
                         case LocType::VILLAGE:
                             $result->villages[$pid]->addSkill($skill);
@@ -272,7 +293,7 @@ class DefaultPersistentStore implements PersistentStore {
                     }
                     break;
                 case PieceType::RESOURCE:
-                    $resource = new Resource($id, ResourceType::from($subtype));
+                    $resource = new Resource($id, ResourceType::from($subtype ?? ""));
                     switch ($loc_type) {
                         case LocType::STOCK:
                             $result->resourceStock->add($resource);
@@ -352,13 +373,12 @@ class DefaultPersistentStore implements PersistentStore {
         return $s === null ? "NULL" : "'{$s}'";
     }
 
-    private function intVal(?string $i): string {
+    private function intVal(?int $i): string {
         return $i === null ? "NULL" : "{$i}";
     }
 
     #[Override]
     public function saveAllData(AllGameData $data): void {
-        /* @var array<string,array{id:string,piece_type:string,piece_subtype:string,loc_type:string,loc_id:string,loc_pos:string,player_id:string}> */
         $rows = new Rows();
 
         $rows->addWorkervals(LocType::GREENS, $data->workerStock->greens());
@@ -409,13 +429,16 @@ class DefaultPersistentStore implements PersistentStore {
         $rows->addVals(self::ID_PASSES, PieceType::GLOBAL, LocType::GAME, null, $data->playerPassCount, null, null);
         $rows->addVals(self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, null, intval($data->startPlayerAwarded), null, null);
 
-
+        $toUpdate = $this->rows->update($rows);
+        if (count($toUpdate) === 0) {
+            return;
+        }
         $sql = "REPLACE INTO `pieces` (id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id)
                 VALUES " . implode(",\n", array_map(
                     fn (array $vals) =>
                         '('  . implode(',',
                             [
-                                $this->intVal($vals["id"]),
+                                $vals["id"],
                                 $this->stringVal($vals["piece_type"]),
                                 $this->stringVal($vals["piece_subtype"]),
                                 $this->stringVal($vals["loc_type"]),
@@ -424,7 +447,7 @@ class DefaultPersistentStore implements PersistentStore {
                                 $this->intVal($vals["player_id"])
                             ])
                         . ')',
-                $rows->data));
+                $toUpdate));
         $this->db->execute($sql);
     }
 }
