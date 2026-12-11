@@ -64,6 +64,51 @@ class PlaceWonTiles extends AbstractState
     private function argsPlus(Model $model, array $other = []): array {
         $village = $model->village();
         $result = [
+            "tiles" => array_map(
+                    function (VillageTile $vt) use (&$village): array {
+                        $pss = $village->placeableSpacesFor($vt->type);
+                        return [
+                            "tile_id" => $vt->tile_id,
+                            "tiletype" => $vt->type->marshal(),
+                            "rowcol" => $vt->rowcol,
+                            "orientation" => $vt->orientation()->marshal(),
+                            "placements" => array_map(
+                                fn ($ps, $rc) => [
+                                    "rowcol" => $rc,
+                                    "orientations" => array_map(fn ($d) => $d->marshal(), $ps)
+                                ],
+                                $pss,
+                                array_keys($pss)
+                            ),
+                            // for each pending tile, what tiles also need to be removed if it is removed
+                            "dependencies" => array_map(fn ($d) => $d->tile_id, $village->pendingTilesConnectedOnlyBy($vt->tile_id)),
+                            // for each pending tile, what orientations it could be rotated to
+                            "orientations" => array_map(fn ($o) => $o->marshal(), $village->placeableOrientations($vt->rowcol, $vt->type))
+                        ];
+                    },
+                    $village->pendingTiles()
+                ) + array_map(
+                    function (StockTile $wt) use (&$village): array {
+                        $pss = $village->placeableSpacesFor($wt->type);
+                        return [
+                            "tile_id" => $wt->tile_id,
+                            "tiletype" => $wt->type->marshal(),
+                            "rowcol" => null,
+                            "orientation" => null,
+                            "dependencies" => null,
+                            "orientatios" => null,
+                            "placements" => array_map(
+                                fn ($ps, $rc) => [
+                                    "rowcol" => $rc,
+                                    "orientations" => array_map(fn ($d) => $d->marshal(), $ps)
+                                ],
+                                $pss,
+                                array_keys($pss)
+                            )
+                        ];
+                    },
+                    $village->wonTiles()
+                ),
             "pending" => array_map(
                 function (VillageTile $vt) use (&$village): array {
                     $pss = $village->placeableSpacesFor($vt->type);
