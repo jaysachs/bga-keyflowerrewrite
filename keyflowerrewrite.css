@@ -426,6 +426,11 @@ html {
    the screen stops at the screen's width (max-width above) and scrolls sideways; its name stays in place */
 .kf_village_scroll {
     overflow-x: auto;
+    /* Room for the outline on tiles at the village's edge (drawn on the hex's edge, up to 4.5px outside it),
+       which the scrolling box would cut; sideways it takes the village's own padding, so the tiles stay
+       in line with the name */
+    padding: 6px;
+    margin: 0 -6px;
 }
 
 /* The tiles won this season, waiting to be placed (village.ts), as in the mockup: a box in the player's
@@ -507,12 +512,13 @@ html {
     transform: rotate(var(--kf-turn, 0deg));
 }
 
-/* Orientation 1 is the tile as printed; each step after it turns the tile 60 degrees counter-clockwise */
-[data-kf-orientation="2"] { --kf-turn: -60deg; }
-[data-kf-orientation="3"] { --kf-turn: -120deg; }
-[data-kf-orientation="4"] { --kf-turn: -180deg; }
-[data-kf-orientation="5"] { --kf-turn: -240deg; }
-[data-kf-orientation="6"] { --kf-turn: -300deg; }
+/* Orientation 1 is the tile as printed; as on the server (#91), 2 to 6 say where the tile's own north points,
+   going clockwise: each step turns the tile 60 degrees clockwise */
+[data-kf-orientation="2"] { --kf-turn: 60deg; }
+[data-kf-orientation="3"] { --kf-turn: 120deg; }
+[data-kf-orientation="4"] { --kf-turn: 180deg; }
+[data-kf-orientation="5"] { --kf-turn: 240deg; }
+[data-kf-orientation="6"] { --kf-turn: 300deg; }
 
 /*
  * Market: each tile with the bids on it. Bids sit along the tile's edges, as on the table: each
@@ -783,6 +789,186 @@ html {
 
 .kf_village_map .kf_tile:focus-visible + .kf_tile_mark .kf_hexmark_line {
     stroke: #1f2328;
+}
+
+/*
+ * Placing won tiles (village.ts, #73), as in the mockup's "Placing tiles" step: a placed tile not confirmed
+ * yet has a dashed outline in the Confirm blue (solid and thicker once chosen); the spots where the chosen
+ * tile fits are hexes with "Place here"; Turn sits low on the chosen tile; while Return is hovered or
+ * focused, the tiles that would go back are outlined in dark orange.
+ */
+.kf_village_map .kf_tile_mark.kf_pending_mark .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_village_map .kf_tile_mark.kf_pending_mark .kf_hexmark:not(.kf_selected) .kf_hexmark_line {
+    stroke-dasharray: 6 4;
+}
+
+body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_mark.kf_returning .kf_hexmark_line {
+    stroke: #9a3412;
+    stroke-dasharray: none;
+}
+
+.kf_village_map .kf_placed {
+    cursor: pointer;
+}
+
+.kf_village_map .kf_placed:focus-visible {
+    outline: none;
+}
+
+.kf_village_map .kf_placed:focus-visible + .kf_tile_mark .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.kf_village_map .kf_spot {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w));
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h));
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    /* The hex in it takes the taps and draws the fill, not the box: neighbouring spots' boxes overlap, and
+       clipping the box to the hex would cut the outer half of its line, doubling it where two spots meet */
+    pointer-events: none;
+    color: #1d5ea8;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.kf_village_map .kf_spot .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_village_map .kf_spot .kf_hexmark_under {
+    fill: rgb(255 255 255 / 0.55);
+    pointer-events: fill;
+}
+
+.kf_village_map .kf_spot:hover .kf_hexmark_under {
+    fill: rgb(255 255 255 / 0.85);
+}
+
+.kf_village_map .kf_spot:focus-visible {
+    outline: none;
+}
+
+.kf_village_map .kf_spot:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.kf_village_map .kf_spot span {
+    position: relative;
+}
+
+.kf_village_map .kf_turn {
+    position: absolute;
+    z-index: 3;
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) / 2 - 16px);
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h) + var(--kf-tile-h) * 0.62);
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 2px solid #1d5ea8;
+    border-radius: 50%;
+    background: #fff;
+    color: #1d5ea8;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.kf_village_map .kf_turn:focus-visible {
+    outline: 3px solid #1f2328;
+    outline-offset: 1px;
+}
+
+/* A won tile you can choose to place: a button the size of the tile, with the market's outline */
+.kf_won .kf_won_pick {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .kf_won .kf_won_pick:hover .kf_hexmark {
+        opacity: 1;
+    }
+}
+
+.kf_won .kf_won_pick:focus-visible {
+    outline: none;
+}
+
+.kf_won .kf_won_pick:focus-visible .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_won .kf_won_pick:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+/* Phones, while placing (end_of_season.ts), as in the mockup: your won tiles as small buttons in the status bar,
+   in place of the strip above your village, so the tile and the spots are on screen together */
+.kf_wonbar {
+    display: none;
+}
+
+.mobile_version .kf_wonbar {
+    --kf-tile-w: 64px;
+    --kf-tile-h: 56px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #57606a;
+}
+
+.kf_wonbar .kf_won_pick {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--kf-tile-w);
+    height: var(--kf-tile-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible {
+    outline: none;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible .kf_hexmark {
+    opacity: 1;
+}
+
+.kf_wonbar .kf_won_pick:focus-visible .kf_hexmark_line {
+    stroke: #1f2328;
+}
+
+.mobile_version .kf_won.kf_won_placing {
+    display: none;
 }
 
 /* In a village the rows are a layer of their own over the tile, so they don't turn with it */
