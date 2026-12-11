@@ -88,7 +88,7 @@ class DefaultPersistentStore implements PersistentStore {
         // Instead, break the incoming array in pieces by piece type and then loc_type
         //   and process the pieces in the "right" order. It's just an array (of arrays ...).
         foreach ($this->db->getObjectList(
-            "SELECT piece_type, id, piece_subtype, loc_type, loc_id, loc_pos, player_id
+            "SELECT id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
              ORDER BY CASE WHEN piece_type = '" . PieceType::TILE->value . "' THEN '' ELSE piece_type END ASC,
                       CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END ASC,
@@ -294,130 +294,140 @@ class DefaultPersistentStore implements PersistentStore {
         return $s === null ? "NULL" : "'{$s}'";
     }
 
-    private function intVal(?int $i): string {
+    private function intVal(?string $i): string {
         return $i === null ? "NULL" : "{$i}";
     }
 
+    /**
+     * @param array<string,array<string,string|null>> $result
+     */
     private function vals(
+        array &$result,
         int $id,
         PieceType $piece_type,
         LocType $loc_type,
         ?string $subtype = null,
         ?int $loc_id = null,
         ?int $loc_pos = null,
-        ?int $pid = null): string {
-        return '('  . implode(',', [
-            $id,
-            $this->stringVal($piece_type->value),
-            $this->stringVal($subtype),
-            $this->stringVal($loc_type->value),
-            $this->intVal($loc_id),
-            $this->intVal($loc_pos),
-            $this->intVal($pid)
-        ]) . ')';
+        ?int $pid = null): void {
+        $idval = strval($id);
+        /** @phpstan-ignore parameterByRef.type */
+        $result[$idval] = [
+            "id" => $idval,
+            "piece_type" => $piece_type->value,
+            "piece_subtype" => $subtype,
+            "loc_type" => $loc_type->value,
+            "loc_id" => $loc_id === null ? null : strval($loc_id),
+            "loc_pos" => $loc_pos === null ? null : strval($loc_pos),
+            "player_id" => $pid === null ? null : strval($pid)
+        ];
     }
 
-    /**
-     * @return list<string>
-     */
-    private function workerVals(LocType $loc, WorkerGroup $wg, ?int $loc_id = null, ?int $pid = null): array {
-        $result = [];
+    /** @param array<string,array<string,string|null>> $result */
+    private function workerVals(array &$result, LocType $loc, WorkerGroup $wg, ?int $loc_id = null, ?int $pid = null): void {
         foreach ($wg->allItems() as $pos => $w) {
-            $result[] = $this->vals($w->id, PieceType::WORKER, $loc, $w->color->value, $loc_id, $pos, $pid);
+            $this->vals($result, $w->id, PieceType::WORKER, $loc, $w->color->value, $loc_id, $pos, $pid);
         }
-        return $result;
     }
 
-    /**
-     * @return list<string>
-     */
-     function skillVals(LocType $loc, SkillSet $ss, ?int $loc_id = null, ?int $pid = null): array {
-        $result = [];
+    /** @param array<string,array<string,string|null>> $result */
+     function skillVals(array &$result, LocType $loc, SkillSet $ss, ?int $loc_id = null, ?int $pid = null): void {
         foreach ($ss->allItems() as $pos => $w) {
-            $result[] = $this->vals($w->id, PieceType::SKILL, $loc, $w->type->value, $loc_id, $pos, $pid);
+            $this->vals($result, $w->id, PieceType::SKILL, $loc, $w->type->value, $loc_id, $pos, $pid);
         }
-        return $result;
     }
 
-    /** @return list<string> */
-    private function activationVals(ProductionActivations $productionActivations, int $tile_id): array {
-        $result = [];
+    /** @param array<string,array<string,string|null>> $result */
+    private function activationVals(array &$result, ProductionActivations $productionActivations, int $tile_id): void {
         foreach ($productionActivations->activations() as $apos => $activation) {
             // FIXME: use workervals ?
             foreach ($activation->allItems() as $worker) {
-                $result[] =  $this->vals($worker->id, PieceType::WORKER, LocType::TILE, $worker->color->value, $tile_id, $apos);
+                $this->vals($result, $worker->id, PieceType::WORKER, LocType::TILE, $worker->color->value, $tile_id, $apos);
             }
         }
-        return $result;
     }
 
     /**
+     * @param array<string,array<string,string|null>> $result
      * @param list<Resource> $resources
-     * @return list<string>
      */
-    private function resourceVals(array $resources, ?int $tile_id = null, ?int $pid = null): array {
+    private function resourceVals(array &$result, array $resources, ?int $tile_id = null, ?int $pid = null): void {
         $loc_type = $tile_id ? LocType::TILE : LocType::STOCK;
         $loc_id = $tile_id ? $tile_id : null;
-        return array_map(
-            fn ($r) => $this->vals($r->id, PieceType::RESOURCE, $loc_type, $r->type->value, $loc_id, null, $pid),
-            $resources);
+        foreach ($resources as $r) {
+            $this->vals($result, $r->id, PieceType::RESOURCE, $loc_type, $r->type->value, $loc_id, null, $pid);
+        }
     }
 
     #[Override]
     public function saveAllData(AllGameData $data): void {
+        /** @var array<string,array{id:string,piece_type:string,piece_subtype:string,loc_type:string,loc_id:string,loc_pos:string,player_id:string}> */
         $values = [];
 
-        array_push($values, ... $this->workervals(LocType::GREENS, $data->workerStock->greens()));
-        array_push($values, ... $this->workervals(LocType::BAG, $data->workerStock->bag()));
-        array_push($values, ... $this->skillVals(LocType::SKILLPILE, $data->skillPile));
+        $this->workervals($values, LocType::GREENS, $data->workerStock->greens());
+        $this->workervals($values, LocType::BAG, $data->workerStock->bag());
+        $this->skillVals($values, LocType::SKILLPILE, $data->skillPile);
         foreach ($data->market->lots() as $pos => $mt) {
-            $values[] = $this->vals($mt->tile_id, PieceType::TILE, LocType::MARKET, $mt->type->value, null, $pos, null);
-            array_push($values, ... $this->activationVals($mt->productionActivations(), $mt->tile_id));
+            $this->vals($values, $mt->tile_id, PieceType::TILE, LocType::MARKET, $mt->type->value, null, $pos, null);
+            $this->activationVals($values, $mt->productionActivations(), $mt->tile_id);
             foreach ($mt->bids() as $pid => $bid) {
                 foreach ($bid->allItems() as $bpos => $worker) {
-                    $values[] = $this->vals($worker->id, PieceType::WORKER, LocType::MARKET, $worker->color->value, $mt->tile_id, $bpos, $pid);
+                    $this->vals($values, $worker->id, PieceType::WORKER, LocType::MARKET, $worker->color->value, $mt->tile_id, $bpos, $pid);
                 }
             }
         }
-        array_push($values, ... $this->resourceVals($data->resourceStock->allItems()));
+        $this->resourceVals($values, $data->resourceStock->allItems());
         foreach ($data->dock->boats() as $pos => $boat) {
-            $values[] = $this->vals($boat->id, PieceType::TILE, LocType::DOCK, $boat->type->value, null, $pos, $boat->takenByPlayer());
-            array_push($values, ... $this->workervals(LocType::BOAT, $boat->passengers(), $boat->id));
-            array_push($values, ... $this->skillvals(LocType::BOAT, $boat->cargo(), $boat->id));
+            $this->vals($values, $boat->id, PieceType::TILE, LocType::DOCK, $boat->type->value, null, $pos, $boat->takenByPlayer());
+            $this->workervals($values, LocType::BOAT, $boat->passengers(), $boat->id);
+            $this->skillvals($values, LocType::BOAT, $boat->cargo(), $boat->id);
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
                 $locType = $vt->isPending() ? LocType::WON : LocType::VILLAGE;
-                $values[] = $this->vals($vt->tile_id, PieceType::TILE, $locType, $vt->type->value, $vt->rowcol, $vt->orientation()->value, $village->playerId);
-                array_push($values, ... $this->activationVals($vt->productionActivations(), $vt->tile_id));
-                array_push($values, ... $this->resourceVals($vt->resources()->allItems(), $vt->tile_id, $pid));
+                $this->vals($values, $vt->tile_id, PieceType::TILE, $locType, $vt->type->value, $vt->rowcol, $vt->orientation()->value, $village->playerId);
+                $this->activationVals($values, $vt->productionActivations(), $vt->tile_id);
+                $this->resourceVals($values, $vt->resources()->allItems(), $vt->tile_id, $pid);
             }
-            array_push($values, ... $this->workervals(LocType::VILLAGE, $village->workers(), null, $village->playerId));
-            array_push($values, ... $this->skillVals(LocType::VILLAGE, $village->skills(), null, $village->playerId));
+            $this->workervals($values, LocType::VILLAGE, $village->workers(), null, $village->playerId);
+            $this->skillVals($values, LocType::VILLAGE, $village->skills(), null, $village->playerId);
             if ($village->hasStartPlayer()) {
-                $values[] = $this->vals(self::ID_START_PLAYER, PieceType::GLOBAL, LocType::GAME, null, null, null, $village->playerId);
+                $this->vals($values, self::ID_START_PLAYER, PieceType::GLOBAL, LocType::GAME, null, null, null, $village->playerId);
             }
             foreach ($village->wonTiles() as $pos => $tile) {
-                $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, null, $pos, $village->playerId);
+                $this->vals($values, $tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, null, $pos, $village->playerId);
             }
             foreach ($village->winterTiles() as $pos => $tile) {
-                $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, null, $pos, $village->playerId);
+                $this->vals($values, $tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, null, $pos, $village->playerId);
             }
         }
         foreach ($data->tilesStock->allTiles() as $pos => $tile) {
-            $values[] = $this->vals($tile->tile_id, PieceType::TILE, LocType::STOCK, $tile->type->value, null, $pos, null);
+            $this->vals($values, $tile->tile_id, PieceType::TILE, LocType::STOCK, $tile->type->value, null, $pos, null);
         }
         foreach ($data->discardedTiles as $id => $type) {
-            $values[] = $this->vals($id, PieceType::TILE, LocType::BOX, $type->value, null, null, null);
+            $this->vals($values, $id, PieceType::TILE, LocType::BOX, $type->value, null, null, null);
         }
 
-        $values[] = $this->vals(self::ID_SEASON, PieceType::GLOBAL, LocType::GAME, $data->season?->value, null, null, null);
-        $values[] = $this->vals(self::ID_PASSES, PieceType::GLOBAL, LocType::GAME, null, $data->playerPassCount, null, null);
-        $values[] = $this->vals(self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, null, intval($data->startPlayerAwarded), null, null);
+        $this->vals($values, self::ID_SEASON, PieceType::GLOBAL, LocType::GAME, $data->season?->value, null, null, null);
+        $this->vals($values, self::ID_PASSES, PieceType::GLOBAL, LocType::GAME, null, $data->playerPassCount, null, null);
+        $this->vals($values, self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, null, intval($data->startPlayerAwarded), null, null);
 
-        $this->db->execute(
-            "REPLACE INTO `pieces`
+
+        $sql = "REPLACE INTO `pieces`
             (id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id)
-            VALUES " . implode(",\n", $values));
+            VALUES " . implode(",\n", array_map(
+                fn (array $vals) => '('  . implode(',',
+                    [
+                        $this->intVal($vals["id"]),
+                        $this->stringVal($vals["piece_type"]),
+                        $this->stringVal($vals["piece_subtype"]),
+                        $this->stringVal($vals["loc_type"]),
+                        $this->intVal($vals["loc_id"]),
+                        $this->intVal($vals["loc_pos"]),
+                        $this->intVal($vals["player_id"])
+                    ]) . ')',
+                $values));
+        error_log($sql);
+        $this->db->execute($sql);
     }
 }

@@ -35,6 +35,25 @@ class MySQLDb implements Db
         mysqli_report(MYSQLI_REPORT_STRICT);
     }
 
+    /** @return array<string,array<string,string>> */
+    public function getCollectionFromDB(string $sql): array
+    {
+        $result = $this->mysql->query(str_replace("DBPREFIX_", $this->dbprefix_sub . ".", $sql));
+        if (is_bool($result)) {
+            return [];
+        }
+        /** @var array<string,array<string,string>> */
+        $coll = [];
+        /** @var array<string,string> */
+        foreach ($result->fetch_all(MYSQLI_BOTH) as $row) {
+            /** @var string */
+            /** @phpstan-ignore offsetAccess.notFound */
+            $key = $row[0];
+            $coll[$key] = $row;
+        }
+        return $coll;
+    }
+
     /** @return list<array<string,string>> */
     #[\Override]
     public function getObjectList(string $sql): array

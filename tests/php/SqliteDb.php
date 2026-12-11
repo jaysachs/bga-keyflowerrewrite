@@ -38,6 +38,23 @@ final class SqliteDb implements Db {
     }
 
     #[Override]
+    /** @return array<string,array<string,string>> */
+	public function getCollectionFromDB(string $sql): array
+    {
+        $sqlres = $this->sqlite->query($sql);
+        if ($sqlres === false) {
+            throw new Exception("sql query failed for {$sql}");
+        }
+        $result = [];
+        while (($row = $sqlres->fetchArray()) !== false) {
+            /** @phpstan-ignore offsetAccess.invalidOffset */
+            $result[$row[0]] = $row;
+        }
+        /** @phpstan-ignore return.type */
+        return $result;
+    }
+
+    #[Override]
     public function getObjectList(string $sql): array
     {
         $sqlres = $this->sqlite->query($sql);
