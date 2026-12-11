@@ -878,7 +878,7 @@ class Model {
         return $this->allData()->playerPassCount;
     }
 
-    function saveAllData(): void {
+    private function saveAllData(): void {
         $this->ps->saveAllData($this->allData());
     }
 }
