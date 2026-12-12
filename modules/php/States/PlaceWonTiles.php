@@ -109,6 +109,8 @@ class PlaceWonTiles extends AbstractState
                     },
                     $village->wonTiles()
                 ),
+            // whose placements these are: the player asking, or in a notification, the player who acted
+            "player_id" => $village->playerId,
             "pending" => array_map(
                 function (VillageTile $vt) use (&$village): array {
                     $pss = $village->placeableSpacesFor($vt->type);
@@ -160,7 +162,6 @@ class PlaceWonTiles extends AbstractState
         $placement = $model->placePendingTile($tile_id, $rowcol, Direction::from($orientation));
         $this->notify->all('tilePlaced', '${player_name} placed ${tiletype}',
             $this->argsPlus($model, [
-                'player_id' => $current_player_id,
                 'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
                 'rowcol' => $placement->rowcol,
@@ -175,7 +176,6 @@ class PlaceWonTiles extends AbstractState
         $placement = $model->rotatePendingTile($tile_id, Direction::from($orientation));
         $this->notify->all('tileRotate', '${player_name} rotated ${tiletype}',
             $this->argsPlus($model, [
-                'player_id' => $current_player_id,
                 'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
                 'rowcol' => $placement->rowcol,
@@ -192,7 +192,6 @@ class PlaceWonTiles extends AbstractState
         $others = $removed["others"];
         $this->notify->all('tileReturned', '${player_name} took back ${tiletype}',
             $this->argsPlus($model, [
-                'player_id' => $current_player_id,
                 'tile_id' => $tile->tile_id,
                 'tiletype' => $tile->type->marshal(),
                 'others' => array_map(fn ($t) => $t->marshal(), $others)
@@ -206,7 +205,6 @@ class PlaceWonTiles extends AbstractState
         $confirmedTiles = $model->confirmPlacements();
         $this->notify->all('placementsConfirmed', '${player_name} confirmed their tile placements',
             $this->argsPlus($model, [
-                'player_id' => $current_player_id,
                 'tile_ids' => array_map(fn ($t) => $t->tile_id, $confirmedTiles),
             ])
         );
