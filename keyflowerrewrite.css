@@ -2090,7 +2090,6 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     display: none;
 }
 
-.mobile_version
 /* Read by screen readers, not shown (the announcer's region) */
 .kf_sr_only {
     position: absolute;
