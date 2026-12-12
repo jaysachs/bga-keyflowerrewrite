@@ -1,4 +1,4 @@
-import { KFGameDatas, KFPlayer, PlacementSpot, TileType, Resource, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, Worker } from "../kfdata";
+import { KFGameDatas, KFPlayer, PlacementSpot, Resource, ResourceType, StockTile, TileType, Village, VillageTile, WonTilePlacement, Worker } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -11,7 +11,7 @@ import { START_PLAYER_CHANGED } from "./panels";
 import { resourceCounts } from "../libs/resources";
 import { andList, isPlaced, orientationsHere, returning } from "../libs/placement";
 import * as VillageData from "../libs/villagedata";
-import { VillageGrid, around } from "../libs/villagedata";
+import { VillageGrid } from "../libs/villagedata";
 
 /**
  * While you place your won tiles (PlaceWonTilesState): your won tiles as the server last sent them,
@@ -383,7 +383,7 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** "Home to the south and Keymine to the north-east": the tiles next to a position, from north clockwise. */
     private nextTo(rowcol: number, at: Map<number, TileType>): string {
-        return andList(around(rowcol, at).map(({ dir, value }) => this.towards(dir, this.translations.tileName(value))));
+        return andList(VillageData.around(rowcol, at).map(({ dir, value }) => this.towards(dir, this.translations.tileName(value))));
     }
 
     /** "Home to the south", for a tile in one of the six directions (1 north, then clockwise). */
