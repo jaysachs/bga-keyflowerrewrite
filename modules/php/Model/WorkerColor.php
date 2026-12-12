@@ -99,7 +99,7 @@ enum WorkerColor: string implements Translatable {
         return $other;
     }
 
-    public function marshal(): string {
-        return $this->value;
+    public function marshal(): ?string {
+        return $this === self::NONE ? null : $this->value;
     }
 }
