@@ -64,7 +64,8 @@ class PlaceWonTiles extends AbstractState
     private function argsPlus(Model $model, array $other = []): array {
         $village = $model->village();
         $result = [
-            "tiles" => array_map(
+            "tiles" => array_merge(
+                array_map(
                     function (VillageTile $vt) use (&$village): array {
                         $pss = $village->placeableSpacesFor($vt->type);
                         return [
@@ -87,7 +88,8 @@ class PlaceWonTiles extends AbstractState
                         ];
                     },
                     $village->pendingTiles()
-                ) + array_map(
+                ),
+                array_map(
                     function (StockTile $wt) use (&$village): array {
                         $pss = $village->placeableSpacesFor($wt->type);
                         return [
@@ -96,7 +98,7 @@ class PlaceWonTiles extends AbstractState
                             "rowcol" => null,
                             "orientation" => null,
                             "dependencies" => null,
-                            "orientatios" => null,
+                            "orientations" => null,
                             "placements" => array_map(
                                 fn ($ps, $rc) => [
                                     "rowcol" => $rc,
@@ -108,7 +110,8 @@ class PlaceWonTiles extends AbstractState
                         ];
                     },
                     $village->wonTiles()
-                ),
+                )
+            ),
             // whose placements these are: the player asking, or in a notification, the player who acted
             "player_id" => $village->playerId,
             "pending" => array_map(
