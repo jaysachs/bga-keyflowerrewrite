@@ -6,7 +6,9 @@ use Bga\Games\keyflowerrewrite\Model\{
     Direction,
     MarketLot,
     RowCol,
+    Skill,
     SkillSet,
+    SkillType,
     StockTile,
     TileType,
     Village,
@@ -203,6 +205,40 @@ final class VillageTest extends TestBase {
 
         $this->assertTrue($this->village->canActivate($tile, $bids), "moveable bid right color sufficient when combined with stock to activate, worker pmt ");
     }
+
+
+    public function testCannotActivate_noSkillToPay(): void {
+        $tile = $this->makeTile(TileType::BREWER);
+        $this->village->workers()->add($this->makeWorker(WorkerColor::BLUE));
+
+        $this->assertFalse($this->village->canActivate($tile, []), "no skill to pay brewer");
+    }
+
+    public function testCannotActivate_wrongSkillToPay(): void {
+        $tile = $this->makeTile(TileType::CARPENTER);
+        $this->village->workers()->add($this->makeWorker(WorkerColor::BLUE));
+        $this->village->skills()->add(new Skill(400, SkillType::ANVIL));
+
+        $this->assertFalse($this->village->canActivate($tile, []), "no saw to pay brewer");
+    }
+
+    public function testCanActivate_anySkillToPay(): void {
+        $tile = $this->makeTile(TileType::BREWER);
+        $this->village->workers()->add($this->makeWorker(WorkerColor::BLUE));
+        $this->village->skills()->add(new Skill(400, SkillType::ANVIL));
+
+        $this->assertTrue($this->village->canActivate($tile, []), "can activate an empty tile paying skill cost");
+    }
+
+    public function testCanActivate_oneSkillToPay(): void {
+        $tile = $this->makeTile(TileType::CARPENTER);
+        $this->village->workers()->add($this->makeWorker(WorkerColor::BLUE));
+        $this->village->skills()->add(new Skill(400, SkillType::SAW));
+
+        $this->assertTrue($this->village->canActivate($tile, []), "can activate an empty tile paying skill cost");
+    }
+
+
 
     // TODO: tests for boat4b
 

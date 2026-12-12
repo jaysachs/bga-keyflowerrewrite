@@ -11,6 +11,7 @@ use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
+use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 
 class CompoundStore implements PersistentStore {
@@ -101,7 +102,9 @@ final class DefaultPersistenStoreTest extends TestBase {
         // Ok, let's figure out where some things are
         $lotsToActivate = [];
         foreach ($model->market()->lots() as $lot) {
-            if ($lot->type->activationCost() == ActivationCost::NONE && $lot->type->activationReward() != ActivationReward::NONE) {
+            if ($lot->type->activationSkillCost() == SkillType::NONE
+                && $lot->type->activationWorkerCost() == WorkerColor::NONE
+                && $lot->type->activationReward() != ActivationReward::NONE) {
                 $lotsToActivate[] = $lot;
             }
         }
@@ -112,7 +115,7 @@ final class DefaultPersistenStoreTest extends TestBase {
             $wrks = $model->villageFor($pid)->workers();
             foreach (WorkerColor::concreteCases() as $c) {
                 if ($c === WorkerColor::GREEN) { continue; }
-                $ofColor = $wrks->matching($c);
+                $ofColor = $wrks->satisfying($c);
                 if ($ofColor->size() < 4) {
                     $x = $bag->takeNWorkersOfColor(4 - $ofColor->size(), $c);
                     foreach ($x->allItems() as $x1) {

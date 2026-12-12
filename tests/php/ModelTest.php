@@ -46,7 +46,7 @@ final class ModelTest extends TestBase {
 
         $this->model = $this->modelFor(self::PID1);
         foreach ($this->model->villages() as $village) {
-            $village->workers()->takeNWorkersOfColor(40, WorkerColor::ONE);
+            $village->workers()->takeNWorkersOfColor(40, WorkerColor::ANY);
         }
     }
 
