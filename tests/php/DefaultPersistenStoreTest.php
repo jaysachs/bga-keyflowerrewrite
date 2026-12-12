@@ -10,7 +10,6 @@ use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
-use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 
 class CompoundStore implements PersistentStore {
@@ -20,6 +19,7 @@ class CompoundStore implements PersistentStore {
     #[Override]
     public function readAllData(): AllGameData
     {
+        $this->dps->readAllData();
         return $this->ims->readAllData();
     }
 

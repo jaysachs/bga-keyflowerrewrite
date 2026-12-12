@@ -30,6 +30,9 @@ namespace Bga\Games\keyflowerrewrite\Utils;
 
 interface Db
 {
+    /** @return array<string,array<string,string>> */
+    public function getCollectionFromDB(string $sql): array;
+
     /** @return list<array<string,string>> */
     public function getObjectList(string $sql): array;
 

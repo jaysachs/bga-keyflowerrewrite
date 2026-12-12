@@ -34,6 +34,13 @@ class DefaultDb implements Db
 
     public function __construct() {}
 
+    /** @return array<string,array<string,string>> */
+    public function getCollectionFromDB(string $sql): array
+    {
+        /** @phpstan-ignore return.type */
+        return Table::getCollectionFromDB($sql);
+    }
+
     /** @return list<array<string,string>> */
     #[\Override]
     public function getObjectList(string $sql): array
