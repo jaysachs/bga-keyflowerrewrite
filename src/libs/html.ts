@@ -79,3 +79,28 @@ export class Html {
         return Array.from(el.parentElement?.children ?? []).findIndex(e => e == el);
     }
 }
+
+/**
+ * Gives a control a longer description, which screen readers read after its name and role. It's in a
+ * hidden element inside the control (aria-describedby reads hidden text too). The control needs an id.
+ */
+export function describe(el: HTMLElement, text: string): void {
+    const id = `${el.id}_desc`;
+    Array.from(el.children).find(c => c.id == id)?.remove();
+    if (text) {
+        const desc = Html.span({ id, text });
+        desc.hidden = true;
+        el.append(desc);
+    }
+    describedBy(el, id, !!text);
+}
+
+/** Adds or removes one of the elements that describe a control. */
+export function describedBy(el: HTMLElement, id: string, on: boolean): void {
+    const ids = (el.getAttribute('aria-describedby') ?? '').split(' ').filter(x => x && x != id);
+    if (on) { ids.push(id); }
+    if (ids.length) { el.setAttribute('aria-describedby', ids.join(' ')); } else { el.removeAttribute('aria-describedby'); }
+}
+
+/** The id of the shared "Opens its rules", which describes every tile that does that (keyflower.ts adds it). */
+export const RULES_HINT_ID = 'kf_rules_hint';

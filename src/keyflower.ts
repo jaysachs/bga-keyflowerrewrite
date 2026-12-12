@@ -17,7 +17,7 @@ import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
 import { KFGameDatas, KFPlayer } from "./kfdata";
 import { BaseGame } from "./libs/basegame";
-import { Html } from "./libs/html";
+import { Html, RULES_HINT_ID } from "./libs/html";
 import { ACTIVE_PLAYERS_CHANGED, activePlayersChanged } from "./states/base";
 import { Announcer, isArchive, logWords } from "./libs/announcer";
 import { PlayerTurnState } from "./states/player_turn";
@@ -107,7 +107,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     /**
      * Tapping a tile you can't choose right now (in the market, a village or the boats) shows its rules,
      * as the mockup's tile dialog does; a choosable one (.kf_selectable) does what it did. Enter and
-     * Space do the same on village tiles (market tiles are buttons already).
+     * Space do the same on village tiles and boats (market tiles are buttons already).
      */
     private showRulesOnTap(main: HTMLElement): void {
         const tileOf = (e: Event) => {
@@ -122,17 +122,19 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         });
         main.addEventListener('keydown', e => {
             const tile = tileOf(e);
-            if (tile && tile.getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
+            if (tile && (e.target as Element).getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
                 e.preventDefault();
                 this.tileRulesComponent.show(tile.dataset['kfTile']!, this.tileNote(tile));
             }
         });
     }
 
-    /** What's on a village tile, for its rules dialog ("On this tile: 2 wood"); empty for other tiles. */
+    /** What's on a village tile or a boat, for its rules dialog ("On this tile: 2 wood"); empty for other tiles. */
     private tileNote(tile: HTMLElement): string {
-        const id = tile.id.match(/^kf_tile_(\d+)$/)?.[1];
-        return id ? this.villageComponent.resourceText(Number(id)) : '';
+        const id = Number(tile.id.match(/^kf_tile_(\d+)$/)?.[1]);
+        if (!id) { return ''; }
+        const cargo = this.dockComponent.cargoText(id);
+        return cargo ? _('On this boat: ${cargo}').replace('${cargo}', cargo) : this.villageComponent.resourceText(id);
     }
 
     /**
@@ -153,9 +155,11 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     }
 
     private makeHtml(marketEl: HTMLElement, dockEl: HTMLElement, villagesEl: HTMLElement): HTMLElement {
+        const hint = Html.span({ id: RULES_HINT_ID, text: _('Opens its rules') });
+        hint.hidden = true;
         return Html.div({ id: 'kf_main',
             classes: playingPlayerId(this.bga) == null ? ['kf_is_spectator'] : []},
-                marketEl, dockEl, villagesEl
+                hint, marketEl, dockEl, villagesEl
         );
     }
 }

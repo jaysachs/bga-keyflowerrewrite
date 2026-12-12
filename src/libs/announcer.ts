@@ -1,5 +1,10 @@
 import { Html } from "./html";
 
+/** How long after the region is added its first lines wait. */
+const SETTLE_MS = 2000;
+
+export const ANNOUNCER_ID = 'kf_announcer';
+
 /**
  * Says what happens to screen readers. BGA's log and status bar aren't live regions, so without this a
  * screen reader hears no move, not even your own, and not that your turn has started.
@@ -11,12 +16,15 @@ import { Html } from "./html";
  */
 export class Announcer {
     private region: HTMLElement | null = null;
+    /** When the region was added: for a moment after that, screen readers are still reading the page in and miss its lines. */
+    private attachedAt = 0;
 
     /** Adds the region, empty: screen readers only follow a region that's there before its lines. */
     public attach(): void {
         if (this.region?.isConnected) { return; }
-        this.region = Html.div({ id: 'kf_announcer', classes: 'kf_sr_only', attrs: { role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions' } });
+        this.region = Html.div({ id: ANNOUNCER_ID, classes: 'kf_sr_only', attrs: { role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions' } });
         document.body.append(this.region);
+        this.attachedAt = performance.now();
     }
 
     /** Queues a line to be read, after whatever is being read now. */
@@ -24,9 +32,14 @@ export class Announcer {
         const line = text.trim();
         if (!line) { return; }
         this.attach();
+        const wait = this.attachedAt + SETTLE_MS - performance.now();
+        if (wait > 0) { setTimeout(() => this.add(line), wait); } else { this.add(line); }
+    }
+
+    private add(line: string): void {
         this.region!.append(Html.p({ text: line }));
         // Only new lines are read; the region keeps a few, so it doesn't grow all game
-        while (this.region.childElementCount > 5) { this.region.firstElementChild!.remove(); }
+        while (this.region!.childElementCount > 5) { this.region!.firstElementChild!.remove(); }
     }
 }
 

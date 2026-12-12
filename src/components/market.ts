@@ -1,6 +1,6 @@
 import { KFGameDatas, KFPlayer, MarketLot, Worker, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
-import { Html } from "../libs/html";
+import { describedBy, Html, RULES_HINT_ID } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
 import { activationRows, activationSummary } from "./activations";
@@ -244,9 +244,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         const tileButton = Html.button({
                 classes: ['kf_lot_tile', canClick ? 'kf_selectable' : '', this.selected == mt.id ? 'kf_selected' : ''],
                 attrs: {
-                    'aria-label': [this.translations.tileName(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations)].filter(x => x).join('. '),
-                    // Not choosable now, a tap shows the tile's rules instead (keyflower.ts)
-                    'aria-haspopup': canClick ? null : 'dialog',
+                    'aria-label': [this.translations.tileLabel(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations)].filter(x => x).join('. '),
                     'aria-pressed': this.selected == mt.id ? true : null,
                 },
             },
@@ -255,6 +253,8 @@ export class MarketComponent extends BaseComponent<MarketLot> {
             // The line around the tile: on hover and keyboard focus, and thicker once chosen (the CSS shows it)
             hexMark(this.selected == mt.id),
         );
+        // Not choosable now, a tap shows the tile's rules instead (keyflower.ts)
+        describedBy(tileButton, RULES_HINT_ID, !canClick);
         tileButton.addEventListener('click', () => {
             if (this.selectable.has(mt.id)) {
                 this.dispatch(mt);

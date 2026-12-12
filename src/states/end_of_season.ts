@@ -7,7 +7,7 @@ import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
 import { andList, chooseTile, fromPendingUnplaced, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
-import { Html } from "../libs/html";
+import { describe, Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
@@ -333,11 +333,15 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
             Html.span({ classes: 'kf_wonbar_label', text: left.length ? _('Won:') : _('All placed') }),
             ...left.map(wtp => {
                 const chosen = this.selected == wtp.tile_id;
-                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(wtp),
-                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(wtp) } },
+                const b = Html.button({ id: `kf_wonbar_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'], title: this.name(wtp),
+                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.translations.tileLabel(wtp.tiletype) } },
                     Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
                     hexMark(chosen));
-                b.addEventListener('click', () => this.choose(wtp.tile_id));
+                describe(b, this.villages.printedSides(wtp.tiletype));
+                b.addEventListener('click', e => {
+                    this.choose(wtp.tile_id);
+                    if (e.detail == 0) { this.villages.focusFirstSpot(); }   // keyboard or screen reader, as in the strip
+                });
                 return b;
             }));
         document.getElementById('generalactions')?.append(bar);

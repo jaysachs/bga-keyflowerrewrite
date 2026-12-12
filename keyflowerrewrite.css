@@ -182,12 +182,12 @@ html {
     inset: 0;
 }
 
-/* A boat you can take (SelectBoat): a pointer, and the market's line on hover, keyboard focus and once chosen */
+/* A boat you can take (SelectBoat): a pointer, and the market's line on hover and once chosen. Any boat has it on keyboard focus */
 .kf_boat.kf_selectable {
     cursor: pointer;
 }
 
-.kf_boat.kf_selectable:focus-visible {
+.kf_boat:focus-visible {
     outline: none;
 }
 
@@ -197,11 +197,11 @@ html {
     }
 }
 
-.kf_boat.kf_selectable:focus-visible .kf_hexmark {
+.kf_boat:focus-visible .kf_hexmark {
     opacity: 1;
 }
 
-.kf_boat.kf_selectable:focus-visible .kf_hexmark_line {
+.kf_boat:focus-visible .kf_hexmark_line {
     stroke: #1f2328;
 }
 
@@ -820,6 +820,11 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 
 .kf_village_map .kf_placed:focus-visible + .kf_tile_mark .kf_hexmark_line {
     stroke: #1f2328;
+}
+
+/* A group for screen readers only: the spots are laid out on the map itself */
+.kf_village_map .kf_spots {
+    display: contents;
 }
 
 .kf_village_map .kf_spot {

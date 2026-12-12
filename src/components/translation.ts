@@ -26,6 +26,11 @@ export class TranslationComponent {
         return this.translated(this.translations.tiles[tiletype], tiletype);
     }
 
+    /** What a tile is called as a button, e.g. "Keystone quarry tile": without the word, a screen reader only says "Keystone quarry, button". */
+    public tileLabel(tiletype: TileType): string {
+        return _('${tile} tile').replace('${tile}', this.tileName(tiletype));
+    }
+
     /** A worker color, e.g. "blue". */
     public color(color: WorkerColor): string {
         return this.translated(this.translations.colors[color], color);
