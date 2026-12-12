@@ -624,7 +624,7 @@ html {
     stroke: #1f2328;
 }
 
-.kf_hexmark polygon {
+.kf_hexmark path {
     fill: none;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;

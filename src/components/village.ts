@@ -89,19 +89,39 @@ export class VillageComponent extends BaseComponent<any> {
     public setPlacement(view: PlacementView | null): void {
         const pid = view?.playerId ?? this.placement?.playerId;
         this.placement = view;
-        if (pid != null) { this.redrawVillage(pid); }
+        if (pid != null) { void this.redrawVillage(pid); }
     }
 
     /** Draws a village again, keeping the keyboard focus where it was if that element is still there. */
-    private redrawVillage(playerId: number): void {
+    private redrawVillage(playerId: number): Promise<void> {
         const gamedatas = this.bga.gameui.gamedatas;
         const old = document.getElementById(`kf_village_${playerId}`);
         const village = gamedatas.villages[playerId], player = gamedatas.players[playerId];
-        if (!old || !village || !player) { console.error(`redrawVillage: no village drawn for player ${playerId}`); return; }
+        if (!old || !village || !player) { console.error(`redrawVillage: no village drawn for player ${playerId}`); return Promise.resolve(); }
         const focused = document.activeElement?.id;
-        old.replaceWith(this.villageDiv(village, player));
+        const before = this.orientations(old);
+        const drawn = this.villageDiv(village, player);
+        old.replaceWith(drawn);
         this.refreshMarks();
         if (focused) { document.getElementById(focused)?.focus({ preventScroll: true }); }
+        return this.animateTurns(drawn, before);
+    }
+
+    /** Each tile's spot and orientation as drawn, to see which ones a redraw turned. */
+    private orientations(village: HTMLElement): Map<string, { rowcol: string, orientation: number }> {
+        return new Map(Array.from(village.querySelectorAll<HTMLElement>('.kf_tile[data-kf-orientation]'))
+            .map(el => [el.id, { rowcol: el.dataset['kfRowcol'] ?? '', orientation: Number(el.dataset['kfOrientation']) }]));
+    }
+
+    /**
+     * Tiles turned on the same spot (Turn, yours or another player's) turn from their old orientation, as in
+     * the mockup.
+     */
+    private async animateTurns(village: HTMLElement, before: Map<string, { rowcol: string, orientation: number }>): Promise<void> {
+        await Promise.all([...this.orientations(village)].map(([id, now]) => {
+            const was = before.get(id), el = document.getElementById(id);
+            return el && was?.rowcol == now.rowcol ? this.animations.animateTurn(el, was.orientation, now.orientation) : undefined;
+        }));
     }
 
     /*
@@ -112,18 +132,18 @@ export class VillageComponent extends BaseComponent<any> {
      */
 
     /** A tile placed or turned in another player's village, not confirmed yet. */
-    public showPlaced(playerId: number, tile: VillageTile): void {
+    public showPlaced(playerId: number, tile: VillageTile): Promise<void> {
         const village = this.village(playerId);
         VillageData.addVillageTile(village, { ...tile, pending: true });
         VillageData.removeWonTile(village, tile.tile_id);
-        this.redrawVillage(playerId);
+        return this.redrawVillage(playerId);
     }
 
     /** Tiles another player took back: out of their village, into their won tiles. */
-    public showReturned(playerId: number, tileIds: number[]): void {
+    public showReturned(playerId: number, tileIds: number[]): Promise<void> {
         const village = this.village(playerId);
         VillageData.removeVillageTiles(village, tileIds).forEach(t => VillageData.addWonTile(village, t));
-        this.redrawVillage(playerId);
+        return this.redrawVillage(playerId);
     }
 
     /**
@@ -141,10 +161,10 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Another player confirmed their placements: the dashed outlines go. */
-    public showConfirmed(playerId: number, tileIds: number[]): void {
+    public showConfirmed(playerId: number, tileIds: number[]): Promise<void> {
         const village = this.village(playerId);
         VillageData.confirmVillageTiles(village, tileIds);
-        this.redrawVillage(playerId);
+        return this.redrawVillage(playerId);
     }
 
     /** Every player has a village from setup. */
@@ -189,6 +209,8 @@ export class VillageComponent extends BaseComponent<any> {
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
         const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.wonPlacements.some(wtp => wtp.tile_id == t.tile_id)) : village.tiles;
         const grid = VillageGrid.around([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)]);
+        // An unconfirmed tile's outline is left open where it meets another tile, so the art's roads and rivers show running across
+        const occupied = new Set([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!)]);
 
         return Html.div({
                 id: `kf_village_${village.player_id}`,
@@ -210,8 +232,8 @@ export class VillageComponent extends BaseComponent<any> {
                         classes: 'kf_village_map',
                         style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
-                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col); }),
-                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id))),
+                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? VillageData.joinedSides(t.rowcol, occupied) : []); }),
+                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), VillageData.joinedSides(wtp.rowcol!, occupied))),
                     ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!))
                 )
             )
@@ -222,10 +244,10 @@ export class VillageComponent extends BaseComponent<any> {
      * The tile, and the workers used on it this season in a layer of their own at the same place,
      * so they stay upright while the tile turns to its orientation.
      */
-    private tileDivs(tile: VillageTile, row: number, col: number): HTMLElement[] {
+    private tileDivs(tile: VillageTile, row: number, col: number, open: number[]): HTMLElement[] {
         // The outline, right after the tile (the CSS shows it on hover and focus of the tile before it)
         const mark = Html.div({ id: `kf_mark_${tile.tile_id}`, classes: ['kf_tile_mark', tile.pending ? 'kf_pending_mark' : ''], attrs: { 'aria-hidden': 'true' },
-            style: [`--kf-row: ${row}`, `--kf-col: ${col}`] }, hexMark(false));
+            style: [`--kf-row: ${row}`, `--kf-col: ${col}`] }, hexMark(false, open));
         const uses = activationRows(tile.activations);
         if (uses) {
             uses.id = `kf_uses_${tile.tile_id}`;
@@ -318,7 +340,7 @@ export class VillageComponent extends BaseComponent<any> {
      * when it fits more than one way. Tiles that would go back with the chosen one get a mark that shows
      * while Return is hovered or focused.
      */
-    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean): HTMLElement[] {
+    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean, open: number[]): HTMLElement[] {
         const name = this.translations.tileName(wtp.tiletype);
         const chosen = pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
@@ -331,7 +353,7 @@ export class VillageComponent extends BaseComponent<any> {
         el.addEventListener('click', pick);
         el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pick(); } });
         const mark = Html.div({ id: `kf_mark_${wtp.tile_id}`, classes: ['kf_tile_mark', 'kf_pending_mark', goesBack ? 'kf_returning' : ''],
-            attrs: { 'aria-hidden': 'true' }, style: pos }, hexMark(chosen));
+            attrs: { 'aria-hidden': 'true' }, style: pos }, hexMark(chosen, open));
         const out = [el, mark];
         if (chosen && orientationsHere(wtp).length > 1) {
             const turn = Html.button({ id: `kf_turn_${wtp.tile_id}`, classes: 'kf_turn',
