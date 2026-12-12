@@ -93,11 +93,11 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Draws a village again, keeping the keyboard focus where it was if that element is still there. */
-    private redrawVillage(playerId: number): Promise<void> {
+    private async redrawVillage(playerId: number): Promise<void> {
         const gamedatas = this.bga.gameui.gamedatas;
         const old = document.getElementById(`kf_village_${playerId}`);
         const village = gamedatas.villages[playerId], player = gamedatas.players[playerId];
-        if (!old || !village || !player) { console.error(`redrawVillage: no village drawn for player ${playerId}`); return Promise.resolve(); }
+        if (!old || !village || !player) { console.error(`redrawVillage: no village drawn for player ${playerId}`); return; }
         const focused = document.activeElement?.id;
         const before = this.orientations(old);
         const drawn = this.villageDiv(village, player);
@@ -108,16 +108,16 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Each tile's spot and orientation as drawn, to see which ones a redraw turned. */
-    private orientations(village: HTMLElement): Map<string, { rowcol: string, orientation: number }> {
+    private orientations(village: HTMLElement): Map<string, { rowcol: number, orientation: number }> {
         return new Map(Array.from(village.querySelectorAll<HTMLElement>('.kf_tile[data-kf-orientation]'))
-            .map(el => [el.id, { rowcol: el.dataset['kfRowcol'] ?? '', orientation: Number(el.dataset['kfOrientation']) }]));
+            .map(el => [el.id, { rowcol: Number(el.dataset['kfRowcol']), orientation: Number(el.dataset['kfOrientation']) }]));
     }
 
     /**
      * Tiles turned on the same spot (Turn, yours or another player's) turn from their old orientation, as in
      * the mockup.
      */
-    private async animateTurns(village: HTMLElement, before: Map<string, { rowcol: string, orientation: number }>): Promise<void> {
+    private async animateTurns(village: HTMLElement, before: Map<string, { rowcol: number, orientation: number }>): Promise<void> {
         await Promise.all([...this.orientations(village)].map(([id, now]) => {
             const was = before.get(id), el = document.getElementById(id);
             return el && was?.rowcol == now.rowcol ? this.animations.animateTurn(el, was.orientation, now.orientation) : undefined;
@@ -132,7 +132,7 @@ export class VillageComponent extends BaseComponent<any> {
      */
 
     /** A tile placed or turned in another player's village, not confirmed yet. */
-    public showPlaced(playerId: number, tile: VillageTile): Promise<void> {
+    public async showPlaced(playerId: number, tile: VillageTile): Promise<void> {
         const village = this.village(playerId);
         VillageData.addVillageTile(village, { ...tile, pending: true });
         VillageData.removeWonTile(village, tile.tile_id);
@@ -140,7 +140,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Tiles another player took back: out of their village, into their won tiles. */
-    public showReturned(playerId: number, tileIds: number[]): Promise<void> {
+    public async showReturned(playerId: number, tileIds: number[]): Promise<void> {
         const village = this.village(playerId);
         VillageData.removeVillageTiles(village, tileIds).forEach(t => VillageData.addWonTile(village, t));
         return this.redrawVillage(playerId);
@@ -161,7 +161,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Another player confirmed their placements: the dashed outlines go. */
-    public showConfirmed(playerId: number, tileIds: number[]): Promise<void> {
+    public async showConfirmed(playerId: number, tileIds: number[]): Promise<void> {
         const village = this.village(playerId);
         VillageData.confirmVillageTiles(village, tileIds);
         return this.redrawVillage(playerId);

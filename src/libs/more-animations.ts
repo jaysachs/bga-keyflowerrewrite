@@ -19,19 +19,19 @@ export class MoreAnimations {
 
     /**
      * Turns a tile, already drawn at its new orientation, in from its old one: always clockwise, as the
-     * server counts orientations (1 to 6, 60 degrees a step), so turning from 6 to 1 is one step on.
-     * Longer turns take a little longer (turnDuration).
+     * server counts orientations, from 1 to `arcs`, the steps in a full circle (6 for a hex), so turning
+     * from the last to 1 is one step on. Longer turns take a little longer (turnDuration).
      * Resolves at once when animations are off.
      */
-    async animateTurn(el: HTMLElement, from: number, to: number): Promise<void> {
+    async animateTurn(el: HTMLElement, from: number, to: number, arcs = 6): Promise<void> {
         if (!this.animationsActive() || from == to) {
             return;
         }
-        const start = (from - 1) * 60, steps = ((to - from) % 6 + 6) % 6;
+        const step = 360 / arcs, start = (from - 1) * step, angle = ((to - from) % arcs + arcs) % arcs * step;
         const turn = el.animate([
             { transform: `rotate(${start}deg)` },
-            { transform: `rotate(${start + steps * 60}deg)` },
-        ], { duration: this.turnDuration(steps), easing: 'ease-in-out' });
+            { transform: `rotate(${start + angle}deg)` },
+        ], { duration: this.turnDuration(angle), easing: 'ease-in-out' });
         await turn.finished.catch((e: unknown) => {
             // Cancelled, e.g. the tile was redrawn during the turn: it's already at its orientation.
             if (!(e instanceof DOMException && e.name === 'AbortError')) {
@@ -40,9 +40,9 @@ export class MoreAnimations {
         });
     }
 
-    /** 250 ms for one step, a little longer for more (a tile that fits fewer ways can turn half round at once). */
-    turnDuration(steps: number): number {
-        return 200 + 50 * steps;
+    /** 250 ms for 60 degrees, a little longer for more (a tile that fits fewer ways can turn half round at once). */
+    private turnDuration(angle: number): number {
+        return 200 + 50 * angle / 60;
     }
 
     /**
