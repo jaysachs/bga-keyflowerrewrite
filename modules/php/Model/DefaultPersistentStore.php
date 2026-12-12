@@ -69,6 +69,7 @@ class Rows {
         ?int $loc_pos = null,
         ?int $pid = null): void {
         $idval = strval($id);
+        // FIXME this ignore should not be needed.
         /** @phpstan-ignore assign.propertyType */
         $this->data[$idval] = [
             "id" => $idval,
@@ -81,16 +82,47 @@ class Rows {
         ];
     }
 
-    /** @return list<array{id:string,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:string|null,loc_pos:string|null,player_id:string|null}> $data */
-    public function update(Rows $other): array {
+    public function size(): int {
+        return count($this->data);
+    }
+
+    private static function stringVal(?string $s): string {
+        // Don't need to escape because universe of values is well-known.
+        return $s === null ? "NULL" : "'{$s}'";
+    }
+
+    private static function intVal(?string $i): string {
+        return $i === null ? "NULL" : "{$i}";
+    }
+
+    public function sqlUpdateString(): string {
+        return implode(",\n", array_map($this->forUpdate(...), $this->data));
+    }
+
+    /** @param array{id:string,piece_type:string,piece_subtype:string|null,loc_type:string,loc_id:string|null,loc_pos:string|null,player_id:string|null} $vals */
+    private function forUpdate(array $vals): string {
+        return '('  . implode(',',
+            [
+                $vals["id"],
+                self::stringVal($vals["piece_type"]),
+                self::stringVal($vals["piece_subtype"]),
+                self::stringVal($vals["loc_type"]),
+                self::intVal($vals["loc_id"]),
+                self::intVal($vals["loc_pos"]),
+                self::intVal($vals["player_id"])
+            ])
+        . ')';
+    }
+
+    public function update(Rows $other): Rows {
         $changed = [];
         foreach ($other->data as $id => $rowData) {
             if (($this->data[$id] ?? []) != $rowData) {
-                $changed[] = $rowData;
+                $changed[$id] = $rowData;
                 $this->data[$id] = $rowData;
             }
         }
-        return $changed;
+        return new Rows($changed);
     }
 
     public function addWorkerVals(LocType $loc, WorkerGroup $wg, ?int $loc_id = null, ?int $pid = null): void {
@@ -305,10 +337,6 @@ class DefaultPersistentStore implements PersistentStore {
                             throw new InvalidArgumentException("unknown loc_type {$loc_type->value} for resource");
                     }
                     break;
-                default:
-                    // FIXME: this should not be needed!
-                    /** @phpstan-ignore encapsedStringPart.nonString */
-                    throw new InvalidArgumentException("Unexpected piece type {$piece_type->value} for piece");
             }
         }
 
@@ -367,14 +395,6 @@ class DefaultPersistentStore implements PersistentStore {
         return $result;
     }
 
-    private function stringVal(?string $s): string {
-        return $s === null ? "NULL" : "'{$s}'";
-    }
-
-    private function intVal(?string $i): string {
-        return $i === null ? "NULL" : "{$i}";
-    }
-
     #[Override]
     public function saveAllData(AllGameData $data): void {
         $rows = new Rows();
@@ -428,24 +448,11 @@ class DefaultPersistentStore implements PersistentStore {
         $rows->addVals(self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, null, intval($data->startPlayerAwarded), null, null);
 
         $toUpdate = $this->rows->update($rows);
-        if (count($toUpdate) === 0) {
+        if ($toUpdate->size() === 0) {
             return;
         }
         $sql = "REPLACE INTO `pieces` (id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id)
-                VALUES " . implode(",\n", array_map(
-                    fn (array $vals) =>
-                        '('  . implode(',',
-                            [
-                                $vals["id"],
-                                $this->stringVal($vals["piece_type"]),
-                                $this->stringVal($vals["piece_subtype"]),
-                                $this->stringVal($vals["loc_type"]),
-                                $this->intVal($vals["loc_id"]),
-                                $this->intVal($vals["loc_pos"]),
-                                $this->intVal($vals["player_id"])
-                            ])
-                        . ')',
-                $toUpdate));
+                VALUES " . $toUpdate->sqlUpdateString();
         $this->db->execute($sql);
     }
 }
