@@ -55,3 +55,16 @@ export class VillageGrid {
         return new RowCol(rc.row - this.min.row, rc.col - this.min.col);
     }
 }
+
+/**
+ * The position next to another, one step in a direction (the server's Direction.php: 1 north, then
+ * clockwise to 6 north-west; RowCol.php's packed rowcols, in doubled coordinates).
+ */
+export function neighbour(rowcol: number, dir: number): number {
+    return rowcol + [-200, -99, 101, 200, 99, -101][dir - 1]!;
+}
+
+/** The directions in which a position has another of these next to it. */
+export function joinedSides(rowcol: number, tiles: Set<number>): number[] {
+    return [1, 2, 3, 4, 5, 6].filter(dir => tiles.has(neighbour(rowcol, dir)));
+}
