@@ -17,7 +17,7 @@ import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
 import { KFGameDatas, KFPlayer } from "./kfdata";
 import { BaseGame } from "./libs/basegame";
-import { Html, RULES_HINT_ID } from "./libs/html";
+import { Html } from "./libs/html";
 import { ACTIVE_PLAYERS_CHANGED, activePlayersChanged } from "./states/base";
 import { Announcer, isArchive, logWords } from "./libs/announcer";
 import { PlayerTurnState } from "./states/player_turn";
@@ -155,11 +155,9 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     }
 
     private makeHtml(marketEl: HTMLElement, dockEl: HTMLElement, villagesEl: HTMLElement): HTMLElement {
-        const hint = Html.span({ id: RULES_HINT_ID, text: _('Opens its rules') });
-        hint.hidden = true;
         return Html.div({ id: 'kf_main',
             classes: playingPlayerId(this.bga) == null ? ['kf_is_spectator'] : []},
-                hint, marketEl, dockEl, villagesEl
+                marketEl, dockEl, villagesEl
         );
     }
 }

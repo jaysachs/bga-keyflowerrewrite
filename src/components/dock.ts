@@ -1,6 +1,6 @@
 import { Boat, KFGameDatas, KFPlayer, SkillType, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
-import { describedBy, Html, RULES_HINT_ID } from "../libs/html";
+import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { TranslationComponent } from "./translation";
 
@@ -109,7 +109,9 @@ export class DockComponent extends BaseComponent<Boat> {
         const canPick = this.selectable.has(boat.id), chosen = this.selected == boat.id;
         // Who took it: in the game data since #87, so it's still shown after a reload (0 while nobody has)
         const owner = boat.taken_by || null;
-        const label = owner != null ? `${this.label(boat)}. ${_('Taken by ${player}').replace('${player}', this.bga.gameui.gamedatas.players[owner]?.name ?? '')}` : this.label(boat);
+        const label = this.translations.spoken(this.label(boat),
+            owner != null ? _('Taken by ${player}').replace('${player}', this.bga.gameui.gamedatas.players[owner]?.name ?? '') : '',
+            canPick ? '' : this.translations.opensRules());
         const el = Html.div({ id: `kf_boat_${boat.id}`, classes: ['kf_boat', canPick ? 'kf_selectable' : '', owner != null ? 'kf_boat_taken' : ''],
                 // A button all year, as village tiles are: until it can be taken, it shows its rules (keyflower.ts)
                 attrs: { role: 'button', tabindex: 0, 'aria-pressed': canPick ? chosen : null, 'aria-label': label, 'data-kf-boat': boat.boattype } },
@@ -121,7 +123,6 @@ export class DockComponent extends BaseComponent<Boat> {
             // The line around a boat: on keyboard focus, and on hover too when you can take it; thicker once chosen, as on the market
             hexMark(chosen),
             owner != null ? Html.img({ classes: ['kf_avatar', 'kf_boat_owner'], attrs: { src: this.bga.players.getPlayerAvatarUrl(owner, 32), alt: '' } }) : undefined);
-        describedBy(el, RULES_HINT_ID, !canPick);
         if (canPick) {
             el.addEventListener('click', () => this.dispatch(boat));
             el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); this.dispatch(boat); } });

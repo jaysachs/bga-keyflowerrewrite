@@ -1,6 +1,6 @@
 import { KFGameDatas, KFPlayer, PlacementSpot, Resource, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, Worker } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
-import { describe, describedBy, Html, RULES_HINT_ID } from "../libs/html";
+import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
 import { RowCol } from "../rowcol";
@@ -28,6 +28,10 @@ export interface PlacementView {
     /** A spot for the chosen tile, which is still to place (to move a placed tile, you return it, then place it again). */
     onSpot(rowcol: number): Promise<void>;
     onTurn(tileId: number): Promise<void>;
+    onReturn(tileId: number): Promise<void>;
+    onConfirm(): Promise<void>;
+    /** What Return says for the chosen tile: every tile that goes back ("Return Brewer and Carpenter"). */
+    returnText: string;
 }
 
 /**
@@ -42,6 +46,8 @@ export class VillageComponent extends BaseComponent<any> {
     private selected: number | null = null;
     private placement: PlacementView | null = null;
     private sideWords: SideWords;
+    /** Each village tile's sides in words, as last drawn (they change only when a village is drawn again). */
+    private sides = new Map<number, string>();
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent,
         private animations: MoreAnimations) {
@@ -80,7 +86,6 @@ export class VillageComponent extends BaseComponent<any> {
             } else {
                 el.removeAttribute('aria-pressed');
             }
-            describedBy(el, RULES_HINT_ID, !can);
             document.querySelector(`#kf_mark_${t.tile_id} .kf_hexmark`)?.classList.toggle('kf_selected', chosen);
         });
     }
@@ -260,14 +265,14 @@ export class VillageComponent extends BaseComponent<any> {
             uses.style.cssText = `--kf-row: ${row}; --kf-col: ${col}`;
         }
         const resources = this.resourcesDiv(tile, row, col);
-        const el = this.tileDiv(tile, row, col);
-        describe(el, sides);
-        return [el, mark, ...(uses ? [uses] : []), ...(resources ? [resources] : [])];
+        this.sides.set(tile.tile_id, sides);
+        return [this.tileDiv(tile, row, col), mark, ...(uses ? [uses] : []), ...(resources ? [resources] : [])];
     }
 
-    /** The tile's name, its uses this season and what's on it, for screen readers. */
+    /** For screen readers: the tile, its uses this season, what's on it, its sides, and what choosing it does. */
     private tileLabel(tile: VillageTile): string {
-        return [this.translations.tileLabel(tile.tiletype), activationSummary(tile.activations), this.resourceText(tile.tile_id)].filter(x => x).join('. ');
+        return this.translations.spoken(this.translations.tileLabel(tile.tiletype), activationSummary(tile.activations), this.resourceText(tile.tile_id),
+            this.sides.get(tile.tile_id) ?? '', this.selectable.has(tile.tile_id) ? '' : this.translations.opensRules());
     }
 
     /** "On this tile: 2 wood, 1 stone", or empty when there's nothing on it. */
@@ -334,11 +339,10 @@ export class VillageComponent extends BaseComponent<any> {
     private wonButton(wtp: WonTilePlacement, pv: PlacementView): HTMLElement {
         const chosen = pv.selected == wtp.tile_id;
         const b = Html.button({ id: `kf_won_tile_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'],
-                attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.translations.tileLabel(wtp.tiletype) },
+                attrs: { type: 'button', 'aria-label': this.wonLabel(wtp.tiletype, chosen) },
                 title: this.translations.tileName(wtp.tiletype) },
             Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
             hexMark(chosen));
-        describe(b, this.sideWords.printed(wtp.tiletype));
         b.addEventListener('click', e => {
             pv.onPickWon(wtp.tile_id);
             if (e.detail == 0) { this.focusFirstSpot(); }   // chosen with the keyboard or a screen reader, not a pointer
@@ -351,9 +355,9 @@ export class VillageComponent extends BaseComponent<any> {
         document.querySelector<HTMLElement>('.kf_spot')?.focus();
     }
 
-    /** A won tile's sides in words, for the status bar's won tiles too (phones). */
-    public printedSides(tiletype: StockTile['tiletype']): string {
-        return this.sideWords.printed(tiletype);
+    /** A won tile's name for screen readers, with its sides to plan with; for the status bar's won tiles too (phones). */
+    public wonLabel(tiletype: StockTile['tiletype'], chosen: boolean): string {
+        return this.translations.spoken(this.translations.tileLabel(tiletype), chosen ? this.translations.chosen() : '', this.sideWords.printed(tiletype));
     }
 
     /**
@@ -369,9 +373,8 @@ export class VillageComponent extends BaseComponent<any> {
         const el = Html.div({ id: `kf_tile_${wtp.tile_id}`, classes: ['kf_tile', 'kf_placed', 'kf_selectable'],
             attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
-        Object.entries({ role: 'button', tabindex: '0', 'aria-pressed': String(chosen),
-            'aria-label': _('${tile}, placed, not confirmed').replace('${tile}', this.translations.tileLabel(wtp.tiletype)) }).forEach(([k, v]) => el.setAttribute(k, v));
-        describe(el, sides);
+        Object.entries({ role: 'button', tabindex: '0',
+            'aria-label': this.translations.spoken(_('${tile}, placed, not confirmed').replace('${tile}', this.translations.tileLabel(wtp.tiletype)), chosen ? this.translations.chosen() : '', sides) }).forEach(([k, v]) => el.setAttribute(k, v));
         const pick = () => pv.onPickPlaced(wtp.tile_id);
         el.addEventListener('click', pick);
         el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pick(); } });
@@ -380,12 +383,34 @@ export class VillageComponent extends BaseComponent<any> {
         const out = [el, mark];
         if (chosen && orientationsHere(wtp).length > 1) {
             const turn = Html.button({ id: `kf_turn_${wtp.tile_id}`, classes: 'kf_turn',
-                attrs: { type: 'button', 'aria-label': _('Turn ${tile}').replace('${tile}', name) }, title: _('Turn'), style: pos }, '↻');
-            describe(turn, sides);   // read again after each turn, with the sides as they are now
+                // Named again after each turn, with the sides as they are now
+                attrs: { type: 'button', 'aria-label': this.translations.spoken(_('Turn ${tile}').replace('${tile}', name), sides) }, title: _('Turn'), style: pos }, '↻');
             turn.addEventListener('click', () => pv.onTurn(wtp.tile_id));
             out.push(turn);
         }
+        if (chosen) { out.push(this.nextSteps(wtp, pv, pos)); }
         return out;
+    }
+
+    /**
+     * For the keyboard and screen readers, right after the chosen placed tile and its Turn: the next won tile
+     * to place, or Confirm once all are placed, and Return. The status bar has Confirm and Return too, but
+     * the whole market is between it and your village. Each shows under the tile while it has the focus.
+     */
+    private nextSteps(wtp: WonTilePlacement, pv: PlacementView, pos: string[]): HTMLElement {
+        const next = pv.wonPlacements.find(t => !isPlaced(t));
+        const step = (id: string, text: string, color: string, act: () => unknown) => {
+            const b = Html.button({ id, classes: ['bgabutton', `bgabutton_${color}`], text });
+            b.addEventListener('click', () => { void act(); });
+            return b;
+        };
+        const back = step(`kf_return_${wtp.tile_id}`, pv.returnText, 'red', () => pv.onReturn(wtp.tile_id));
+        back.classList.add('kf_return');
+        return Html.div({ classes: 'kf_next_steps', style: pos },
+            next ? step('kf_place_next', _('Place ${tile} next').replace('${tile}', this.translations.tileName(next.tiletype)), 'blue',
+                    () => { pv.onPickWon(next.tile_id); this.focusFirstSpot(); })
+                : step('kf_confirm_placed', _('Confirm'), 'blue', () => pv.onConfirm()),
+            back);
     }
 
     /**

@@ -1,5 +1,5 @@
 import { TileType } from "../kfdata";
-import { ANNOUNCER_ID } from "../libs/announcer";
+import { ANNOUNCER_ID, logWords } from "../libs/announcer";
 import { Html } from "../libs/html";
 import { TranslationComponent } from "./translation";
 import { WordsComponent } from "./words";
@@ -7,7 +7,7 @@ import { WordsComponent } from "./words";
 /**
  * Makes a BGA dialog, just shown, usable with a screen reader and the keyboard: BGA's popin isn't
  * announced as a dialog, lets you out to the page behind it, ignores Escape, and its close icon has no
- * name. It becomes a modal dialog named by its title. Focus moves to it, so its title and text are read;
+ * name. It becomes a modal dialog named by its title. Focus moves to its text, so both are read;
  * Tab stays in it and the page behind can't be reached. Escape or Close closes it, and focus goes back
  * where it was.
  */
@@ -18,8 +18,11 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', `popin_${id}_title`);
-    box.setAttribute('aria-describedby', `popin_${id}_contents`);
-    box.tabIndex = -1;
+    // The text as the focused group's name, so it's read at once; its lines are still there to go through
+    const contents = document.getElementById(`popin_${id}_contents`);
+    contents?.setAttribute('role', 'group');
+    contents?.setAttribute('aria-label', Array.from(contents.querySelectorAll('p, h3, li')).map(el => logWords(el.innerHTML)).join(' '));
+    if (contents) { contents.tabIndex = -1; }
     const close = document.getElementById(`popin_${id}_close`);
     close?.setAttribute('role', 'button');
     close?.setAttribute('aria-label', _('Close'));
@@ -41,7 +44,7 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
         // Close is the only control, so Tab goes to it and stays (BGA's page is around the game's, so inert alone lets Tab out)
         if (e.key == 'Tab') { e.preventDefault(); close?.focus(); }
     });
-    box.focus({ preventScroll: true });
+    contents?.focus({ preventScroll: true });
 }
 
 /**
