@@ -1,0 +1,57 @@
+import { StockTile, Village, VillageTile } from "../kfdata";
+import { RowCol } from "../rowcol";
+
+/**
+ * Changes to a village in the game data, as tiles are won, placed, taken back and confirmed. The
+ * village is drawn from this data, so these keep it in step with the server's messages.
+ */
+
+/** Adds a tile to the village, or replaces it if it's already there (e.g. turned). */
+export function addVillageTile(village: Village, tile: VillageTile): void {
+    village.tiles = [...village.tiles.filter(t => t.tile_id != tile.tile_id), tile];
+}
+
+/** Takes tiles out of the village; returns the ones that were there. */
+export function removeVillageTiles(village: Village, tileIds: number[]): VillageTile[] {
+    const gone = village.tiles.filter(t => tileIds.includes(t.tile_id));
+    village.tiles = village.tiles.filter(t => !tileIds.includes(t.tile_id));
+    return gone;
+}
+
+/** Marks tiles as confirmed (#92: no longer pending). */
+export function confirmVillageTiles(village: Village, tileIds: number[]): void {
+    village.tiles = village.tiles.map(t => tileIds.includes(t.tile_id) ? { ...t, pending: false } : t);
+}
+
+/** Adds a tile to the village's won tiles, waiting to be placed (once, even if it was there already). */
+export function addWonTile(village: Village, tile: StockTile): void {
+    village.won_tiles = [...(village.won_tiles ?? []).filter(t => t.tile_id != tile.tile_id), { tile_id: tile.tile_id, tiletype: tile.tiletype }];
+}
+
+/** Takes a tile out of the village's won tiles (it's been placed). */
+export function removeWonTile(village: Village, tileId: number): void {
+    village.won_tiles = (village.won_tiles ?? []).filter(t => t.tile_id != tileId);
+}
+
+/**
+ * Where tiles go on a village's map. Tiles are placed relative to Home, so tiles left of or above it
+ * have lower rows and columns; on the map each position counts from the top-left of everything drawn,
+ * and the map is sized to their span. The CSS turns rows and columns into positions.
+ */
+export class VillageGrid {
+    private constructor(private readonly min: RowCol, public readonly rowSpan: number, public readonly colSpan: number) {}
+
+    /** The grid that fits all these positions (packed rowcols). */
+    public static around(rowcols: number[]): VillageGrid {
+        const rcs = rowcols.map(rc => RowCol.unpack(rc));
+        const rows = rcs.map(rc => rc.row), cols = rcs.map(rc => rc.col);
+        const min = new RowCol(Math.min(...rows), Math.min(...cols));
+        return new VillageGrid(min, Math.max(...rows) - min.row, Math.max(...cols) - min.col);
+    }
+
+    /** A position on the map, counted from its top-left. */
+    public at(rowcol: number): RowCol {
+        const rc = RowCol.unpack(rowcol);
+        return new RowCol(rc.row - this.min.row, rc.col - this.min.col);
+    }
+}

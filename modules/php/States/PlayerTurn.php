@@ -57,6 +57,10 @@ class PlayerTurn extends AbstractState {
             updateGameProgression: true);
     }
 
+    public function onEnteringState(int $active_player_id): void {
+        $this->game->giveExtraTime($active_player_id);
+    }
+
     /**
      * @param VillageTile|MarketLot $tile
      * @param list<WorkerGroup> $moveableBids
