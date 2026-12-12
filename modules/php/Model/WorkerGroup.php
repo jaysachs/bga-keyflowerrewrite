@@ -78,7 +78,7 @@ class WorkerGroup implements Marshalable {
                 break;
             }
             $worker = $this->workers[$id];
-            if ($worker->color->matches($color)) {
+            if ($worker->color->satisfies($color)) {
                 $n--;
                 $result->add($worker);
             }
@@ -89,12 +89,13 @@ class WorkerGroup implements Marshalable {
         return $result;
     }
 
-    public function matching(WorkerColor $color): WorkerGroup {
-        return WorkerGroup::of(... array_filter($this->workers, fn ($w) => $color->matches($w->color)));
+    public function satisfying(WorkerColor $color): WorkerGroup {
+        return WorkerGroup::of(... array_filter($this->workers, fn ($w) => $w->color->satisfies($color)));
     }
 
-    public function hasMatching(WorkerColor $color): bool {
-        return array_find($this->workers, fn ($w) => $w->color->matches($color)) !== null;
+    public function hasSatisfying(WorkerColor $color): bool {
+        if ($color == WorkerColor::NONE) { return true; }
+        return array_find($this->workers, fn ($w) => $w->color->satisfies($color)) !== null;
     }
 
     public function takeWorkerById(int $id): Worker {

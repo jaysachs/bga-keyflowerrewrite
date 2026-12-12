@@ -72,8 +72,8 @@ class VillageTile implements Marshalable {
         $this->resources->add($res);
     }
 
-    public function currentColor(): WorkerColor {
-        return $this->productionActivations->currentColor();
+    public function requiredColor(): WorkerColor {
+        return $this->productionActivations->requiredColor();
     }
 
     public function productionActivations(): ProductionActivations { return $this->productionActivations; }

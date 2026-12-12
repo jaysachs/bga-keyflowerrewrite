@@ -18,6 +18,34 @@ export class MoreAnimations {
     }
 
     /**
+     * Turns a tile, already drawn at its new orientation, in from its old one: always clockwise, as the
+     * server counts orientations, from 1 to `arcs`, the steps in a full circle (6 for a hex), so turning
+     * from the last to 1 is one step on. Longer turns take a little longer (turnDuration).
+     * Resolves at once when animations are off.
+     */
+    async animateTurn(el: HTMLElement, from: number, to: number, arcs = 6): Promise<void> {
+        if (!this.animationsActive() || from == to) {
+            return;
+        }
+        const step = 360 / arcs, start = (from - 1) * step, angle = ((to - from) % arcs + arcs) % arcs * step;
+        const turn = el.animate([
+            { transform: `rotate(${start}deg)` },
+            { transform: `rotate(${start + angle}deg)` },
+        ], { duration: this.turnDuration(angle), easing: 'ease-in-out' });
+        await turn.finished.catch((e: unknown) => {
+            // Cancelled, e.g. the tile was redrawn during the turn: it's already at its orientation.
+            if (!(e instanceof DOMException && e.name === 'AbortError')) {
+                throw e;
+            }
+        });
+    }
+
+    /** 250 ms for 60 degrees, a little longer for more (a tile that fits fewer ways can turn half round at once). */
+    private turnDuration(angle: number): number {
+        return 200 + 50 * angle / 60;
+    }
+
+    /**
      * Moves an element, already in its new place (`to`, by default where it's drawn now), in from
      * `from`, center to center: it starts slightly larger, as if lifted, and settles. Longer moves
      * take longer, up to 0.9s. Uses the `translate` property, which applies on top of any
