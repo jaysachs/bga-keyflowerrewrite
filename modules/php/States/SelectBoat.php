@@ -57,6 +57,7 @@ class SelectBoat extends AbstractState {
     }
 
     public function onEnteringState(int $active_player_id): mixed {
+        $this->game->giveExtraTime($active_player_id);
         $model = $this->createModel($active_player_id);
         $available = $model->availableBoatIds();
         if (count($available) === 1) {

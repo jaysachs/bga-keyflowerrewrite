@@ -70,7 +70,7 @@ enum SkillType: string implements Translatable {
         };
     }
 
-    public function marshal(): string {
-        return $this->value;
+    public function marshal(): ?string {
+        return $this === self::NONE ? null : $this->value;
     }
 }
