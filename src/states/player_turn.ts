@@ -281,11 +281,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.worker_cost === 'any') {
             return p?.payWith && (COLORS as string[]).includes(p.payWith) ? p.payWith as WorkerColor : null;
         }
-<<<<<<< HEAD
-        return info.worker_cost === 'none' ? null : info.worker_cost;
-=======
         return info.worker_cost;
->>>>>>> main
     }
 
     /** The tool a use's cost asks for (a fixed one, or the one chosen for "any tool"). */
@@ -293,11 +289,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.skill_cost === 'any') {
             return p?.payWith && (SKILLS as string[]).includes(p.payWith) ? p.payWith as SkillType : null;
         }
-<<<<<<< HEAD
-        return info.skill_cost === 'none' ? null : info.skill_cost;
-=======
         return info.skill_cost;
->>>>>>> main
     }
 
     /** Whether you have what the use costs. */
