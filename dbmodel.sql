@@ -7,12 +7,12 @@ CREATE TABLE IF NOT EXISTS `pieces` (
   -- tile: the tile name, lowercase no spaces: 'home4', 'keymine', 'wainwright', 'boat4a'
   -- worker: the worker color: 'yellow', 'red', 'green', 'blue'
   -- resource: 'stone', 'wood', 'iron', 'gold'
-  piece_subtype varchar(20),
+  piece_subtype varchar(20) DEFAULT '',
 
   loc_type varchar(12) NOT NULL,
-  loc_id int,
-  loc_pos int,
-  player_id int,
+  loc_id int DEFAULT 0,
+  loc_pos int DEFAULT 0,
+  player_id int DEFAULT 0,
 
   PRIMARY KEY(`id`)
 
