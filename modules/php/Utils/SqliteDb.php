@@ -47,11 +47,9 @@ final class SqliteDb implements Db {
         while (($row = $sqlres->fetchArray(SQLITE3_ASSOC)) !== false) {
             // Need to match BGA semantics, all values are string|null ...
             foreach (array_keys($row) as $key) {
-                /** @var int|string|null|float|bool */
-                $val = $row[$key];
-                if ($val !== null) {
-                    $val = strval($val);
-                    $row[$key] = $val;
+                /** @var int|string|null|float|bool $val */
+                if (($val = $row[$key]) !== null) {
+                    $row[$key] = strval($val);
                 }
             }
             $result[] = $row;
