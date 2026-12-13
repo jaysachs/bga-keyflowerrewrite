@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
-use Bga\Games\keyflowerrewrite\Utils\Db;
+namespace Bga\Games\keyflowerrewrite\Utils;
+
+use Exception;
+use Override;
+use SQLite3;
 
 final class SqliteDb implements Db {
 
@@ -15,16 +19,11 @@ final class SqliteDb implements Db {
         unlink($this->filename);
     }
 
-    /** @param list<int> $player_ids */
-    function __construct(array $player_ids)
+    function __construct()
     {
         $this->filename = tempnam(sys_get_temp_dir(), 'kfsqldb');
         $this->sqlite = new SQLite3($this->filename);
         $this->sqlite->enableExceptions(true);
-        $this->sqlite->exec('CREATE TABLE player (player_id NOT NULL, PRIMARY KEY(player_id))');
-        foreach ($player_ids as $pid) {
-            $this->sqlite->exec("INSERT INTO player VALUES({$pid})");
-        }
         $this->sqlite->exec('CREATE TABLE pieces(
             id int unsigned NOT NULL,
             piece_type varchar(12) NOT NULL,

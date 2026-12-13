@@ -11,6 +11,7 @@ use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
+use Bga\Games\keyflowerrewrite\Utils\SqliteDb;
 
 class CompoundStore implements PersistentStore {
 
@@ -36,16 +37,15 @@ class CompoundStore implements PersistentStore {
 }
 
 
-final class DefaultPersistenStoreTest extends TestBase {
+final class DefaultPersistentStoreTest extends TestBase {
 
     const PIDS = [10001, 10002];
 
     private static SqliteDb $db;
 
     public static function setUpBeforeClass(): void {
-        self::$db = new SqliteDb(self::PIDS);
+        self::$db = new SqliteDb();
 
-        /** @ phpstan-ignore assign.propertyType */
         self::$db->execute('DELETE FROM pieces');
     }
 
