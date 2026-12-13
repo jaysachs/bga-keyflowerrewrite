@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bga\Games\keyflowerrewrite\Utils;
-
-use Exception;
-use Override;
-use SQLite3;
+use Bga\Games\keyflowerrewrite\Utils\Db;
 
 final class SqliteDb implements Db {
 
@@ -19,19 +15,19 @@ final class SqliteDb implements Db {
         unlink($this->filename);
     }
 
-    function __construct()
+    function __construct(string $filename_prefix)
     {
-        $this->filename = tempnam(sys_get_temp_dir(), 'kfsqldb');
+        $this->filename = tempnam(sys_get_temp_dir(), $filename_prefix);
         $this->sqlite = new SQLite3($this->filename);
         $this->sqlite->enableExceptions(true);
         $this->sqlite->exec('CREATE TABLE pieces(
             id int unsigned NOT NULL,
             piece_type varchar(12) NOT NULL,
-            piece_subtype varchar(20),
+            piece_subtype varchar(20) DEFAULT "",
             loc_type varchar(12) NOT NULL,
-            loc_id int,
-            loc_pos int,
-            player_id int,
+            loc_id int DEFAULT 0,
+            loc_pos int DEFAULT 0,
+            player_id int DEFAULT 0,
             PRIMARY KEY(`id`)
         )');
     }
@@ -44,7 +40,14 @@ final class SqliteDb implements Db {
             throw new Exception("sql query failed for {$sql}");
         }
         $result = [];
-        while (($row = $sqlres->fetchArray()) !== false) {
+        while (($row = $sqlres->fetchArray(SQLITE3_ASSOC)) !== false) {
+            // Need to match BGA semantics, all values are string|null ...
+            foreach (array_keys($row) as $key) {
+                /** @var int|string|null|float|bool $val */
+                if (($val = $row[$key]) !== null) {
+                    $row[$key] = strval($val);
+                }
+            }
             $result[] = $row;
         }
         /** @phpstan-ignore return.type */
@@ -59,7 +62,7 @@ final class SqliteDb implements Db {
             throw new Exception("sql query failed for {$sql}");
         }
         $result = [];
-        while (($row = $sqlres->fetchArray()) !== false) {
+        while (($row = $sqlres->fetchArray(SQLITE3_NUM)) !== false) {
             $result[] = $row[0];
         }
         /** @phpstan-ignore return.type */
