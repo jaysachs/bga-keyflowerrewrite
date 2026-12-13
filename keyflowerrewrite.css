@@ -929,8 +929,8 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     outline-offset: 1px;
 }
 
-#popin_kf_rules_dialog_contents:focus,
-#popin_kf_winter_dialog_contents:focus {
+.kf_rules_dialog:focus,
+.kf_winter_dialog:focus {
     outline: none;
 }
 

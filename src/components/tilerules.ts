@@ -18,11 +18,16 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-labelledby', `popin_${id}_title`);
-    // The text as the focused group's name, so it's read at once; its lines are still there to go through
+    // Around the text, a short name: VoiceOver says the nearest named group around what gets the focus, which
+    // was BGA's frame, "Table #1025910", before any of the rules
     const contents = document.getElementById(`popin_${id}_contents`);
     contents?.setAttribute('role', 'group');
-    contents?.setAttribute('aria-label', Array.from(contents.querySelectorAll('p, h3, li')).map(el => logWords(el.innerHTML)).join(' '));
-    if (contents) { contents.tabIndex = -1; }
+    contents?.setAttribute('aria-label', _('Rules'));
+    // The text as the focused group's name, so it's read at once; its lines are still there to go through
+    const text = contents?.firstElementChild as HTMLElement | null | undefined;
+    text?.setAttribute('role', 'group');
+    text?.setAttribute('aria-label', Array.from(text.querySelectorAll('p, h3, li')).map(el => logWords(el.innerHTML)).join(' '));
+    if (text) { text.tabIndex = -1; }
     const close = document.getElementById(`popin_${id}_close`);
     close?.setAttribute('role', 'button');
     close?.setAttribute('aria-label', _('Close'));
@@ -44,7 +49,7 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
         // Close is the only control, so Tab goes to it and stays (BGA's page is around the game's, so inert alone lets Tab out)
         if (e.key == 'Tab') { e.preventDefault(); close?.focus(); }
     });
-    contents?.focus({ preventScroll: true });
+    text?.focus({ preventScroll: true });
 }
 
 /**
