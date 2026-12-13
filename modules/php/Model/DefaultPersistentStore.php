@@ -113,10 +113,10 @@ class DefaultPersistentStore implements PersistentStore {
         int $id,
         PieceType $piece_type,
         LocType $loc_type,
-        string $subtype = "",
-        int $loc_id = 0,
-        int $loc_pos = 0,
-        int $pid = 0): void {
+        string $subtype,
+        int $loc_id,
+        int $loc_pos,
+        int $pid): void {
         $row = new Row($id, $piece_type, $loc_type, $subtype, $loc_id, $loc_pos, $pid);
         if (!isset($this->data[$id]) || $row != $this->data[$id]) {
             $this->changed[] = $id;
@@ -137,9 +137,23 @@ class DefaultPersistentStore implements PersistentStore {
         $this->changed = [];
     }
 
-    private function addWorkerVals(LocType $loc, WorkerGroup $wg, int $loc_id = 0, int $pid = 0): void {
+    private function addGlobalVals(int $id, string $value, int $loc_id = 0, int $pid = 0): void {
+        $this->addVals($id, PieceType::GLOBAL, LocType::GAME, $value, $loc_id, 0, $pid);
+    }
+
+    private function addTileVals(
+        int $id,
+        LocType $loc_type,
+        string $subtype,
+        int $loc_id = 0,
+        int $loc_pos = 0,
+        int $pid = 0): void {
+        $this->addVals($id, PieceType::TILE, $loc_type, $subtype, $loc_id, $loc_pos, $pid);
+    }
+
+    private function addWorkerVals(LocType $loc, WorkerGroup $wg, int $loc_id = 0, int $pid = 0, ?int $posOverride = null): void {
         foreach ($wg->allItems() as $pos => $w) {
-            $this->addVals($w->id, PieceType::WORKER, $loc, $w->color->value, $loc_id, $pos, $pid);
+            $this->addVals($w->id, PieceType::WORKER, $loc, $w->color->value, $loc_id, $posOverride ?? $pos, $pid);
         }
     }
 
@@ -151,10 +165,7 @@ class DefaultPersistentStore implements PersistentStore {
 
     private function addActivationVals(ProductionActivations $productionActivations, int $tile_id): void {
         foreach ($productionActivations->activations() as $apos => $activation) {
-            // FIXME: use workervals ?
-            foreach ($activation->allItems() as $worker) {
-                $this->addVals($worker->id, PieceType::WORKER, LocType::TILE, $worker->color->value, $tile_id, $apos);
-            }
+            $this->addWorkerVals(LocType::TILE, $activation, $tile_id, 0, $apos);
         }
     }
 
@@ -384,7 +395,7 @@ class DefaultPersistentStore implements PersistentStore {
         $this->addWorkervals(LocType::BAG, $data->workerStock->bag());
         $this->addSkillVals(LocType::SKILLPILE, $data->skillPile);
         foreach ($data->market->lots() as $pos => $mt) {
-            $this->addVals($mt->tile_id, PieceType::TILE, LocType::MARKET, $mt->type->value, 0, $pos, 0);
+            $this->addTileVals($mt->tile_id, LocType::MARKET, $mt->type->value, 0, $pos, 0);
             $this->addActivationVals($mt->productionActivations(), $mt->tile_id);
             foreach ($mt->bids() as $pid => $bid) {
                 foreach ($bid->allItems() as $bpos => $worker) {
@@ -394,39 +405,39 @@ class DefaultPersistentStore implements PersistentStore {
         }
         $this->addResourceVals($data->resourceStock->allItems());
         foreach ($data->dock->boats() as $pos => $boat) {
-            $this->addVals($boat->id, PieceType::TILE, LocType::DOCK, $boat->type->value, 0, $pos, $boat->takenByPlayer());
+            $this->addTileVals($boat->id, LocType::DOCK, $boat->type->value, 0, $pos, $boat->takenByPlayer());
             $this->addWorkervals(LocType::BOAT, $boat->passengers(), $boat->id);
             $this->addSkillVals(LocType::BOAT, $boat->cargo(), $boat->id);
         }
         foreach ($data->villages as $pid => $village) {
             foreach ($village->tiles() as $pos => $vt) {
                 $locType = $vt->isPending() ? LocType::WON : LocType::VILLAGE;
-                $this->addVals($vt->tile_id, PieceType::TILE, $locType, $vt->type->value, $vt->rowcol, $vt->orientation()->value, $village->playerId);
+                $this->addTileVals($vt->tile_id, $locType, $vt->type->value, $vt->rowcol, $vt->orientation()->value, $village->playerId);
                 $this->addActivationVals($vt->productionActivations(), $vt->tile_id);
                 $this->addResourceVals($vt->resources()->allItems(), $vt->tile_id, $pid);
             }
             $this->addWorkervals(LocType::VILLAGE, $village->workers(), 0, $village->playerId);
             $this->addSkillVals(LocType::VILLAGE, $village->skills(), 0, $village->playerId);
             if ($village->hasStartPlayer()) {
-                $this->addVals(self::ID_START_PLAYER, PieceType::GLOBAL, LocType::GAME, "", 0, 0, $village->playerId);
+                $this->addGlobalVals(self::ID_START_PLAYER, "", 0, $village->playerId);
             }
             foreach ($village->wonTiles() as $pos => $tile) {
-                $this->addVals($tile->tile_id, PieceType::TILE, LocType::WON, $tile->type->value, 0, $pos, $village->playerId);
+                $this->addTileVals($tile->tile_id, LocType::WON, $tile->type->value, 0, $pos, $village->playerId);
             }
             foreach ($village->winterTiles() as $pos => $tile) {
-                $this->addVals($tile->tile_id, PieceType::TILE, LocType::WINTER, $tile->type->value, 0, $pos, $village->playerId);
+                $this->addTileVals($tile->tile_id, LocType::WINTER, $tile->type->value, 0, $pos, $village->playerId);
             }
         }
         foreach ($data->tilesStock->allTiles() as $pos => $tile) {
-            $this->addVals($tile->tile_id, PieceType::TILE, LocType::STOCK, $tile->type->value, 0, $pos, 0);
+            $this->addTileVals($tile->tile_id, LocType::STOCK, $tile->type->value, 0, $pos, 0);
         }
         foreach ($data->discardedTiles as $id => $type) {
-            $this->addVals($id, PieceType::TILE, LocType::BOX, $type->value, 0, 0, 0);
+            $this->addTileVals($id, LocType::BOX, $type->value, 0, 0, 0);
         }
 
-        $this->addVals(self::ID_SEASON, PieceType::GLOBAL, LocType::GAME, $data->season ? $data->season->value : "", 0, 0, 0);
-        $this->addVals(self::ID_PASSES, PieceType::GLOBAL, LocType::GAME, "", $data->playerPassCount, 0, 0);
-        $this->addVals(self::ID_START_AWARDED, PieceType::GLOBAL, LocType::GAME, "", intval($data->startPlayerAwarded), 0, 0);
+        $this->addGlobalVals(self::ID_SEASON, $data->season ? $data->season->value : "");
+        $this->addGlobalVals(self::ID_PASSES, "", $data->playerPassCount);
+        $this->addGlobalVals(self::ID_START_AWARDED, "", intval($data->startPlayerAwarded));
 
         $this->saveChanges();
     }
