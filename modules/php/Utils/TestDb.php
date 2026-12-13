@@ -30,11 +30,6 @@ namespace Bga\Games\keyflowerrewrite\Utils;
 use Override;
 
 class TestDb implements Db {
-    /** @return array<string,array<string,string>> */
-    public function getCollectionFromDB(string $sql): array {
-        echo "getCollection : $sql\n";
-        return [];
-    }
 
     #[Override]
     /** @return string[][] */

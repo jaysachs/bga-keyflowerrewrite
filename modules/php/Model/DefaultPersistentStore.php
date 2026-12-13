@@ -102,7 +102,7 @@ class DefaultPersistentStore implements PersistentStore {
     private array $changed = [];
 
     private function readAllRows(): void {
-        $rawRows = $this->db->getCollectionFromDB(
+        $rawRows = $this->db->getObjectList(
             "SELECT id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id
              FROM pieces
              ORDER BY CASE WHEN piece_type = '" . PieceType::TILE->value . "' THEN '' ELSE piece_type END ASC,
@@ -110,13 +110,6 @@ class DefaultPersistentStore implements PersistentStore {
                       loc_id ASC,
                       loc_pos ASC");
         $this->data = [];
-        $rawRows = $this->db->getCollectionFromDB(
-            "SELECT id, piece_type, piece_subtype, loc_type, loc_id, loc_pos, player_id
-             FROM pieces
-             ORDER BY CASE WHEN piece_type = '" . PieceType::TILE->value . "' THEN '' ELSE piece_type END ASC,
-                      CASE WHEN loc_type = '" . LocType::WINTER->value . "' THEN '' ELSE loc_type END ASC,
-                      loc_id ASC,
-                      loc_pos ASC");
         foreach($rawRows as $raw) {
             $id = intval($raw['id']);
             $this->data[$id] = new Row(
