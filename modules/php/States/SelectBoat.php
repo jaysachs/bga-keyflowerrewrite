@@ -30,11 +30,6 @@ namespace Bga\Games\keyflowerrewrite\States;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\keyflowerrewrite\Game;
-use Bga\Games\keyflowerrewrite\Model\DockTile;
-use Bga\Games\keyflowerrewrite\Model\Model;
-use Bga\Games\keyflowerrewrite\Model\SkillSet;
-use Bga\Games\keyflowerrewrite\Model\WorkerGroup;
-use InvalidArgumentException;
 
 class SelectBoat extends AbstractState {
     public function __construct(Game $game)
