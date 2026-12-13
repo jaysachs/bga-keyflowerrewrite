@@ -28,11 +28,11 @@ final class SqliteDb implements Db {
         $this->sqlite->exec('CREATE TABLE pieces(
             id int unsigned NOT NULL,
             piece_type varchar(12) NOT NULL,
-            piece_subtype varchar(20),
+            piece_subtype varchar(20) DEFAULT "",
             loc_type varchar(12) NOT NULL,
-            loc_id int,
-            loc_pos int,
-            player_id int,
+            loc_id int DEFAULT 0,
+            loc_pos int DEFAULT 0,
+            player_id int DEFAULT 0,
             PRIMARY KEY(`id`)
         )');
     }

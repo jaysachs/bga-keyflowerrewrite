@@ -32,7 +32,7 @@ ts-test: build
 	npm run test
 
 php-test:
-	phpunit --bootstrap tests/autoload.php tests/php --testdox
+	phpunit --bootstrap tests/autoload.php tests/php --testdox --display-warnings
 
 test: ts-test php-test
 
