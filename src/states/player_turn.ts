@@ -24,6 +24,12 @@ interface BidInfo {
     must_match: boolean;
 }
 
+interface ActivationReward {
+    upgrades: number | null;
+    resource_moves: number | null;
+    chooseable_resources: number | null;
+}
+
 /** A tile the active player may use, in the market or any village (PlayerTurn args). */
 interface ActivationInfo {
     tile_id: number;
@@ -36,8 +42,7 @@ interface ActivationInfo {
     max: number;
     skill_cost: SkillType | 'any' | null;
     worker_cost: WorkerColor | 'any' | null; // will never be 'multi'
-    /** What it produces; the picker needs it for `resource1` (a basic resource of your choice). Not sent yet: see RESOURCE_CHOICE. */
-    reward?: string;
+    reward?: ActivationReward | null;
 }
 
 interface PlayerTurnArgs {
@@ -46,7 +51,6 @@ interface PlayerTurnArgs {
 }
 
 /** Tiles whose use produces a basic resource of your choice, until activation_info sends the reward. */
-const RESOURCE_CHOICE = new Set(['workshop']);
 const BASIC_RESOURCES: ResourceType[] = ['iron', 'stone', 'wood'];
 const COLORS: WorkerColor[] = ['red', 'yellow', 'blue', 'green'];
 const SKILLS: SkillType[] = ['anvil', 'pickaxe', 'saw'];
@@ -329,9 +333,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private needsResource(tileId: number): boolean {
-        const info = this.useInfo(tileId);
-        const type = this.market.tile(tileId)?.tiletype ?? this.villages.tile(tileId)?.tiletype;
-        return info?.reward == 'resource1' || (!info?.reward && !!type && RESOURCE_CHOICE.has(type));
+        return this.useInfo(tileId)?.reward?.chooseable_resources > 0;
     }
 
     // --- choosing a bid or use ---

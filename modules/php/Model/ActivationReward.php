@@ -62,6 +62,57 @@ enum ActivationReward: string {
 
     case NONE = "none";
 
+    /** @return array<string,mixed>|null */
+    public function marshal(): ?array {
+        if ($this->isUpgrade()) {
+            return [
+                "upgrades" => $this->upgrades(),
+                "resource_moves" => $this->resourceMoves()
+            ];
+        }
+        if ($this == self::RESOURCE_1) {
+            return [
+                "chooseable_resources" => 1
+            ];
+        }
+        // FIXME: do we need any of this other information?
+        //  e.g. is there a need for the client to pre-deliver the reward(s) before confirmation?
+        if ($this->isResource()) {
+            return null;
+        }
+        if ($this->isWorker()) {
+            return null;
+        }
+        if ($this->isSkill()) {
+            return null;
+        }
+        return null;
+    }
+
+    public function resourceMoves(): int {
+        return match ($this) {
+            self::UPGRADE_1 => 1,
+            self::UPGRADE_2 => 2,
+            self::UPGRADE_3 => 3,
+            self::UPGRADE_4 => 4,
+            self::UPGRADE_5 => 5,
+            self::UPGRADE_6 => 6,
+            default => 0
+        };
+    }
+
+    public function upgrades(): int {
+        return match ($this) {
+            self::UPGRADE_1 => 1,
+            self::UPGRADE_2 => 1,
+            self::UPGRADE_3 => 1,
+            self::UPGRADE_4 => 2,
+            self::UPGRADE_5 => 2,
+            self::UPGRADE_6 => 2,
+            default => 0
+        };
+    }
+
     public function isResource(): bool {
         return !$this->isUpgrade() && !$this->isWorker() && !$this->isSkill() && $this !== self::NONE;
     }
