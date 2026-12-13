@@ -45,11 +45,10 @@ final class DefaultPersistentStoreTest extends TestBase {
 
     public static function setUpBeforeClass(): void {
         self::$db = new SqliteDb();
-
-        self::$db->execute('DELETE FROM pieces');
     }
 
-    public static function tearDownAfterClass(): void {
+    public function setUp(): void {
+        self::$db->execute('DELETE FROM pieces');
     }
 
     public function testStoreLoad_empty(): void {
