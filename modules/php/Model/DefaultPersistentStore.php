@@ -70,16 +70,18 @@ class Row {
     }
 }
 
+enum GlobalKeys: int {
+    case ID_START_PLAYER = 42;
+    case ID_SEASON = 43;
+    case ID_PASSES = 44;
+    case ID_START_AWARDED = 45;
+}
+
 class DefaultPersistentStore implements PersistentStore {
 
 /** @param list<int> $playerIds */
     public function __construct(private Db $db, private array $playerIds) {
     }
-
-    private const ID_START_PLAYER = 42;
-    private const ID_SEASON = 43;
-    private const ID_PASSES = 44;
-    private const ID_START_AWARDED = 45;
 
     /** @var array<int,Row> */
     public array $data = [];
@@ -137,8 +139,8 @@ class DefaultPersistentStore implements PersistentStore {
         $this->changed = [];
     }
 
-    private function addGlobalVals(int $id, string $value, int $loc_id = 0, int $pid = 0): void {
-        $this->addVals($id, PieceType::GLOBAL, LocType::GAME, $value, $loc_id, 0, $pid);
+    private function addGlobalVals(GlobalKeys $id, string $value, int $loc_id = 0, int $pid = 0): void {
+        $this->addVals($id->value, PieceType::GLOBAL, LocType::GAME, $value, $loc_id, 0, $pid);
     }
 
     private function addTileVals(
@@ -208,17 +210,17 @@ class DefaultPersistentStore implements PersistentStore {
         foreach ($this->data as $row) {
             switch ($row->piece_type) {
                 case PieceType::GLOBAL:
-                    switch ($row->id) {
-                        case self::ID_SEASON:
+                    switch (GlobalKeys::from($row->id)) {
+                        case GlobalKeys::ID_SEASON:
                             $result->season = $row->subtype == "" ? null : Season::from($row->subtype);
                             break;
-                        case self::ID_PASSES:
+                        case GlobalKeys::ID_PASSES:
                             $result->playerPassCount = intval($row->loc_id);
                             break;
-                        case self::ID_START_AWARDED:
+                        case GlobalKeys::ID_START_AWARDED:
                             $result->startPlayerAwarded = boolval($row->loc_id);
                             break;
-                        case self::ID_START_PLAYER:
+                        case GlobalKeys::ID_START_PLAYER:
                             $result->villages[$row->pid]->setHasStartPlayer(true);
                             break;
                         default:
@@ -419,7 +421,7 @@ class DefaultPersistentStore implements PersistentStore {
             $this->addWorkervals(LocType::VILLAGE, $village->workers(), 0, $village->playerId);
             $this->addSkillVals(LocType::VILLAGE, $village->skills(), 0, $village->playerId);
             if ($village->hasStartPlayer()) {
-                $this->addGlobalVals(self::ID_START_PLAYER, "", 0, $village->playerId);
+                $this->addGlobalVals(GlobalKeys::ID_START_PLAYER, "", 0, $village->playerId);
             }
             foreach ($village->wonTiles() as $pos => $tile) {
                 $this->addTileVals($tile->tile_id, LocType::WON, $tile->type->value, 0, $pos, $village->playerId);
@@ -435,9 +437,9 @@ class DefaultPersistentStore implements PersistentStore {
             $this->addTileVals($id, LocType::BOX, $type->value, 0, 0, 0);
         }
 
-        $this->addGlobalVals(self::ID_SEASON, $data->season ? $data->season->value : "");
-        $this->addGlobalVals(self::ID_PASSES, "", $data->playerPassCount);
-        $this->addGlobalVals(self::ID_START_AWARDED, "", intval($data->startPlayerAwarded));
+        $this->addGlobalVals(GlobalKeys::ID_SEASON, $data->season ? $data->season->value : "");
+        $this->addGlobalVals(GlobalKeys::ID_PASSES, "", $data->playerPassCount);
+        $this->addGlobalVals(GlobalKeys::ID_START_AWARDED, "", intval($data->startPlayerAwarded));
 
         $this->saveChanges();
     }
