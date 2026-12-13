@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Bga\Games\keyflowerrewrite\Utils;
-
-use Exception;
-use Override;
-use SQLite3;
+use Bga\Games\keyflowerrewrite\Utils\Db;
 
 final class SqliteDb implements Db {
 

@@ -11,7 +11,6 @@ use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
-use Bga\Games\keyflowerrewrite\Utils\SqliteDb;
 
 class CompoundStore implements PersistentStore {
 
