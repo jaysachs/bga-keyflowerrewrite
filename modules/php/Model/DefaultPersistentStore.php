@@ -66,22 +66,7 @@ class Row {
         public readonly int $pid = 0) {}
 
     public function sqlValues(): string {
-        return '('  . implode(',',
-            [
-                $this->id,
-                self::stringVal($this->piece_type->value),
-                self::stringVal($this->subtype),
-                self::stringVal($this->loc_type->value),
-                $this->loc_id,
-                $this->loc_pos,
-                $this->pid
-            ])
-        . ')';
-    }
-
-    private static function stringVal(?string $s): string {
-        // Don't need to escape because universe of values is well-known.
-        return "'{$s}'";
+        return "({$this->id}, '{$this->piece_type->value}', '{$this->subtype}', '{$this->loc_type->value}', {$this->loc_id}, {$this->loc_pos}, {$this->pid})";
     }
 }
 
