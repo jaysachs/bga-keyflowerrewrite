@@ -19,9 +19,9 @@ final class SqliteDb implements Db {
         unlink($this->filename);
     }
 
-    function __construct()
+    function __construct(string $filename_prefix)
     {
-        $this->filename = tempnam(sys_get_temp_dir(), 'kfsqldb');
+        $this->filename = tempnam(sys_get_temp_dir(), $filename_prefix);
         $this->sqlite = new SQLite3($this->filename);
         $this->sqlite->enableExceptions(true);
         $this->sqlite->exec('CREATE TABLE pieces(

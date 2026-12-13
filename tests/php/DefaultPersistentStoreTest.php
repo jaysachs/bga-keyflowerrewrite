@@ -44,7 +44,7 @@ final class DefaultPersistentStoreTest extends TestBase {
     private static SqliteDb $db;
 
     public static function setUpBeforeClass(): void {
-        self::$db = new SqliteDb();
+        self::$db = new SqliteDb("kfdpstest");
     }
 
     public function setUp(): void {
