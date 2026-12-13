@@ -509,7 +509,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const go = this.bga.statusBar.addActionButton(
             missing ? verb : p.mixing ? `${verb} ${this.countsText(p)}` : `${verb} ${total} ${this.translations.color(p.color!)}`,
             () => missing ? this.explain(msg, missing) : this.confirm(), { destination: actions });
-        go.setAttribute('aria-describedby', 'kf_pick_msg');
+        // The rule, read with the button only while something is missing ("Bid 1 red" says it all)
+        if (missing) { go.setAttribute('aria-describedby', 'kf_pick_msg'); }
         // Cancel in red and set apart on the right: BGA's guidelines reserve red for cancel, undo and exit
         // ("mandatory for UX consistency"), and grey for disabled.
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.cancelPick(), { color: 'alert', classes: 'kf_cancel', destination: actions });
