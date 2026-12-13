@@ -35,7 +35,6 @@ use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\StockTile;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
-use InvalidArgumentException;
 
 class PlaceWonTiles extends AbstractState
 {
