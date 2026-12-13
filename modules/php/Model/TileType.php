@@ -43,7 +43,7 @@ enum TileType: string implements Translatable
     case HOME5_U = "home5_u";
     case HOME6_U = "home6_u";
 
-        // spring
+    // spring
     case ALEHOUSE = "alehouse";
     case APPRENTICEHALL = "apprenticehall";
     case GOLDMINE = "goldmine";
@@ -70,7 +70,7 @@ enum TileType: string implements Translatable
     case WOODCUTTER_U = "woodcutter_u";
     case WORKSHOP_U = "workshop_u";
 
-        // summer
+    // summer
     case BREWER = "brewer";
     case CARPENTER = "carpenter";
     case FARRIER = "farrier";
@@ -89,7 +89,7 @@ enum TileType: string implements Translatable
     case STORE_U = "store_u";
     case TAVERN_U = "tavern_u";
 
-        // fall tiles
+    // fall tiles
     case BARN = "barn";
     case BLACKSMITH = "blacksmith";
     case FAIR = "fair";
@@ -116,7 +116,7 @@ enum TileType: string implements Translatable
     case WAINWRIGHT_U = "wainwright_u";
     case WELL_U = "well_u";
 
-        // winter
+    // winter
     case APOTHECARY = "apothecary";
     case CRAFTSMANSGUILD = "craftsmansguild";
     case JEWELLER = "jeweller";
@@ -130,7 +130,7 @@ enum TileType: string implements Translatable
     case WATERMILL = "watermill";
     case WINDMILL = "windmill";
 
-        // boats
+    // "summer" boats
     case BOAT1A = "boat1a";
     case BOAT1B = "boat1b";
     case BOAT2A = "boat2a";
@@ -139,6 +139,8 @@ enum TileType: string implements Translatable
     case BOAT3B = "boat3b";
     case BOAT4A = "boat4a";
     case BOAT4B = "boat4b";
+
+    // "standard" boats
     case KEYFLOWER = "keyflower";
     case SEABASTION = "seabastion";
     case SEABREESE = "seabreese";
@@ -164,58 +166,59 @@ enum TileType: string implements Translatable
     public function flip(): ?TileType
     {
         return match ($this) {
-            TileType::PEDDLAR => TileType::PEDDLAR_U,
-            TileType::BREWER => TileType::BREWER_U,
-            TileType::CARPENTER => TileType::CARPENTER_U,
-            TileType::HIRINGFAIR => TileType::HIRINGFAIR_U,
-            TileType::MASON => TileType::MASON_U,
-            TileType::SMELTER => TileType::SMELTER_U,
-            TileType::STORE => TileType::STORE_U,
-            TileType::TAVERN => TileType::TAVERN_U,
-            TileType::BOAT1A => TileType::BOAT1B,
-            TileType::BOAT2A => TileType::BOAT2B,
-            TileType::BOAT3A => TileType::BOAT3B,
-            TileType::BOAT4A => TileType::BOAT4B,
+            self::HOME1 => self::HOME1_U,
+            self::HOME2 => self::HOME2_U,
+            self::HOME3 => self::HOME3_U,
+            self::HOME4 => self::HOME4_U,
+            self::HOME5 => self::HOME5_U,
+            self::HOME6 => self::HOME6_U,
 
-            TileType::HOME1 => TileType::HOME1_U,
-            TileType::HOME2 => TileType::HOME2_U,
-            TileType::HOME3 => TileType::HOME3_U,
-            TileType::HOME4 => TileType::HOME4_U,
-            TileType::HOME5 => TileType::HOME5_U,
-            TileType::HOME6 => TileType::HOME6_U,
+            self::ALEHOUSE => self::ALEHOUSE_U,
+            self::APPRENTICEHALL => self::APPRENTICEHALL_U,
+            self::GOLDMINE => self::GOLDMINE_U,
+            self::KEYMINE => self::KEYMINE_U,
+            self::KEYSTONEQUARRY => self::KEYSTONEQUARRY_U,
+            self::KEYWOOD => self::KEYWOOD_U,
+            self::MINER => self::MINER_U,
+            self::QUARRYMAN => self::QUARRYMAN_U,
+            self::STABLE => self::STABLE_U,
+            self::WOODCUTTER => self::WOODCUTTER_U,
+            self::WORKSHOP => self::WORKSHOP_U,
+            self::FARRIER => self::FARRIER_U,
 
-            TileType::ALEHOUSE => TileType::ALEHOUSE_U,
-            TileType::APPRENTICEHALL => TileType::APPRENTICEHALL_U,
-            TileType::GOLDMINE => TileType::GOLDMINE_U,
-            TileType::KEYMINE => TileType::KEYMINE_U,
-            TileType::KEYSTONEQUARRY => TileType::KEYSTONEQUARRY_U,
-            TileType::KEYWOOD => TileType::KEYWOOD_U,
-            TileType::MINER => TileType::MINER_U,
-            TileType::QUARRYMAN => TileType::QUARRYMAN_U,
-            TileType::STABLE => TileType::STABLE_U,
-            TileType::WOODCUTTER => TileType::WOODCUTTER_U,
-            TileType::WORKSHOP => TileType::WORKSHOP_U,
-            TileType::FARRIER => TileType::FARRIER_U,
+            self::BREWER => self::BREWER_U,
+            self::CARPENTER => self::CARPENTER_U,
+            self::HIRINGFAIR => self::HIRINGFAIR_U,
+            self::MASON => self::MASON_U,
+            self::PEDDLAR => self::PEDDLAR_U,
+            self::SMELTER => self::SMELTER_U,
+            self::STORE => self::STORE_U,
+            self::TAVERN => self::TAVERN_U,
+            self::BOAT1A => self::BOAT1B,
+            self::BOAT2A => self::BOAT2B,
+            self::BOAT3A => self::BOAT3B,
+            self::BOAT4A => self::BOAT4B,
 
-            TileType::BARN => TileType::BARN_U,
-            TileType::BLACKSMITH => TileType::BLACKSMITH_U,
-            TileType::FAIR => TileType::FAIR_U,
-            TileType::FORGE => TileType::FORGE_U,
-            TileType::GOLDSMITH => TileType::GOLDSMITH_U,
-            TileType::INN => TileType::INN_U,
-            TileType::SAWMILL => TileType::SAWMILL_U,
-            TileType::SCULPTOR => TileType::SCULPTOR_U,
-            TileType::STONEYARD => TileType::STONEYARD_U,
-            TileType::TIMBERYARD => TileType::TIMBERYARD_U,
-            TileType::WAINWRIGHT => TileType::WAINWRIGHT_U,
-            TileType::WELL => TileType::WELL_U,
+            self::BARN => self::BARN_U,
+            self::BLACKSMITH => self::BLACKSMITH_U,
+            self::FAIR => self::FAIR_U,
+            self::FORGE => self::FORGE_U,
+            self::GOLDSMITH => self::GOLDSMITH_U,
+            self::INN => self::INN_U,
+            self::SAWMILL => self::SAWMILL_U,
+            self::SCULPTOR => self::SCULPTOR_U,
+            self::STONEYARD => self::STONEYARD_U,
+            self::TIMBERYARD => self::TIMBERYARD_U,
+            self::WAINWRIGHT => self::WAINWRIGHT_U,
+            self::WELL => self::WELL_U,
 
-            TileType::KEYFLOWER => TileType::KEYFLOWER_U,
-            TileType::SEABASTION => TileType::SEABASTION_U,
-            TileType::SEABREESE => TileType::SEABREESE_U,
-            TileType::FLIPPER => TileType::FLIPPER_U,
-            TileType::IANVINCIBLE => TileType::IANVINCIBLE_U,
-            TileType::WHITEWIND => TileType::WHITEWIND_U,
+            self::KEYFLOWER => self::KEYFLOWER_U,
+            self::SEABASTION => self::SEABASTION_U,
+            self::SEABREESE => self::SEABREESE_U,
+            self::FLIPPER => self::FLIPPER_U,
+            self::IANVINCIBLE => self::IANVINCIBLE_U,
+            self::WHITEWIND => self::WHITEWIND_U,
+
             default => null,
         };
     }
@@ -229,35 +232,35 @@ enum TileType: string implements Translatable
     public function isUpgradable(): bool
     {
         return match ($this) {
-            TileType::FAIR,
-            TileType::PEDDLAR,
-            TileType::BREWER,
-            TileType::CARPENTER,
-            TileType::HIRINGFAIR,
-            TileType::MASON,
-            TileType::SMELTER,
-            TileType::STORE,
-            TileType::TAVERN,
-            TileType::INN,
-            TileType::WAINWRIGHT,
-            TileType::HOME1,
-            TileType::HOME2,
-            TileType::HOME3,
-            TileType::HOME4,
-            TileType::HOME5,
-            TileType::HOME6,
-            TileType::ALEHOUSE,
-            TileType::APPRENTICEHALL,
-            TileType::GOLDMINE,
-            TileType::KEYMINE,
-            TileType::KEYSTONEQUARRY,
-            TileType::KEYWOOD,
-            TileType::MINER,
-            TileType::QUARRYMAN,
-            TileType::STABLE,
-            TileType::WOODCUTTER,
-            TileType::WORKSHOP,
-            TileType::FARRIER => true,
+            self::FAIR,
+            self::PEDDLAR,
+            self::BREWER,
+            self::CARPENTER,
+            self::HIRINGFAIR,
+            self::MASON,
+            self::SMELTER,
+            self::STORE,
+            self::TAVERN,
+            self::INN,
+            self::WAINWRIGHT,
+            self::HOME1,
+            self::HOME2,
+            self::HOME3,
+            self::HOME4,
+            self::HOME5,
+            self::HOME6,
+            self::ALEHOUSE,
+            self::APPRENTICEHALL,
+            self::GOLDMINE,
+            self::KEYMINE,
+            self::KEYSTONEQUARRY,
+            self::KEYWOOD,
+            self::MINER,
+            self::QUARRYMAN,
+            self::STABLE,
+            self::WOODCUTTER,
+            self::WORKSHOP,
+            self::FARRIER => true,
             default => false,
         };
     }
@@ -266,68 +269,56 @@ enum TileType: string implements Translatable
     public static function initialHomeTiles(): array
     {
         return [
-            TileType::HOME1,
-            TileType::HOME2,
-            TileType::HOME3,
-            TileType::HOME4,
-            TileType::HOME5,
-            TileType::HOME6,
+            self::HOME1,
+            self::HOME2,
+            self::HOME3,
+            self::HOME4,
+            self::HOME5,
+            self::HOME6,
         ];
     }
 
     public function usedInPlayerCount(int $playerCount): bool
     {
         return match ($this) {
-            TileType::SEABREESE => $playerCount >= 3,
-            TileType::FLIPPER => $playerCount >= 4,
-            TileType::IANVINCIBLE => $playerCount >= 5,
-            TileType::WHITEWIND => $playerCount >= 6,
-            TileType::TURN_ORDER_2 => $playerCount == 2,
-            TileType::TURN_ORDER_3 => $playerCount == 3,
-            TileType::TURN_ORDER_36 => $playerCount >= 3,
-            TileType::TURN_ORDER_4 => $playerCount == 4,
-            TileType::TURN_ORDER_46 => $playerCount >= 4,
-            TileType::TURN_ORDER_56A => $playerCount >= 5,
-            TileType::TURN_ORDER_56B => $playerCount >= 5,
+            self::SEABREESE => $playerCount >= 3,
+            self::FLIPPER => $playerCount >= 4,
+            self::IANVINCIBLE => $playerCount >= 5,
+            self::WHITEWIND => $playerCount >= 6,
+            self::TURN_ORDER_2 => $playerCount == 2,
+            self::TURN_ORDER_3 => $playerCount == 3,
+            self::TURN_ORDER_36 => $playerCount >= 3,
+            self::TURN_ORDER_4 => $playerCount == 4,
+            self::TURN_ORDER_46 => $playerCount >= 4,
+            self::TURN_ORDER_56A => $playerCount >= 5,
+            self::TURN_ORDER_56B => $playerCount >= 5,
             default => true,
         };
     }
 
     /** @return list<TileType> */
-    private static function allStandardBoats(): array
-    {
-        return [
-            TileType::KEYFLOWER,
-            TileType::SEABASTION,
-            TileType::SEABREESE,
-            TileType::FLIPPER,
-            TileType::IANVINCIBLE,
-            TileType::WHITEWIND,
-        ];
-    }
+    private const STANDARD_BOATS = [
+        self::KEYFLOWER,
+        self::SEABASTION,
+        self::SEABREESE,
+        self::FLIPPER,
+        self::IANVINCIBLE,
+        self::WHITEWIND,
+    ];
 
     /** @return list<TileType>  is actuall non-empty-list */
     public static function initialStandardBoats(int $playerCount): array
     {
-        return array_values(array_filter(self::allStandardBoats(), fn($t) => $t->usedInPlayerCount($playerCount)));
+        return array_values(array_filter(self::STANDARD_BOATS, fn($t) => $t->usedInPlayerCount($playerCount)));
     }
 
     public function isTurnOrder(): bool
     {
-        return match ($this) {
-            TileType::TURN_ORDER_2 => true,
-            TileType::TURN_ORDER_3 => true,
-            TileType::TURN_ORDER_36 => true,
-            TileType::TURN_ORDER_4 => true,
-            TileType::TURN_ORDER_46 => true,
-            TileType::TURN_ORDER_56A => true,
-            TileType::TURN_ORDER_56B => true,
-            default => false,
-        };
+        return array_search($this, self::TURN_ORDER_TILES) !== false;
     }
 
     /** The turn order tiles in the order printed on them (1a, 1b, 2a, 2b, 3a, 3b, 4): the order boats are chosen in. */
-    private const TURN_ORDER = [
+    private const TURN_ORDER_TILES = [
         self::TURN_ORDER_2,
         self::TURN_ORDER_36,
         self::TURN_ORDER_3,
@@ -340,91 +331,87 @@ enum TileType: string implements Translatable
     /** @return list<TileType>  is actuall non-empty-list, in the printed order */
     public static function turnOrderTiles(int $playerCount): array
     {
-        return array_values(array_filter(self::TURN_ORDER, fn($t) => $t->usedInPlayerCount($playerCount)));
+        return array_values(array_filter(self::TURN_ORDER_TILES, fn($t) => $t->usedInPlayerCount($playerCount)));
     }
 
     public function activationReward(): ActivationReward
     {
         return match ($this) {
-            TileType::FAIR => ActivationReward::WORKER_GREEN,
-            TileType::INN => ActivationReward::WORKER_ANY,
-            TileType::WAINWRIGHT => ActivationReward::UPGRADE_4,
-            TileType::HOME1 =>  ActivationReward::UPGRADE_1,
-            TileType::HOME2 =>  ActivationReward::UPGRADE_1,
-            TileType::HOME3 =>  ActivationReward::UPGRADE_1,
-            TileType::HOME4 =>  ActivationReward::UPGRADE_1,
-            TileType::HOME5 =>  ActivationReward::UPGRADE_1,
-            TileType::HOME6 =>  ActivationReward::UPGRADE_1,
-            TileType::ALEHOUSE => ActivationReward::WORKER_ANY,
-            TileType::APPRENTICEHALL => ActivationReward::SKILL_ANY,
-            TileType::GOLDMINE => ActivationReward::GOLD,
-            TileType::KEYMINE => ActivationReward::IRON,
-            TileType::KEYSTONEQUARRY => ActivationReward::STONE,
-            TileType::KEYWOOD => ActivationReward::WOOD,
-            TileType::MINER => ActivationReward::IRON_2,
-            TileType::PEDDLAR => ActivationReward::WORKER_GREEN,
-            TileType::QUARRYMAN => ActivationReward::STONE_2,
-            TileType::STABLE => ActivationReward::UPGRADE_2,
-            TileType::WOODCUTTER => ActivationReward::WOOD_2,
-            TileType::WORKSHOP => ActivationReward::RESOURCE_1,
-            TileType::BREWER => ActivationReward::WORKER_ANY_2,
-            TileType::CARPENTER => ActivationReward::WOOD_3,
-            TileType::FARRIER => ActivationReward::UPGRADE_3,
-            TileType::HIRINGFAIR => ActivationReward::SKILL_ANY_3,
-            TileType::MASON => ActivationReward::STONE_3,
-            TileType::SMELTER => ActivationReward::IRON_3,
-            TileType::STORE => ActivationReward::WORKER_GREEN,
-            TileType::TAVERN => ActivationReward::WORKER_ANY_2,
+            self::HOME1, self::HOME2, self::HOME3, self::HOME4, self::HOME5, self::HOME6 =>  ActivationReward::UPGRADE_1,
+            self::HOME1_U, self::HOME2_U, self::HOME3_U, self::HOME4_U, self::HOME5_U, self::HOME6_U =>  ActivationReward::UPGRADE_2,
 
-            TileType::HOME1_U => ActivationReward::UPGRADE_2,
-            TileType::HOME2_U => ActivationReward::UPGRADE_2,
-            TileType::HOME3_U => ActivationReward::UPGRADE_2,
-            TileType::HOME4_U => ActivationReward::UPGRADE_2,
-            TileType::HOME5_U => ActivationReward::UPGRADE_2,
-            TileType::HOME6_U => ActivationReward::UPGRADE_2,
-            TileType::FAIR_U => ActivationReward::WORKER_GREEN_2,
-            TileType::INN_U => ActivationReward::WORKER_ANY_3,
-            TileType::WAINWRIGHT_U => ActivationReward::UPGRADE_6,
-            TileType::ALEHOUSE_U => ActivationReward::WORKER_ANY_2,
-            TileType::APPRENTICEHALL_U => ActivationReward::SKILL_ANY_2,
-            TileType::GOLDMINE_U => ActivationReward::GOLD_2,
-            TileType::KEYMINE_U => ActivationReward::IRON_3,
-            TileType::KEYSTONEQUARRY_U => ActivationReward::STONE_3,
-            TileType::KEYWOOD_U => ActivationReward::WOOD_3,
-            TileType::MINER_U => ActivationReward::IRON_GOLD,
-            TileType::PEDDLAR_U => ActivationReward::WORKER_GREEN_2,
-            TileType::QUARRYMAN_U => ActivationReward::STONE_GOLD,
-            TileType::STABLE_U => ActivationReward::UPGRADE_4,
-            TileType::WOODCUTTER_U => ActivationReward::WOOD_GOLD,
-            TileType::WORKSHOP_U => ActivationReward::RESOURCE_3,
-            TileType::BREWER_U => ActivationReward::WORKER_ANY_3,
-            TileType::CARPENTER_U => ActivationReward::GOLD_3,
-            TileType::FARRIER_U => ActivationReward::UPGRADE_5,
-            TileType::HIRINGFAIR_U => ActivationReward::SKILL_ANY_3,
-            TileType::MASON_U => ActivationReward::GOLD_3,
-            TileType::SMELTER_U => ActivationReward::GOLD_3,
-            TileType::STORE_U => ActivationReward::WORKER_GREEN_2,
-            TileType::TAVERN_U => ActivationReward::WORKER_ANY_3,
+            self::ALEHOUSE => ActivationReward::WORKER_ANY,
+            self::APPRENTICEHALL => ActivationReward::SKILL_ANY,
+            self::GOLDMINE => ActivationReward::GOLD,
+            self::KEYMINE => ActivationReward::IRON,
+            self::KEYSTONEQUARRY => ActivationReward::STONE,
+            self::KEYWOOD => ActivationReward::WOOD,
+            self::MINER => ActivationReward::IRON_2,
+            self::PEDDLAR => ActivationReward::WORKER_GREEN,
+            self::QUARRYMAN => ActivationReward::STONE_2,
+            self::STABLE => ActivationReward::UPGRADE_2,
+            self::WOODCUTTER => ActivationReward::WOOD_2,
+            self::WORKSHOP => ActivationReward::RESOURCE_1,
+
+            self::ALEHOUSE_U => ActivationReward::WORKER_ANY_2,
+            self::APPRENTICEHALL_U => ActivationReward::SKILL_ANY_2,
+            self::GOLDMINE_U => ActivationReward::GOLD_2,
+            self::KEYMINE_U => ActivationReward::IRON_3,
+            self::KEYSTONEQUARRY_U => ActivationReward::STONE_3,
+            self::KEYWOOD_U => ActivationReward::WOOD_3,
+            self::MINER_U => ActivationReward::IRON_GOLD,
+            self::PEDDLAR_U => ActivationReward::WORKER_GREEN_2,
+            self::QUARRYMAN_U => ActivationReward::STONE_GOLD,
+            self::STABLE_U => ActivationReward::UPGRADE_4,
+            self::WOODCUTTER_U => ActivationReward::WOOD_GOLD,
+            self::WORKSHOP_U => ActivationReward::RESOURCE_3,
+
+            self::BREWER => ActivationReward::WORKER_ANY_2,
+            self::CARPENTER => ActivationReward::WOOD_3,
+            self::FARRIER => ActivationReward::UPGRADE_3,
+            self::HIRINGFAIR => ActivationReward::SKILL_ANY_3,
+            self::MASON => ActivationReward::STONE_3,
+            self::SMELTER => ActivationReward::IRON_3,
+            self::STORE => ActivationReward::WORKER_GREEN,
+            self::TAVERN => ActivationReward::WORKER_ANY_2,
+
+            self::BREWER_U => ActivationReward::WORKER_ANY_3,
+            self::CARPENTER_U => ActivationReward::GOLD_3,
+            self::FARRIER_U => ActivationReward::UPGRADE_5,
+            self::HIRINGFAIR_U => ActivationReward::SKILL_ANY_3,
+            self::MASON_U => ActivationReward::GOLD_3,
+            self::SMELTER_U => ActivationReward::GOLD_3,
+            self::STORE_U => ActivationReward::WORKER_GREEN_2,
+            self::TAVERN_U => ActivationReward::WORKER_ANY_3,
+
+            self::FAIR => ActivationReward::WORKER_GREEN,
+            self::INN => ActivationReward::WORKER_ANY,
+            self::WAINWRIGHT => ActivationReward::UPGRADE_4,
+            self::FAIR_U => ActivationReward::WORKER_GREEN_2,
+            self::INN_U => ActivationReward::WORKER_ANY_3,
+            self::WAINWRIGHT_U => ActivationReward::UPGRADE_6,
 
             default => ActivationReward::NONE,
         };
     }
 
-    public function activationWorkerCost(): WorkerColor {
+    public function activationWorkerCost(): WorkerColor
+    {
         return match ($this) {
-            self::TAVERN, self::TAVERN_U => WorkerColor::ANY,
             self::FAIR, self::FAIR_U => WorkerColor::RED,
             self::PEDDLAR, self::PEDDLAR_U => WorkerColor::YELLOW,
             self::STORE, self::STORE_U => WorkerColor::BLUE,
+            self::TAVERN, self::TAVERN_U => WorkerColor::ANY,
             default => WorkerColor::NONE
         };
     }
 
-    public function activationSkillCost(): SkillType {
+    public function activationSkillCost(): SkillType
+    {
         return match ($this) {
             self::BREWER, self::BREWER_U => SkillType::ANY,
-            self::HIRINGFAIR, self::HIRINGFAIR_U => SkillType::ANY,
             self::CARPENTER, self::CARPENTER_U => SkillType::SAW,
+            self::HIRINGFAIR, self::HIRINGFAIR_U => SkillType::ANY,
             self::MASON, self::MASON_U => SkillType::PICKAXE,
             self::SMELTER, self::SMELTER_U => SkillType::ANVIL,
             default => SkillType::NONE
@@ -433,21 +420,8 @@ enum TileType: string implements Translatable
 
     public function isHome(): bool
     {
-        return match ($this) {
-            TileType::HOME1,
-            TileType::HOME2,
-            TileType::HOME3,
-            TileType::HOME4,
-            TileType::HOME5,
-            TileType::HOME6,
-            TileType::HOME1_U,
-            TileType::HOME2_U,
-            TileType::HOME3_U,
-            TileType::HOME4_U,
-            TileType::HOME5_U,
-            TileType::HOME6_U => true,
-            default => false,
-        };
+        return array_search($this, self::initialHomeTiles()) !== false
+            || array_search($this->unflip(), self::initialHomeTiles()) !== false;
     }
 
     /** @return list<TileType> */
@@ -455,7 +429,7 @@ enum TileType: string implements Translatable
     {
         return array_values(
             array_filter(
-                TileType::cases(),
+                self::cases(),
                 fn($t) => $t->season() == $season
                     && ($season == Season::WINTER || $t->flip() !== null)
             )
@@ -465,57 +439,57 @@ enum TileType: string implements Translatable
     public function season(): ?Season
     {
         return match ($this) {
-            TileType::ALEHOUSE,
-            TileType::APPRENTICEHALL,
-            TileType::GOLDMINE,
-            TileType::KEYMINE,
-            TileType::KEYSTONEQUARRY,
-            TileType::KEYWOOD,
-            TileType::MINER,
-            TileType::PEDDLAR,
-            TileType::QUARRYMAN,
-            TileType::STABLE,
-            TileType::WOODCUTTER,
-            TileType::WORKSHOP => Season::SPRING,
+            self::ALEHOUSE,
+            self::APPRENTICEHALL,
+            self::GOLDMINE,
+            self::KEYMINE,
+            self::KEYSTONEQUARRY,
+            self::KEYWOOD,
+            self::MINER,
+            self::PEDDLAR,
+            self::QUARRYMAN,
+            self::STABLE,
+            self::WOODCUTTER,
+            self::WORKSHOP => Season::SPRING,
 
-            TileType::BOAT1A,
-            TileType::BOAT2A,
-            TileType::BOAT3A,
-            TileType::BOAT4A,
-            TileType::BREWER,
-            TileType::CARPENTER,
-            TileType::FARRIER,
-            TileType::HIRINGFAIR,
-            TileType::MASON,
-            TileType::SMELTER,
-            TileType::STORE,
-            TileType::TAVERN => Season::SUMMER,
+            self::BOAT1A,
+            self::BOAT2A,
+            self::BOAT3A,
+            self::BOAT4A,
+            self::BREWER,
+            self::CARPENTER,
+            self::FARRIER,
+            self::HIRINGFAIR,
+            self::MASON,
+            self::SMELTER,
+            self::STORE,
+            self::TAVERN => Season::SUMMER,
 
-            TileType::BARN,
-            TileType::BLACKSMITH,
-            TileType::FAIR,
-            TileType::FORGE,
-            TileType::GOLDSMITH,
-            TileType::INN,
-            TileType::SAWMILL,
-            TileType::SCULPTOR,
-            TileType::STONEYARD,
-            TileType::TIMBERYARD,
-            TileType::WAINWRIGHT,
-            TileType::WELL => Season::FALL,
+            self::BARN,
+            self::BLACKSMITH,
+            self::FAIR,
+            self::FORGE,
+            self::GOLDSMITH,
+            self::INN,
+            self::SAWMILL,
+            self::SCULPTOR,
+            self::STONEYARD,
+            self::TIMBERYARD,
+            self::WAINWRIGHT,
+            self::WELL => Season::FALL,
 
-            TileType::APOTHECARY,
-            TileType::CRAFTSMANSGUILD,
-            TileType::JEWELLER,
-            TileType::KEYGUILD,
-            TileType::KEYMARKET,
-            TileType::KEYTHEDRAL,
-            TileType::MERCERSGUILD,
-            TileType::SCHOLAR,
-            TileType::SCRIBES,
-            TileType::VILLAGEHALL,
-            TileType::WATERMILL,
-            TileType::WINDMILL => Season::WINTER,
+            self::APOTHECARY,
+            self::CRAFTSMANSGUILD,
+            self::JEWELLER,
+            self::KEYGUILD,
+            self::KEYMARKET,
+            self::KEYTHEDRAL,
+            self::MERCERSGUILD,
+            self::SCHOLAR,
+            self::SCRIBES,
+            self::VILLAGEHALL,
+            self::WATERMILL,
+            self::WINDMILL => Season::WINTER,
 
             default => $this->unflip() !== null ? $this->unflip()->season() : null,
         };
@@ -524,26 +498,26 @@ enum TileType: string implements Translatable
     public function isBoat(): bool
     {
         return match ($this) {
-            TileType::BOAT1A,
-            TileType::BOAT1B,
-            TileType::BOAT2A,
-            TileType::BOAT2B,
-            TileType::BOAT3A,
-            TileType::BOAT3B,
-            TileType::BOAT4A,
-            TileType::BOAT4B,
-            TileType::KEYFLOWER,
-            TileType::SEABASTION,
-            TileType::SEABREESE,
-            TileType::FLIPPER,
-            TileType::IANVINCIBLE,
-            TileType::WHITEWIND,
-            TileType::KEYFLOWER_U,
-            TileType::SEABASTION_U,
-            TileType::SEABREESE_U,
-            TileType::FLIPPER_U,
-            TileType::IANVINCIBLE_U,
-            TileType::WHITEWIND_U => true,
+            self::BOAT1A,
+            self::BOAT1B,
+            self::BOAT2A,
+            self::BOAT2B,
+            self::BOAT3A,
+            self::BOAT3B,
+            self::BOAT4A,
+            self::BOAT4B,
+            self::KEYFLOWER,
+            self::SEABASTION,
+            self::SEABREESE,
+            self::FLIPPER,
+            self::IANVINCIBLE,
+            self::WHITEWIND,
+            self::KEYFLOWER_U,
+            self::SEABASTION_U,
+            self::SEABREESE_U,
+            self::FLIPPER_U,
+            self::IANVINCIBLE_U,
+            self::WHITEWIND_U => true,
             default => false,
         };
     }
@@ -556,19 +530,19 @@ enum TileType: string implements Translatable
     public function passengerCapacity(): int
     {
         return match ($this) {
-            TileType::KEYFLOWER => 7,
-            TileType::SEABASTION => 6,
-            TileType::SEABREESE => 6,
-            TileType::FLIPPER => 5,
-            TileType::IANVINCIBLE => 5,
-            TileType::WHITEWIND => 4,
+            self::KEYFLOWER => 7,
+            self::SEABASTION => 6,
+            self::SEABREESE => 6,
+            self::FLIPPER => 5,
+            self::IANVINCIBLE => 5,
+            self::WHITEWIND => 4,
 
-            TileType::KEYFLOWER_U => 3,
-            TileType::SEABASTION_U => 0,
-            TileType::SEABREESE_U => 4,
-            TileType::FLIPPER_U => 2,
-            TileType::IANVINCIBLE_U => 3,
-            TileType::WHITEWIND_U => 4,
+            self::KEYFLOWER_U => 3,
+            self::SEABASTION_U => 0,
+            self::SEABREESE_U => 4,
+            self::FLIPPER_U => 2,
+            self::IANVINCIBLE_U => 3,
+            self::WHITEWIND_U => 4,
             default => 0,
         };
     }
@@ -576,19 +550,19 @@ enum TileType: string implements Translatable
     public function cargoCapacity(): int
     {
         return match ($this) {
-            TileType::KEYFLOWER => 1,
-            TileType::SEABASTION => 2,
-            TileType::SEABREESE => 1,
-            TileType::FLIPPER => 2,
-            TileType::IANVINCIBLE => 1,
-            TileType::WHITEWIND => 2,
+            self::KEYFLOWER => 1,
+            self::SEABASTION => 2,
+            self::SEABREESE => 1,
+            self::FLIPPER => 2,
+            self::IANVINCIBLE => 1,
+            self::WHITEWIND => 2,
 
-            TileType::KEYFLOWER_U => 2,
-            TileType::SEABASTION_U => 0,
-            TileType::SEABREESE_U => 1,
-            TileType::FLIPPER_U => 2,
-            TileType::IANVINCIBLE_U => 1,
-            TileType::WHITEWIND_U => 1,
+            self::KEYFLOWER_U => 2,
+            self::SEABASTION_U => 0,
+            self::SEABREESE_U => 1,
+            self::FLIPPER_U => 2,
+            self::IANVINCIBLE_U => 1,
+            self::WHITEWIND_U => 1,
             default => 0,
         };
     }
@@ -596,18 +570,19 @@ enum TileType: string implements Translatable
     public function flipsIn(Season $season): bool
     {
         return match ($this) {
-            TileType::KEYFLOWER => $season == Season::FALL,
-            TileType::SEABASTION => $season == Season::WINTER,
-            TileType::SEABREESE => $season == Season::SUMMER,
-            TileType::FLIPPER => $season == Season::FALL,
-            TileType::IANVINCIBLE => $season == Season::FALL,
-            TileType::WHITEWIND => $season == Season::FALL,
+            self::KEYFLOWER => $season == Season::FALL,
+            self::SEABASTION => $season == Season::WINTER,
+            self::SEABREESE => $season == Season::SUMMER,
+            self::FLIPPER => $season == Season::FALL,
+            self::IANVINCIBLE => $season == Season::FALL,
+            self::WHITEWIND => $season == Season::FALL,
             default => false,
         };
     }
 
-    public function edge(Direction $dir): EdgeType {
-        return $this->edges()[$dir->value-1];
+    public function edge(Direction $dir): EdgeType
+    {
+        return $this->edges()[$dir->value - 1];
     }
 
     /** @return list<EdgeType> */
@@ -705,7 +680,7 @@ enum TileType: string implements Translatable
         static $unflipped = null;
         if ($unflipped === null) {
             $unflipped = [];
-            foreach (TileType::cases() as $other) {
+            foreach (self::cases() as $other) {
                 $f = $other->flip();
                 if ($f !== null) {
                     $unflipped[$f->value] = $other;
@@ -726,89 +701,89 @@ enum TileType: string implements Translatable
     public function translatedName(): string
     {
         return match ($this) {
-            TileType::HOME1, TileType::HOME1_U => clienttranslate("Home 1"),
-            TileType::HOME2, TileType::HOME2_U => clienttranslate("Home 2"),
-            TileType::HOME3, TileType::HOME3_U => clienttranslate("Home 3"),
-            TileType::HOME4, TileType::HOME4_U => clienttranslate("Home 4"),
-            TileType::HOME5, TileType::HOME5_U => clienttranslate("Home 5"),
-            TileType::HOME6, TileType::HOME6_U => clienttranslate("Home 6"),
+            self::HOME1, self::HOME1_U => clienttranslate("Home 1"),
+            self::HOME2, self::HOME2_U => clienttranslate("Home 2"),
+            self::HOME3, self::HOME3_U => clienttranslate("Home 3"),
+            self::HOME4, self::HOME4_U => clienttranslate("Home 4"),
+            self::HOME5, self::HOME5_U => clienttranslate("Home 5"),
+            self::HOME6, self::HOME6_U => clienttranslate("Home 6"),
 
             // spring
-            TileType::ALEHOUSE, TileType::ALEHOUSE_U => clienttranslate("Alehouse"),
-            TileType::APPRENTICEHALL, TileType::APPRENTICEHALL_U => clienttranslate("Apprentice hall"),
-            TileType::GOLDMINE, TileType::GOLDMINE_U => clienttranslate("Goldmine"),
-            TileType::KEYMINE, TileType::KEYMINE_U => clienttranslate("Keymine"),
-            TileType::KEYSTONEQUARRY, TileType::KEYSTONEQUARRY_U => clienttranslate("Keystone quarry"),
-            TileType::KEYWOOD, TileType::KEYWOOD_U => clienttranslate("Keywood"),
-            TileType::MINER, TileType::MINER_U => clienttranslate("Miner"),
-            TileType::PEDDLAR, TileType::PEDDLAR_U => clienttranslate("Peddlar"),
-            TileType::QUARRYMAN, TileType::QUARRYMAN_U => clienttranslate("Quarryman"),
-            TileType::STABLE, TileType::STABLE_U => clienttranslate("Stable"),
-            TileType::WOODCUTTER, TileType::WOODCUTTER_U => clienttranslate("Woodcutter"),
-            TileType::WORKSHOP, TileType::WORKSHOP_U => clienttranslate("Workshop"),
+            self::ALEHOUSE, self::ALEHOUSE_U => clienttranslate("Alehouse"),
+            self::APPRENTICEHALL, self::APPRENTICEHALL_U => clienttranslate("Apprentice hall"),
+            self::GOLDMINE, self::GOLDMINE_U => clienttranslate("Goldmine"),
+            self::KEYMINE, self::KEYMINE_U => clienttranslate("Keymine"),
+            self::KEYSTONEQUARRY, self::KEYSTONEQUARRY_U => clienttranslate("Keystone quarry"),
+            self::KEYWOOD, self::KEYWOOD_U => clienttranslate("Keywood"),
+            self::MINER, self::MINER_U => clienttranslate("Miner"),
+            self::PEDDLAR, self::PEDDLAR_U => clienttranslate("Peddlar"),
+            self::QUARRYMAN, self::QUARRYMAN_U => clienttranslate("Quarryman"),
+            self::STABLE, self::STABLE_U => clienttranslate("Stable"),
+            self::WOODCUTTER, self::WOODCUTTER_U => clienttranslate("Woodcutter"),
+            self::WORKSHOP, self::WORKSHOP_U => clienttranslate("Workshop"),
 
             // summer
-            TileType::BREWER, TileType::BREWER_U => clienttranslate("Brewer"),
-            TileType::CARPENTER, TileType::CARPENTER_U => clienttranslate("Carpenter"),
-            TileType::FARRIER, TileType::FARRIER_U => clienttranslate("Farrier"),
-            TileType::HIRINGFAIR, TileType::HIRINGFAIR_U => clienttranslate("Hiring fair"),
-            TileType::MASON, TileType::MASON_U => clienttranslate("Mason"),
-            TileType::SMELTER, TileType::SMELTER_U => clienttranslate("Smelter"),
-            TileType::STORE, TileType::STORE_U => clienttranslate("Store"),
-            TileType::TAVERN, TileType::TAVERN_U => clienttranslate("Tavern"),
+            self::BREWER, self::BREWER_U => clienttranslate("Brewer"),
+            self::CARPENTER, self::CARPENTER_U => clienttranslate("Carpenter"),
+            self::FARRIER, self::FARRIER_U => clienttranslate("Farrier"),
+            self::HIRINGFAIR, self::HIRINGFAIR_U => clienttranslate("Hiring fair"),
+            self::MASON, self::MASON_U => clienttranslate("Mason"),
+            self::SMELTER, self::SMELTER_U => clienttranslate("Smelter"),
+            self::STORE, self::STORE_U => clienttranslate("Store"),
+            self::TAVERN, self::TAVERN_U => clienttranslate("Tavern"),
 
             // fall tiles
-            TileType::BARN, TileType::BARN_U => clienttranslate("Barn"),
-            TileType::BLACKSMITH, TileType::BLACKSMITH_U => clienttranslate("Blacksmith"),
-            TileType::FAIR, TileType::FAIR_U => clienttranslate("Fair"),
-            TileType::FORGE, TileType::FORGE_U => clienttranslate("Forge"),
-            TileType::GOLDSMITH, TileType::GOLDSMITH_U => clienttranslate("Goldsmith"),
-            TileType::INN, TileType::INN_U => clienttranslate("Inn"),
-            TileType::SAWMILL, TileType::SAWMILL_U => clienttranslate("Sawmill"),
-            TileType::SCULPTOR, TileType::SCULPTOR_U => clienttranslate("Sculptor"),
-            TileType::STONEYARD, TileType::STONEYARD_U => clienttranslate("Stoneyard"),
-            TileType::TIMBERYARD, TileType::TIMBERYARD_U => clienttranslate("Timberyard"),
-            TileType::WAINWRIGHT, TileType::WAINWRIGHT_U => clienttranslate("Wainwright"),
-            TileType::WELL, TileType::WELL_U => clienttranslate("Well"),
+            self::BARN, self::BARN_U => clienttranslate("Barn"),
+            self::BLACKSMITH, self::BLACKSMITH_U => clienttranslate("Blacksmith"),
+            self::FAIR, self::FAIR_U => clienttranslate("Fair"),
+            self::FORGE, self::FORGE_U => clienttranslate("Forge"),
+            self::GOLDSMITH, self::GOLDSMITH_U => clienttranslate("Goldsmith"),
+            self::INN, self::INN_U => clienttranslate("Inn"),
+            self::SAWMILL, self::SAWMILL_U => clienttranslate("Sawmill"),
+            self::SCULPTOR, self::SCULPTOR_U => clienttranslate("Sculptor"),
+            self::STONEYARD, self::STONEYARD_U => clienttranslate("Stoneyard"),
+            self::TIMBERYARD, self::TIMBERYARD_U => clienttranslate("Timberyard"),
+            self::WAINWRIGHT, self::WAINWRIGHT_U => clienttranslate("Wainwright"),
+            self::WELL, self::WELL_U => clienttranslate("Well"),
 
             // winter
-            TileType::APOTHECARY => clienttranslate("Apothecary"),
-            TileType::CRAFTSMANSGUILD => clienttranslate("Craftsmen's guild"),
-            TileType::JEWELLER => clienttranslate("Jeweller"),
-            TileType::KEYGUILD => clienttranslate("Key guild"),
-            TileType::KEYMARKET => clienttranslate("Key market"),
-            TileType::KEYTHEDRAL => clienttranslate("Keythedral"),
-            TileType::MERCERSGUILD => clienttranslate("Mercer's guild"),
-            TileType::SCHOLAR => clienttranslate("Scholar"),
-            TileType::SCRIBES => clienttranslate("Scribes"),
-            TileType::VILLAGEHALL => clienttranslate("Village hall"),
-            TileType::WATERMILL => clienttranslate("Watermill"),
-            TileType::WINDMILL => clienttranslate("Windmill"),
+            self::APOTHECARY => clienttranslate("Apothecary"),
+            self::CRAFTSMANSGUILD => clienttranslate("Craftsmen's guild"),
+            self::JEWELLER => clienttranslate("Jeweller"),
+            self::KEYGUILD => clienttranslate("Key guild"),
+            self::KEYMARKET => clienttranslate("Key market"),
+            self::KEYTHEDRAL => clienttranslate("Keythedral"),
+            self::MERCERSGUILD => clienttranslate("Mercer's guild"),
+            self::SCHOLAR => clienttranslate("Scholar"),
+            self::SCRIBES => clienttranslate("Scribes"),
+            self::VILLAGEHALL => clienttranslate("Village hall"),
+            self::WATERMILL => clienttranslate("Watermill"),
+            self::WINDMILL => clienttranslate("Windmill"),
 
             // boats
-            TileType::BOAT1A => clienttranslate("Boat 1a"),
-            TileType::BOAT1B => clienttranslate("Boat 1b"),
-            TileType::BOAT2A => clienttranslate("Boat 2a"),
-            TileType::BOAT2B => clienttranslate("Boat 2b"),
-            TileType::BOAT3A => clienttranslate("Boat 3a"),
-            TileType::BOAT3B => clienttranslate("Boat 3b"),
-            TileType::BOAT4A => clienttranslate("Boat 4a"),
-            TileType::BOAT4B => clienttranslate("Boat 4b"),
-            TileType::KEYFLOWER, TileType::KEYFLOWER_U => clienttranslate("Keyflower"),
-            TileType::SEABASTION, TileType::SEABASTION_U => clienttranslate("Sea Bastion"),
-            TileType::SEABREESE, TileType::SEABREESE_U => clienttranslate("Sea Breese"),
-            TileType::FLIPPER, TileType::FLIPPER_U => clienttranslate("Flipper"),
-            TileType::IANVINCIBLE, TileType::IANVINCIBLE_U => clienttranslate("Invincible"),
-            TileType::WHITEWIND, TileType::WHITEWIND_U => clienttranslate("Whitewind"),
+            self::BOAT1A => clienttranslate("Boat 1a"),
+            self::BOAT1B => clienttranslate("Boat 1b"),
+            self::BOAT2A => clienttranslate("Boat 2a"),
+            self::BOAT2B => clienttranslate("Boat 2b"),
+            self::BOAT3A => clienttranslate("Boat 3a"),
+            self::BOAT3B => clienttranslate("Boat 3b"),
+            self::BOAT4A => clienttranslate("Boat 4a"),
+            self::BOAT4B => clienttranslate("Boat 4b"),
+            self::KEYFLOWER, self::KEYFLOWER_U => clienttranslate("Keyflower"),
+            self::SEABASTION, self::SEABASTION_U => clienttranslate("Sea Bastion"),
+            self::SEABREESE, self::SEABREESE_U => clienttranslate("Sea Breese"),
+            self::FLIPPER, self::FLIPPER_U => clienttranslate("Flipper"),
+            self::IANVINCIBLE, self::IANVINCIBLE_U => clienttranslate("Invincible"),
+            self::WHITEWIND, self::WHITEWIND_U => clienttranslate("Whitewind"),
 
             // FIXME: how to translate these?
-            TileType::TURN_ORDER_2 => clienttranslate("Turn order 1a"),
-            TileType::TURN_ORDER_3 => clienttranslate("Turn order 2a"),
-            TileType::TURN_ORDER_36 => clienttranslate("Turn order 1b"),
-            TileType::TURN_ORDER_4 => clienttranslate("Turn order 3a"),
-            TileType::TURN_ORDER_46 => clienttranslate("Turn order 2b"),
-            TileType::TURN_ORDER_56A => clienttranslate("Turn order 3b"),
-            TileType::TURN_ORDER_56B => clienttranslate("Turn order 4"),
+            self::TURN_ORDER_2 => clienttranslate("Turn order 1a"),
+            self::TURN_ORDER_3 => clienttranslate("Turn order 2a"),
+            self::TURN_ORDER_36 => clienttranslate("Turn order 1b"),
+            self::TURN_ORDER_4 => clienttranslate("Turn order 3a"),
+            self::TURN_ORDER_46 => clienttranslate("Turn order 2b"),
+            self::TURN_ORDER_56A => clienttranslate("Turn order 3b"),
+            self::TURN_ORDER_56B => clienttranslate("Turn order 4"),
         };
     }
 
