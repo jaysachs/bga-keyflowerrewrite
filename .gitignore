@@ -9,10 +9,14 @@ modules/php/Stats.php
 work
 node_modules
 .vscode
-# Need to exclude images since they cannot be OSS-licensed. img/drawings/ is the exception: our own
+# Need to exclude publisher-supplied images since they cannot be OSS-licensed.
+# img/drawings/ is a specific exception: our own
 # drawings (meeples, coin), not the publisher's art.
-img/*
-!img/drawings/
+img/resources.png
+img/selection.png
+img/tiles-large.jpg
+img/tiles-symbols.png
+img/tiles.png
 modules/js/Game.js
 backup/
 local/backup/
