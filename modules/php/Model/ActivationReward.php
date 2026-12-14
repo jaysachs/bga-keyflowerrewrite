@@ -62,6 +62,47 @@ enum ActivationReward: string {
 
     case NONE = "none";
 
+    /** @return array<string,mixed>|null */
+    public function marshal(): ?array {
+        if ($this->isUpgrade()) {
+            return [
+                "upgrades" => $this->upgrades(),
+                "resource_moves" => $this->resourceMoves()
+            ];
+        }
+        if ($this == self::RESOURCE_1) {
+            return [
+                "chooseable_resources" => 1
+            ];
+        }
+        // no information is required for other rewards
+        return null;
+    }
+
+    public function resourceMoves(): int {
+        return match ($this) {
+            self::UPGRADE_1 => 1,
+            self::UPGRADE_2 => 2,
+            self::UPGRADE_3 => 3,
+            self::UPGRADE_4 => 4,
+            self::UPGRADE_5 => 5,
+            self::UPGRADE_6 => 6,
+            default => 0
+        };
+    }
+
+    public function upgrades(): int {
+        return match ($this) {
+            self::UPGRADE_1 => 1,
+            self::UPGRADE_2 => 1,
+            self::UPGRADE_3 => 1,
+            self::UPGRADE_4 => 2,
+            self::UPGRADE_5 => 2,
+            self::UPGRADE_6 => 2,
+            default => 0
+        };
+    }
+
     public function isResource(): bool {
         return !$this->isUpgrade() && !$this->isWorker() && !$this->isSkill() && $this !== self::NONE;
     }
