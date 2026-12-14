@@ -65,7 +65,7 @@ export interface Boat {
     /** The player who took this boat this season, 0 while nobody has (#84). */
     taken_by?: number;
     passengers: WorkerColor[];
-    cargo: {id:number; type: SkillType}[];
+    cargo: SkillType[];
 }
 export type Dock = Boat[];
 

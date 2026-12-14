@@ -119,7 +119,7 @@ export class DockComponent extends BaseComponent<Boat> {
             Html.div({ classes: 'kf_boat_workers' },
                 ...workers.map(w => Html.span({ classes: ['kf_worker', 'kf_boat_item'], attrs: { 'data-kf-color': w } }))),
             Html.div({ classes: 'kf_boat_tools' },
-                ...boat.cargo.map(s => Html.span({ classes: ['kf_boat_tool', 'kf_boat_item'], attrs: { 'data-kf-kind': s.type } }))),
+                ...boat.cargo.map(s => Html.span({ classes: ['kf_boat_tool', 'kf_boat_item'], attrs: { 'data-kf-kind': s } }))),
             // The line around a boat: on keyboard focus, and on hover too when you can take it; thicker once chosen, as on the market
             hexMark(chosen),
             owner != null ? Html.img({ classes: ['kf_avatar', 'kf_boat_owner'], attrs: { src: this.bga.players.getPlayerAvatarUrl(owner, 32), alt: '' } }) : undefined);
@@ -142,7 +142,7 @@ export class DockComponent extends BaseComponent<Boat> {
         if (!boat) { return ''; }
         const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w == c).length] as const).filter(([, n]) => n > 0);
         const workers = counts.length ? `${counts.map(([c, n]) => `${n} ${this.translations.color(c)}`).join(', ')} ${_('workers')}` : '';
-        const tools = boat.cargo.map(s => this.translations.skill(s.type as SkillType)).join(', ');
+        const tools = boat.cargo.map(s => this.translations.skill(s)).join(', ');
         return [workers, tools].filter(x => x).join('; ');
     }
 }
