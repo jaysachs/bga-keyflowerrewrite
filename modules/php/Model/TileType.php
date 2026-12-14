@@ -369,7 +369,7 @@ enum TileType: string implements Translatable
             self::BREWER => ActivationReward::WORKER_ANY_2,
             self::CARPENTER => ActivationReward::WOOD_3,
             self::FARRIER => ActivationReward::UPGRADE_3,
-            self::HIRINGFAIR => ActivationReward::SKILL_ANY_3,
+            self::HIRINGFAIR => ActivationReward::SKILL_ANY_2,
             self::MASON => ActivationReward::STONE_3,
             self::SMELTER => ActivationReward::IRON_3,
             self::STORE => ActivationReward::WORKER_GREEN,
