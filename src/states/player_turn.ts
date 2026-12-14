@@ -25,9 +25,9 @@ interface BidInfo {
 }
 
 interface ActivationReward {
-    upgrades: number | null;
-    resource_moves: number | null;
-    chooseable_resources: number | null;
+    upgrades?: number;
+    resource_moves?: number;
+    chooseable_resources?: number;
 }
 
 /** A tile the active player may use, in the market or any village (PlayerTurn args). */
@@ -40,9 +40,9 @@ interface ActivationInfo {
     /** The smallest and largest number of workers for the next use. */
     min: number;
     max: number;
-    skill_cost: SkillType | 'any' | null;
-    worker_cost: WorkerColor | 'any' | null; // will never be 'multi'
-    reward?: ActivationReward | null;
+    skill_cost?: SkillType | 'any';
+    worker_cost?: WorkerColor | 'any'; // will never be 'multi'
+    reward?: ActivationReward;
 }
 
 interface PlayerTurnArgs {
@@ -50,7 +50,6 @@ interface PlayerTurnArgs {
     activation_info?: ActivationInfo[];
 }
 
-/** Tiles whose use produces a basic resource of your choice, until activation_info sends the reward. */
 const BASIC_RESOURCES: ResourceType[] = ['iron', 'stone', 'wood'];
 const COLORS: WorkerColor[] = ['red', 'yellow', 'blue', 'green'];
 const SKILLS: SkillType[] = ['anvil', 'pickaxe', 'saw'];

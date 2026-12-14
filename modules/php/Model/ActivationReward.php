@@ -75,17 +75,7 @@ enum ActivationReward: string {
                 "chooseable_resources" => 1
             ];
         }
-        // FIXME: do we need any of this other information?
-        //  e.g. is there a need for the client to pre-deliver the reward(s) before confirmation?
-        if ($this->isResource()) {
-            return null;
-        }
-        if ($this->isWorker()) {
-            return null;
-        }
-        if ($this->isSkill()) {
-            return null;
-        }
+        // no information is required for other rewards
         return null;
     }
 
