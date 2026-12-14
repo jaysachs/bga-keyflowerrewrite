@@ -130,19 +130,16 @@ export class DockComponent extends BaseComponent<Boat> {
         return el;
     }
 
-    /** What's on a boat, for its rules dialog: "3 red, 2 yellow workers; saw"; empty once it's been taken. */
-    public cargoText(boatId: number): string {
-        const boat = this.boat(boatId);
-        return boat ? this.cargo(boat) : '';
-    }
-
     /** For screen readers, e.g. "Keyflower: 3 red, 2 yellow, 2 blue workers; saw". */
     private label(boat: Boat): string {
-        const name = this.translations.tileName(boat.boattype), cargo = this.cargo(boat);
+        const name = this.translations.tileName(boat.boattype), cargo = this.cargoText(boat);
         return cargo ? `${name}: ${cargo}` : name;
     }
 
-    private cargo(boat: Boat): string {
+    /** What's on a boat (or the boat with this id) in words: "3 red, 2 yellow workers; saw"; empty once it's been taken. */
+    public cargoText(boatish: number | Boat): string {
+        const boat = typeof boatish == 'number' ? this.boat(boatish) : boatish;
+        if (!boat) { return ''; }
         const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w.color == c).length] as const).filter(([, n]) => n > 0);
         const workers = counts.length ? `${counts.map(([c, n]) => `${n} ${this.translations.color(c)}`).join(', ')} ${_('workers')}` : '';
         const tools = boat.cargo.map(s => this.translations.skill(s.type as SkillType)).join(', ');
