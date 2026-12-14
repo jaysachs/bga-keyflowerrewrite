@@ -153,6 +153,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     async notif_tileActivated(args: {
         tile_id: number, player_id: number, workers: WorkerColor[], moved_from: number[],
         produced: { workers: WorkerColor[], resources: ResourceType[], skills: SkillType[], upgrades: number, dest_tile_id: number | null },
+        worker_pmt: WorkerColor | null, skill_pmt: SkillType | null,
+        worker_pmt_id: number | null, skill_pmt_id: number | null,
     }) {
         const produced = { workers: args.produced?.workers ?? [], skills: args.produced?.skills ?? [] };
         // Read before the moved bids leave their tiles.
