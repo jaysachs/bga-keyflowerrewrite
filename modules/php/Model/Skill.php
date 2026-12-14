@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-class Skill implements Marshalable {
+class Skill {
     public function __construct(readonly int $id, readonly SkillType $type) {}
 
     public function marshal(): mixed

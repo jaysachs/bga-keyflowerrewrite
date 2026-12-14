@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 
-class Worker implements Marshalable {
+class Worker {
     public function __construct(readonly int $id, readonly WorkerColor $color) {}
 
     public function marshal(): mixed

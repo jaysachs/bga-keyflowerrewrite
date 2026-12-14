@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-class Resource implements Marshalable {
+class Resource {
     public function __construct(readonly int $id, readonly ResourceType $type) {}
 
     public function marshal(): mixed

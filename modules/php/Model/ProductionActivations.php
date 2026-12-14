@@ -29,7 +29,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 
 use InvalidArgumentException;
 
-class ProductionActivations implements Marshalable {
+class ProductionActivations {
     private const MAX_WORKERS = 6;
 
     /** @param list<WorkerGroup>  $activations */

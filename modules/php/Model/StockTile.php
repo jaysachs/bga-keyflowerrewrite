@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-class StockTile implements Marshalable {
+class StockTile {
     public function __construct(public readonly int $tile_id, public readonly TileType $type) {}
 
     /** @return array<mixed> */
