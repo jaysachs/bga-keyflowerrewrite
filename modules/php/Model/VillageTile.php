@@ -30,7 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use InvalidArgumentException;
 use Override;
 
-class VillageTile implements Marshalable {
+class VillageTile {
     public function __construct(
         public readonly int $tile_id,
         public readonly TileType $type,

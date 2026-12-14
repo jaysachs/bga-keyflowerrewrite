@@ -30,7 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
 use InvalidArgumentException;
 
-class SkillSet implements Marshalable {
+class SkillSet {
 
     /** @var array<int,Skill> */
     private array $skills;

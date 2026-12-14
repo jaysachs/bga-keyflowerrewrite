@@ -30,7 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use InvalidArgumentException;
 
 // TODO: Rename to Boat? need to distinguish from summer boats though. Boats & SummerBoats ?
-class DockTile implements Marshalable {
+class DockTile {
 
     public function __construct(public readonly int $id, public TileType $type, private int $takenBy = 0, private WorkerGroup $passengers = new WorkerGroup(), private SkillSet $cargo = new SkillSet()) {
         if (!$this->type->isStandardBoat()) {

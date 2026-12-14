@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\Model;
 
 
-interface Translatable extends Marshalable {
+interface Translatable {
     public function translatedName(): string;
     public function marshal(): ?string;
 }

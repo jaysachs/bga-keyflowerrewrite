@@ -29,7 +29,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 
 use InvalidArgumentException;
 
-class Market implements Marshalable {
+class Market {
     /** @var list<MarketLot> */
     private array $lots = [];
     public function __construct() {
