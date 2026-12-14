@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { WonTilePlacement } from '../../src/kfdata';
-import { andList, chooseTile, fromPendingUnplaced, nextOrientation, orientationsHere, placementText, returnNote, returning, stillToPlace } from '../../src/libs/placement';
+import { andList, chooseTile, nextOrientation, orientationsHere, placementText, returnNote, returning, stillToPlace } from '../../src/libs/placement';
 
 // BGA's translation function: the text as it is
 (globalThis as any)._ = (s: string) => s;
@@ -9,15 +9,15 @@ import { andList, chooseTile, fromPendingUnplaced, nextOrientation, orientations
 const NAMES: Record<number, string> = { 1: 'Brewer', 2: 'Carpenter', 3: 'Mason' };
 const name = (t: WonTilePlacement) => NAMES[t.tile_id]!;
 
-/** What the server sends (#73): Brewer and Carpenter placed (Carpenter only through Brewer), Mason not yet. */
+/** What the server sends (#114): Brewer and Carpenter placed (Carpenter only through Brewer), Mason not yet. */
 function tiles(): WonTilePlacement[] {
     return [
-        { tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, returns_with: [2],
-            spots: [{ rowcol: 4951, orientations: [2, 5] }, { rowcol: 5149, orientations: [1] }] },
-        { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, returns_with: [],
-            spots: [{ rowcol: 4852, orientations: [1] }] },
-        { tile_id: 3, tiletype: 'mason', rowcol: null, orientation: null,
-            spots: [{ rowcol: 5149, orientations: [3, 4, 6] }, { rowcol: 5052, orientations: [1] }] },
+        { tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, orientations: [2, 5], dependencies: [2],
+            placements: [{ rowcol: 5149, orientations: [1] }] },
+        { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, orientations: [1], dependencies: [],
+            placements: [] },
+        { tile_id: 3, tiletype: 'mason', rowcol: null, orientation: null, orientations: null, dependencies: null,
+            placements: [{ rowcol: 5149, orientations: [3, 4, 6] }, { rowcol: 5052, orientations: [1] }] },
     ];
 }
 
@@ -74,21 +74,8 @@ describe('placing won tiles', () => {
         assert.equal(placementText([], null, name), 'No tiles to place this season');
     });
 
-    it('reads #92: placed tiles with their spot, turns and dependencies, then the tiles still to place', () => {
-        const tiles = fromPendingUnplaced({ player_id: 1,
-            pending: [{ tile_id: 1, tiletype: 'brewer', rowcol: 4951, orientation: 2, placements: [{ rowcol: 5149, orientations: [1] }], dependencies: [2], orientations: [2, 5] },
-                      { tile_id: 2, tiletype: 'carpenter', rowcol: 4852, orientation: 1, placements: [], dependencies: [], orientations: [1] }],
-            unplaced: [{ tile_id: 3, tiletype: 'mason', placements: [{ rowcol: 5052, orientations: [1, 4] }] }] });
-        assert.deepEqual(tiles.map(t => [t.tile_id, t.rowcol]), [[1, 4951], [2, 4852], [3, null]]);
-        assert.equal(nextOrientation(tiles[0]!), 5, 'turns through the orientations #92 lists');
-        assert.equal(nextOrientation(tiles[1]!), null);
-        assert.deepEqual(returning(tiles, 1).map(t => t.tile_id), [1, 2]);
-        assert.deepEqual(tiles[0]!.spots, [{ rowcol: 4951, orientations: [2, 5] }], 'a placed tile: only its own spot');
-        assert.deepEqual(tiles[2]!.spots.map(s => s.rowcol), [5052]);
-    });
-
     it('keeps a returned tile chosen, to place it again', () => {
-        const back = tiles().map(t => t.tile_id == 2 ? { ...t, rowcol: null, orientation: null, spots: [{ rowcol: 5052, orientations: [1] }] } : t);
+        const back = tiles().map(t => t.tile_id == 2 ? { ...t, rowcol: null, orientation: null, orientations: null, dependencies: null, placements: [{ rowcol: 5052, orientations: [1] }] } : t);
         assert.equal(chooseTile(back, 2), 2);
         assert.equal(placementText(back, 2, name), 'Not confirmed: Brewer placed. Now choose a spot for Carpenter.');
     });

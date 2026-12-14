@@ -48,12 +48,14 @@ export interface WonTilePlacement {
     tile_id: number;
     tiletype: TileType;
     /** Where you've placed it, and turned it; null while it's in your "Won this season" strip. */
-    rowcol?: number | null;
-    orientation?: number | null;
-    /** Where it fits: where it can be placed, or, once placed, its own spot with the turns that fit there. */
-    spots: PlacementSpot[];
-    /** Tiles that connect only through this one, so would go back with it. */
-    returns_with?: number[];
+    rowcol: number | null;
+    orientation: number | null;
+    /** The spots where it can be placed. */
+    placements: PlacementSpot[];
+    /** Once placed: the orientations that fit where it is. */
+    orientations: number[] | null;
+    /** Once placed: the tiles that connect only through this one, so would go back with it. */
+    dependencies: number[] | null;
 }
 
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
