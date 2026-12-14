@@ -180,7 +180,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (village?.workers && (produced.workers.length || produced.skills.length)) {
             await this.animations.flyPieces([
                 ...produced.workers.map(w => ({ el: Pieces.workerEl(w), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w}"]`) })),
-                ...produced.skills.map(s => ({ el: Pieces.toolEl(s), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${SVGAnimateTransformElement}"]`) })),
+                ...produced.skills.map(s => ({ el: Pieces.toolEl(s), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s}"]`) })),
             ], Pieces.FLYING);
             village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];

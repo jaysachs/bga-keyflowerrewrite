@@ -18,25 +18,14 @@ export function removeVillageTiles(village: Village, tileIds: number[]): Village
     return gone;
 }
 
-function removeWorkers(workers, toRemove: WorkerColor[]): WorkerColor[] {
-    let result = [...workers];
-    toRemove.forEach(w => {
-        const i = result.indexOf(w);
-        if (i < 0) {
-            console.error("Could not remove worker", w);
-        } else {
-            result.splice(i, 1);
-        }
-    })
-    return result;
-}
-
 export function removeVillageWorkers(village: Village, workers: WorkerColor[], moved_bid_tile_ids: number[]) {
     const moved = moved_bid_tile_ids.flatMap(t => this.market.bidWorkers(t, this.player_id));
-    removeWorkers(workers, moved).forEach(w => {
-        const i = village.workers.indexOf(w);
-        if (i >= 0) {
-            village.workers.splice(i, 1);
+    workers.forEach(w => {
+        if (moved.indexOf(w) < 0) {
+            const i = village.workers.indexOf(w);
+            if (i >= 0) {
+                village.workers.splice(i, 1);
+            }
         }
     })
 }
