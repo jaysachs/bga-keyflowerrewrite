@@ -2,10 +2,11 @@ import { AnimationManager } from "../bgalibs/bga-animations";
 import { DockComponent } from "../components/dock";
 import { MarketComponent } from "../components/market";
 import { PanelsComponent } from "../components/panels";
+import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
-import { andList, chooseTile, fromPendingUnplaced, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
+import { andList, chooseTile, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -77,10 +78,12 @@ export class EndOfSeasonState extends BaseState<any> {
         await Promise.all(args.awarded_tiles.map(async ({ lot_id, player_id }) => {
             const used = this.market.usedWorkers(lot_id);
             const uses = this.market.usesElement(lot_id);
+            const leaving = Pieces.workersToPanel(uses, player_id);
+            if (uses) { uses.style.visibility = 'hidden'; }   // they leave the tile
             const bid = this.market.shownBid(lot_id, player_id);
             giveToStock(this.bga, player_id, used);
             await Promise.all([
-                uses ? this.animations.flyAway(uses, workersRect(player_id, used)) : Promise.resolve(),
+                this.animations.flyPieces(leaving, Pieces.FLYING),
                 bid ? this.animations.fadeOut(bid) : Promise.resolve(),
             ]);
         }));
@@ -101,8 +104,7 @@ export class EndOfSeasonState extends BaseState<any> {
         for (const { player_id, tile_ids } of args.tiles_with_workers) {
             for (const id of tile_ids) {
                 const workers = this.villages.usedWorkers(id);
-                const el = this.villages.usesElement(id);
-                if (el) { flights.push(this.animations.flyAway(el, workersRect(player_id, workers))); }
+                flights.push(this.animations.flyPieces(Pieces.workersToPanel(this.villages.usesElement(id), player_id), Pieces.FLYING));
                 giveToStock(this.bga, player_id, workers);
                 this.villages.clearUses(id);
             }
@@ -279,9 +281,9 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         return true;
     }
 
-    /** Your won tiles from the server's args, from #92's `pending` (placed, not confirmed) and `unplaced`; keeps the chosen one if it's still there. */
+    /** Your won tiles from the server's args; keeps the chosen one if it's still there. */
     private setWonPlacements(args: PlaceWonTilesArgs): void {
-        this.wonPlacements = fromPendingUnplaced(args);
+        this.wonPlacements = args.tiles;
         this.selected = chooseTile(this.wonPlacements, this.selected);
     }
 
@@ -361,7 +363,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
      */
     private async savePlacementAt(rowcol: number): Promise<void> {
         const wtp = this.wonPlacements.find(x => x.tile_id == this.selected);
-        const spot = wtp?.spots.find(sp => sp.rowcol == rowcol);
+        const spot = wtp?.placements.find(sp => sp.rowcol == rowcol);
         if (!wtp || isPlaced(wtp) || !spot) { return; }
         await this.withRefocus(wtp.tile_id, true,
             () => this.bga.actions.performAction('actPlaceTile', { tile_id: wtp.tile_id, rowcol, orientation: spot.orientations[0] }));
