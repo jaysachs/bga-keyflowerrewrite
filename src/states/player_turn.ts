@@ -1,7 +1,7 @@
 import { AnimationManager } from "../bgalibs/bga-animations";
 import { MarketComponent, workerIcons } from "../components/market";
 import { PanelsComponent } from "../components/panels";
-import { toolPiece, workerPiece } from "../components/pieces";
+import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { TileRulesComponent } from "../components/tilerules";
 import { VillageComponent } from "../components/village";
@@ -176,9 +176,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         if (village?.workers && (produced.workers.length || produced.skills.length)) {
             await this.animations.flyPieces([
-                ...produced.workers.map(w => ({ el: workerPiece(w.color), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
-                ...produced.skills.map(s => ({ el: toolPiece(s.type), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
-            ]);
+                ...produced.workers.map(w => ({ el: Pieces.workerEl(w.color), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
+                ...produced.skills.map(s => ({ el: Pieces.toolEl(s.type), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
+            ], Pieces.FLYING);
             village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];
             this.panels.updatePrivateRow();

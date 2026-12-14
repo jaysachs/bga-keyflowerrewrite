@@ -8,7 +8,7 @@ import { activationRows, activationSummary } from "./activations";
 import { TranslationComponent } from "./translation";
 import { playingPlayerId, seatOrder } from "../libs/players";
 import { START_PLAYER_CHANGED } from "./panels";
-import { resourcePiece, workerPiece } from "./pieces";
+import { Pieces } from "./pieces";
 import { resourceCounts } from "../libs/resources";
 import { isPlaced, orientationsHere, returning } from "../libs/placement";
 import * as VillageData from "../libs/villagedata";
@@ -322,7 +322,7 @@ export class VillageComponent extends BaseComponent<any> {
             return () => { count.textContent = after; el.style.visibility = ''; };
         });
         await this.animations.flyPieces(
-            resources.map(r => ({ el: resourcePiece(r.type), from, to: pill(r.type).firstElementChild!.getBoundingClientRect() })));
+            resources.map(r => ({ el: Pieces.resourceEl(r.type), from, to: pill(r.type).firstElementChild!.getBoundingClientRect() })), Pieces.FLYING);
         landing.forEach(land => land());
     }
 
@@ -502,7 +502,7 @@ export class VillageComponent extends BaseComponent<any> {
         if (!row) { return; }
         const workers = Array.from(row.querySelectorAll<HTMLElement>('.kf_worker'));
         row.style.visibility = 'hidden';
-        await this.animations.flyPieces(workers.map(w => ({ el: workerPiece(w.dataset['kfColor'] as WorkerColor), from, to: w.getBoundingClientRect() })));
+        await this.animations.flyPieces(workers.map(w => ({ el: Pieces.workerEl(w.dataset['kfColor'] as WorkerColor), from, to: w.getBoundingClientRect() })), Pieces.FLYING);
         row.style.visibility = '';
     }
 
