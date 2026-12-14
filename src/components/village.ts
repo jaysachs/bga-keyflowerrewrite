@@ -212,7 +212,7 @@ export class VillageComponent extends BaseComponent<any> {
         const pv = this.placement?.playerId == village.player_id ? this.placement : null;
         const placed = pv ? pv.wonPlacements.filter(isPlaced) : [];
         const chosen = pv ? pv.wonPlacements.find(wtp => wtp.tile_id == pv.selected) : undefined;
-        const spots = chosen && !isPlaced(chosen) ? chosen.spots : [];
+        const spots = chosen && !isPlaced(chosen) ? chosen.placements : [];
         const goingBack = new Set(chosen ? returning(pv!.wonPlacements, chosen.tile_id).map(wtp => wtp.tile_id) : []);
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
         const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.wonPlacements.some(wtp => wtp.tile_id == t.tile_id)) : village.tiles;

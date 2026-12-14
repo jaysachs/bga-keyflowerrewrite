@@ -13,8 +13,8 @@ import { playingPlayerId } from "../libs/players";
 interface BidInfo {
     /** The market tile this is about. */
     tile_id: number;
-    /** The color a bid must be, or null if any color may be used. */
-    color: WorkerColor | null;
+    /** The color a bid must be, or 'any' (null, as sent now, means the same). */
+    color: WorkerColor | 'any' | null;
     /** The smallest total that would be the high bid. */
     min: number;
     /** Whether the player has an outbid bid here that could be moved to another tile. */
@@ -27,8 +27,8 @@ interface BidInfo {
 /** A tile the active player may use, in the market or any village (PlayerTurn args). */
 interface ActivationInfo {
     tile_id: number;
-    /** The tile's color so far (its bids or first use), or null. */
-    color: WorkerColor | null;
+    /** The tile's color so far (its bids or first use), or 'any' (null, as sent now, means the same). */
+    color: WorkerColor | 'any' | null;
     /** Whether a use must be in `color` (false with boat 4b). */
     must_match: boolean;
     /** The smallest and largest number of workers for the next use. */
@@ -271,7 +271,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private colorsFor(tileId: number): WorkerColor[] {
         const info = this.info(tileId);
         if (!info) { return []; }
-        const fixedColor = info.current_bid?.color ?? info.color;
+        const fixedColor = info.current_bid?.color ?? concrete(info.color);
         const colors: WorkerColor[] = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c =>
             this.stockOf(c) + this.movable(tileId, c, 'bid').reduce((n, m) => n + m.num, 0) >= this.needed(tileId));
@@ -319,7 +319,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const has = (c: WorkerColor) => this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((n, m) => n + m.num, 0);
         // Mixing (boat 4b): every color you have counts towards the minimum together
         if (!info.must_match) { return COLORS.filter(c => has(c) > 0); }
-        const colors = info.color ? [info.color] : COLORS;
+        const fixedColor = concrete(info.color);
+        const colors = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c => has(c) >= info.min);
     }
 
@@ -403,8 +404,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const need = use ? info!.min : this.needed(p.tileId);
         const room = use ? info!.max : Infinity;
         const total = this.total(p);
-        const fixedColor = use ? (info!.must_match ? info!.color : null)
-            : this.info(p.tileId)?.current_bid?.color ?? this.info(p.tileId)?.color ?? null;
+        const fixedColor = use ? (info!.must_match ? concrete(info!.color) : null)
+            : this.info(p.tileId)?.current_bid?.color ?? concrete(this.info(p.tileId)?.color);
         const already = use ? 0 : this.info(p.tileId)?.current_bid?.num ?? 0;
 
         this.market.setPending(!use && p.color && total > 0 ? { tileId: p.tileId, color: p.color, num: total, movedFrom: p.moved } : null);
@@ -601,8 +602,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (p.color && total > 0) {
             return fill(_('Choose ${n} more ${color}'), { n: need - total, color: this.translations.color(p.color) });
         }
-        const color = p.color ?? (p.mode == 'use' ? (this.useInfo(p.tileId)?.must_match ? this.useInfo(p.tileId)?.color : null)
-            : this.info(p.tileId)?.current_bid?.color ?? this.info(p.tileId)?.color) ?? null;
+        const color = p.color ?? (p.mode == 'use' ? (this.useInfo(p.tileId)?.must_match ? concrete(this.useInfo(p.tileId)?.color) : null)
+            : this.info(p.tileId)?.current_bid?.color ?? concrete(this.info(p.tileId)?.color));
         return color
             ? fill(_('Choose at least ${n} ${color}'), { n: need, color: this.translations.color(color) })
             : need == 1 ? _('Choose a worker')
@@ -662,6 +663,11 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (p.resource) { args['resource_type_reward'] = p.resource; }
         return ['actActivate', args];
     }
+}
+
+/** The color a bid or a use must have, if it's fixed: null for any. */
+function concrete(color: WorkerColor | 'any' | null | undefined): WorkerColor | null {
+    return color && color != 'any' ? color : null;
 }
 
 /** Fills ${name} placeholders in a translated string. */

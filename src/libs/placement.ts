@@ -1,4 +1,4 @@
-import { PlacementSpot, StockTile, TileType, WonTilePlacement } from "../kfdata";
+import { StockTile, TileType, WonTilePlacement } from "../kfdata";
 
 /**
  * Placing won tiles (#73), the parts that need no page: what the status bar says, what the Return
@@ -14,10 +14,9 @@ export function andList(names: string[]): string {
 
 export const isPlaced = (t: WonTilePlacement): boolean => t.rowcol != null;
 
-/** The orientations that fit where a placed tile is (from its spot's entry); none while it's not placed. */
+/** The orientations that fit where a placed tile is; none while it's not placed. */
 export function orientationsHere(t: WonTilePlacement): number[] {
-    if (!isPlaced(t)) { return []; }
-    return t.spots.find(s => s.rowcol == t.rowcol)?.orientations ?? (t.orientation != null ? [t.orientation] : []);
+    return isPlaced(t) ? t.orientations ?? [] : [];
 }
 
 /** The next orientation that fits, after the current one, going round. */
@@ -32,7 +31,7 @@ export function nextOrientation(t: WonTilePlacement): number | null {
 export function returning(tiles: WonTilePlacement[], tileId: number): WonTilePlacement[] {
     const t = tiles.find(x => x.tile_id == tileId);
     if (!t || !isPlaced(t)) { return []; }
-    return [t, ...(t.returns_with ?? []).map(id => tiles.find(x => x.tile_id == id)).filter((x): x is WonTilePlacement => !!x && isPlaced(x))];
+    return [t, ...(t.dependencies ?? []).map(id => tiles.find(x => x.tile_id == id)).filter((x): x is WonTilePlacement => !!x && isPlaced(x))];
 }
 
 /**
@@ -89,32 +88,11 @@ export function stillToPlace(tiles: WonTilePlacement[]): WonTilePlacement[] {
     return tiles.filter(t => !isPlaced(t));
 }
 
-/** A won tile you've placed, not confirmed yet (#92's `pending`), with where it fits. */
-export interface PendingPlacement {
-    tile_id: number;
-    tiletype: TileType;
-    rowcol: number;
-    orientation: number;
-    placements: PlacementSpot[];
-    /** Tiles that connect only through this one, so go back with it. */
-    dependencies: number[];
-    /** The orientations it can be turned to where it is. */
-    orientations: number[];
-}
-
-/** A won tile still to place (#92's `unplaced`), with where it fits. */
-export interface UnplacedTile {
-    tile_id: number;
-    tiletype: TileType;
-    placements: PlacementSpot[];
-}
-
-/** PlaceWonTiles' args (#92), yours only: your won tiles, placed and still to place. */
+/** PlaceWonTiles' args: a player's won tiles, the placed ones first (#114). */
 export interface PlaceWonTilesArgs {
     /** Whose placements these are: yours in your args, the player who acted in a notification. */
     player_id: number;
-    pending: PendingPlacement[];
-    unplaced: UnplacedTile[];
+    tiles: WonTilePlacement[];
 }
 
 /** tilePlaced and tileRotate, to everyone, with the placer's args. */
@@ -135,17 +113,4 @@ export interface TileReturnedNotif extends PlaceWonTilesArgs {
 /** placementsConfirmed, to everyone. */
 export interface PlacementsConfirmedNotif extends PlaceWonTilesArgs {
     tile_ids: number[];
-}
-
-/** #92's args in the shape the client draws: placed tiles first (where they are, their turns, what goes back), then the rest. */
-export function fromPendingUnplaced(args: PlaceWonTilesArgs): WonTilePlacement[] {
-    return [
-        ...args.pending.map(t => ({
-            tile_id: t.tile_id, tiletype: t.tiletype, rowcol: t.rowcol, orientation: t.orientation,
-            // Where it is, with the turns that fit there (to place it elsewhere, you return it first)
-            spots: [{ rowcol: t.rowcol, orientations: t.orientations }],
-            returns_with: t.dependencies,
-        })),
-        ...args.unplaced.map(t => ({ tile_id: t.tile_id, tiletype: t.tiletype, rowcol: null, orientation: null, spots: t.placements })),
-    ];
 }
