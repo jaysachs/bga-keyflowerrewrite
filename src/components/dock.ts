@@ -109,18 +109,19 @@ export class DockComponent extends BaseComponent<Boat> {
         const canPick = this.selectable.has(boat.id), chosen = this.selected == boat.id;
         // Who took it: in the game data since #87, so it's still shown after a reload (0 while nobody has)
         const owner = boat.taken_by || null;
-        const label = owner != null ? `${this.label(boat)}. ${_('Taken by ${player}').replace('${player}', this.bga.gameui.gamedatas.players[owner]?.name ?? '')}` : this.label(boat);
+        const label = this.translations.spoken(this.label(boat),
+            owner != null ? _('Taken by ${player}').replace('${player}', this.bga.gameui.gamedatas.players[owner]?.name ?? '') : '',
+            canPick ? '' : this.translations.opensRules());
         const el = Html.div({ id: `kf_boat_${boat.id}`, classes: ['kf_boat', canPick ? 'kf_selectable' : '', owner != null ? 'kf_boat_taken' : ''],
-                attrs: canPick
-                    ? { role: 'button', tabindex: 0, 'aria-pressed': chosen, 'aria-label': label, 'data-kf-boat': boat.boattype }
-                    : { role: 'img', 'aria-label': label, 'data-kf-boat': boat.boattype } },
+                // A button all year, as village tiles are: until it can be taken, it shows its rules (keyflower.ts)
+                attrs: { role: 'button', tabindex: 0, 'aria-pressed': canPick ? chosen : null, 'aria-label': label, 'data-kf-boat': boat.boattype } },
             Html.div({ id: `kf_tile_${boat.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': boat.boattype } }),
             Html.div({ classes: 'kf_boat_workers' },
                 ...workers.map(w => Html.span({ classes: ['kf_worker', 'kf_boat_item'], attrs: { 'data-kf-color': w.color } }))),
             Html.div({ classes: 'kf_boat_tools' },
                 ...boat.cargo.map(s => Html.span({ classes: ['kf_boat_tool', 'kf_boat_item'], attrs: { 'data-kf-kind': s.type } }))),
-            // The line around a boat you can take (on hover and focus), thicker once chosen, as on the market
-            canPick ? hexMark(chosen) : undefined,
+            // The line around a boat: on keyboard focus, and on hover too when you can take it; thicker once chosen, as on the market
+            hexMark(chosen),
             owner != null ? Html.img({ classes: ['kf_avatar', 'kf_boat_owner'], attrs: { src: this.bga.players.getPlayerAvatarUrl(owner, 32), alt: '' } }) : undefined);
         if (canPick) {
             el.addEventListener('click', () => this.dispatch(boat));
@@ -131,10 +132,17 @@ export class DockComponent extends BaseComponent<Boat> {
 
     /** For screen readers, e.g. "Keyflower: 3 red, 2 yellow, 2 blue workers; saw". */
     private label(boat: Boat): string {
+        const name = this.translations.tileName(boat.boattype), cargo = this.cargoText(boat);
+        return cargo ? `${name}: ${cargo}` : name;
+    }
+
+    /** What's on a boat (or the boat with this id) in words: "3 red, 2 yellow workers; saw"; empty once it's been taken. */
+    public cargoText(boatish: number | Boat): string {
+        const boat = typeof boatish == 'number' ? this.boat(boatish) : boatish;
+        if (!boat) { return ''; }
         const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w.color == c).length] as const).filter(([, n]) => n > 0);
         const workers = counts.length ? `${counts.map(([c, n]) => `${n} ${this.translations.color(c)}`).join(', ')} ${_('workers')}` : '';
         const tools = boat.cargo.map(s => this.translations.skill(s.type as SkillType)).join(', ');
-        const cargo = [workers, tools].filter(x => x).join('; ');
-        return cargo ? `${this.translations.tileName(boat.boattype)}: ${cargo}` : this.translations.tileName(boat.boattype);
+        return [workers, tools].filter(x => x).join('; ');
     }
 }

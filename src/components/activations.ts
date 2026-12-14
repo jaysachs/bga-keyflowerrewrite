@@ -14,10 +14,10 @@ export function activationRows(activations: Activations | undefined, classes: st
             ...sorted(use).map(w => Html.span({ classes: 'kf_worker', attrs: { 'data-kf-color': w.color } })))));
 }
 
-/** "used 1 red, then 2 red", for a tile's label; empty when unused. */
+/** "Used 1 red, then 2 red", a sentence in a tile's label; empty when unused. */
 export function activationSummary(activations: Activations | undefined): string {
     if (!activations?.length) { return ''; }
-    return _('used') + ' ' + activations.map(use => {
+    return _('Used') + ' ' + activations.map(use => {
         const byColor = new Map<string, number>();
         use.forEach(w => byColor.set(w.color, (byColor.get(w.color) ?? 0) + 1));
         return Array.from(byColor, ([c, n]) => `${n} ${c}`).join(' + ');

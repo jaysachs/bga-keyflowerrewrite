@@ -182,12 +182,12 @@ html {
     inset: 0;
 }
 
-/* A boat you can take (SelectBoat): a pointer, and the market's line on hover, keyboard focus and once chosen */
+/* A boat you can take (SelectBoat): a pointer, and the market's line on hover and once chosen. Any boat has it on keyboard focus */
 .kf_boat.kf_selectable {
     cursor: pointer;
 }
 
-.kf_boat.kf_selectable:focus-visible {
+.kf_boat:focus-visible {
     outline: none;
 }
 
@@ -197,11 +197,11 @@ html {
     }
 }
 
-.kf_boat.kf_selectable:focus-visible .kf_hexmark {
+.kf_boat:focus-visible .kf_hexmark {
     opacity: 1;
 }
 
-.kf_boat.kf_selectable:focus-visible .kf_hexmark_line {
+.kf_boat:focus-visible .kf_hexmark_line {
     stroke: #1f2328;
 }
 
@@ -822,6 +822,11 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     stroke: #1f2328;
 }
 
+/* A group for screen readers only: the spots are laid out on the map itself */
+.kf_village_map .kf_spots {
+    display: contents;
+}
+
 .kf_village_map .kf_spot {
     position: absolute;
     z-index: 2;
@@ -890,6 +895,43 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 .kf_village_map .kf_turn:focus-visible {
     outline: 3px solid #1f2328;
     outline-offset: 1px;
+}
+
+/* Next tile or Confirm, and Return, beside the chosen tile for the keyboard and screen readers (the status bar
+   has them for everyone): each shows under the tile's Turn while it has the focus */
+.kf_village_map .kf_next_steps {
+    position: absolute;
+    z-index: 4;
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w));
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h) + var(--kf-tile-h) * 0.62);
+}
+
+.kf_next_steps .bgabutton {
+    position: absolute;
+    width: max-content;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.kf_next_steps .bgabutton:not(:focus) {
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.kf_next_steps .bgabutton:focus {
+    outline: 3px solid #1f2328;
+    outline-offset: 1px;
+}
+
+.kf_rules_dialog:focus,
+.kf_winter_dialog:focus {
+    outline: none;
 }
 
 /* A won tile you can choose to place: a button the size of the tile, with the market's outline */
@@ -2090,4 +2132,15 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     display: none;
 }
 
-.mobile_version
+/* Read by screen readers, not shown (the announcer's region) */
+.kf_sr_only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}

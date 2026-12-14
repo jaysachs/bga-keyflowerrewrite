@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Village, VillageTile } from '../../src/kfdata';
-import { addVillageTile, addWonTile, confirmVillageTiles, removeVillageTiles, removeWonTile, VillageGrid, joinedSides, neighbour } from '../../src/libs/villagedata';
+import { addVillageTile, addWonTile, confirmVillageTiles, removeVillageTiles, removeWonTile, VillageGrid, neighbour, around } from '../../src/libs/villagedata';
 
 const tile = (tile_id: number, rowcol: number, pending = false): VillageTile =>
     ({ tile_id, tiletype: 'brewer', rowcol, orientation: 1, activations: [], resources: [], pending });
@@ -47,13 +47,13 @@ describe('village data', () => {
     });
 });
 
-describe('neighbour and joinedSides', () => {
+describe('neighbour and around', () => {
     it('steps in the six directions, north first, clockwise', () => {
         assert.deepEqual([1, 2, 3, 4, 5, 6].map(d => neighbour(5050, d)), [4850, 4951, 5151, 5250, 5149, 4949]);
     });
 
-    it('gives the sides where another tile is next to a position', () => {
-        assert.deepEqual(joinedSides(5250, new Set([5050, 5151, 5250, 6000])), [1, 2]);
-        assert.deepEqual(joinedSides(5050, new Set([5050])), []);
+    it('lists what is next to a position, from north clockwise', () => {
+        const at = new Map([[5250, 'home'], [4951, 'keymine'], [6000, 'far']]);
+        assert.deepEqual(around(5050, at), [{ dir: 2, value: 'keymine' }, { dir: 4, value: 'home' }]);
     });
 });
