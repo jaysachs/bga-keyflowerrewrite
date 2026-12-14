@@ -322,7 +322,7 @@ export class VillageComponent extends BaseComponent<any> {
             return () => { count.textContent = after; el.style.visibility = ''; };
         });
         await this.animations.flyPieces(
-            resources.map(r => ({ el: resourcePiece(r.type), to: pill(r.type).firstElementChild!.getBoundingClientRect() })), from);
+            resources.map(r => ({ el: resourcePiece(r.type), from, to: pill(r.type).firstElementChild!.getBoundingClientRect() })));
         landing.forEach(land => land());
     }
 
@@ -502,7 +502,7 @@ export class VillageComponent extends BaseComponent<any> {
         if (!row) { return; }
         const workers = Array.from(row.querySelectorAll<HTMLElement>('.kf_worker'));
         row.style.visibility = 'hidden';
-        await this.animations.flyPieces(workers.map(w => ({ el: workerPiece(w.dataset['kfColor'] as WorkerColor), to: w.getBoundingClientRect() })), from);
+        await this.animations.flyPieces(workers.map(w => ({ el: workerPiece(w.dataset['kfColor'] as WorkerColor), from, to: w.getBoundingClientRect() })));
         row.style.visibility = '';
     }
 

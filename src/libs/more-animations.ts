@@ -5,6 +5,13 @@ export type AnimationList = (() => Promise<any>)[];
 
 type AnimationManager = InstanceType<typeof BgaAnimations.Manager>;
 
+/** A piece for flyPieces, not on the page yet, and where it goes; without a place to leave or land it doesn't fly. */
+export interface FlyingPiece {
+    el: HTMLElement;
+    from: DOMRect | undefined;
+    to: DOMRect | undefined;
+}
+
 export class MoreAnimations {
 
     private animationManager: AnimationManager;
@@ -96,22 +103,21 @@ export class MoreAnimations {
     }
 
     /**
-     * Flies small pieces from `from`, one just after the other, each to its own `to` (center to center), then
+     * Flies small pieces, one just after the other, each from its `from` to its `to` (center to center), then
      * removes them: the caller draws what they become. They fly in front of the page, so a box that scrolls
      * (a village) doesn't cut them off. Resolves at once when animations are off.
      */
-    async flyPieces(pieces: { el: HTMLElement, to: DOMRect | undefined }[], from: DOMRect | undefined): Promise<void> {
-        if (!from || from.width == 0 || !this.animationsActive()) {
+    async flyPieces(pieces: FlyingPiece[]): Promise<void> {
+        if (!this.animationsActive()) {
             return;
         }
-        const start = center(from);
-        await Promise.all(pieces.map(async ({ el, to }, i) => {
-            if (!to || to.width == 0) { return; }
+        await Promise.all(pieces.map(async ({ el, from, to }, i) => {
+            if (!from || from.width == 0 || !to || to.width == 0) { return; }
             el.classList.add('kf_flying');
             el.setAttribute('aria-hidden', 'true');
             document.body.appendChild(el);
             const size = el.getBoundingClientRect().width || to.width;
-            const end = center(to), dx = end.x - start.x, dy = end.y - start.y;
+            const start = center(from), end = center(to), dx = end.x - start.x, dy = end.y - start.y;
             Object.assign(el.style, { left: `${start.x - size / 2}px`, top: `${start.y - size / 2}px` });
             const move = el.animate([
                 { translate: '0 0', scale: '1.3' },

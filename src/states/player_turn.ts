@@ -176,9 +176,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         if (village?.workers && (produced.workers.length || produced.skills.length)) {
             await this.animations.flyPieces([
-                ...produced.workers.map(w => ({ el: workerPiece(w.color), to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
-                ...produced.skills.map(s => ({ el: toolPiece(s.type), to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
-            ], used);
+                ...produced.workers.map(w => ({ el: workerPiece(w.color), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
+                ...produced.skills.map(s => ({ el: toolPiece(s.type), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
+            ]);
             village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];
             this.panels.updatePrivateRow();
