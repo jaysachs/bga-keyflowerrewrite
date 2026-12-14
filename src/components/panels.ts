@@ -131,7 +131,7 @@ export class PanelsComponent {
     private winterButton(n: number): HTMLElement {
         const button = Html.button({
                 classes: 'kf_winter_button',
-                attrs: { 'aria-haspopup': 'dialog', 'aria-label': _('Your winter tiles: ${n}').replace('${n}', String(n)) },
+                attrs: { 'aria-label': _('Your winter tiles: ${n}').replace('${n}', String(n)) },
             },
             Html.span({ classes: 'kf_winter_icon', attrs: { 'aria-hidden': 'true' } }),
             Html.span({ text: String(n) }));
@@ -150,7 +150,7 @@ export class PanelsComponent {
                 ...tiles.map(t => {
                     const name = this.translations.tileName(t.tiletype);
                     return Html.div({ classes: 'kf_winter_tile' },
-                        Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, role: 'img', 'aria-label': name } }),
+                        Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
                         Html.div({ classes: 'kf_winter_text' },
                             Html.h3({ text: name }),
                             this.tileRules.list(t.tiletype)));

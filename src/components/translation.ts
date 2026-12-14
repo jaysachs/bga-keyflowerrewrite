@@ -26,6 +26,30 @@ export class TranslationComponent {
         return this.translated(this.translations.tiles[tiletype], tiletype);
     }
 
+    /** What a tile is called as a button, e.g. "Keystone quarry tile": without the word, a screen reader only says "Keystone quarry, button". */
+    public tileLabel(tiletype: TileType): string {
+        return _('${tile} tile').replace('${tile}', this.tileName(tiletype));
+    }
+
+    /**
+     * A control's name for screen readers, its parts as sentences: what it is, then what there is to know
+     * ("Home 3 tile. Road north-east to Quarryman. Opens its rules."). All in the name, not in
+     * aria-describedby: after a description, VoiceOver also tells you to press a shortcut for more content.
+     */
+    public spoken(...parts: string[]): string {
+        return parts.filter(x => x).map(x => /[.!?]$/.test(x) ? x : `${x}.`).join(' ');
+    }
+
+    /** Part of a tile's name while it's the chosen one (aria-pressed says "toggle button", and that choosing it again deselects it). */
+    public chosen(): string {
+        return _('Chosen');
+    }
+
+    /** The last part of a tile's name when choosing it opens its rules. */
+    public opensRules(): string {
+        return _('Opens its rules');
+    }
+
     /** A worker color, e.g. "blue". */
     public color(color: WorkerColor): string {
         return this.translated(this.translations.colors[color], color);

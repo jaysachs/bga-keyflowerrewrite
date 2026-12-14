@@ -297,6 +297,9 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
             onPickPlaced: id => this.choose(id),
             onSpot: rowcol => this.savePlacementAt(rowcol),
             onTurn: id => this.turn(id),
+            onReturn: id => this.giveBack(id),
+            onConfirm: () => this.confirm(),
+            returnText: this.returnText(),
         });
         this.showButtons();
     }
@@ -307,15 +310,21 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         this.renderWonPlacements();
     }
 
+    /** "Return Brewer and Carpenter": every tile that goes back with the chosen one; empty if it isn't placed. */
+    private returnText(): string {
+        const tiles = this.selected != null ? returning(this.wonPlacements, this.selected) : [];
+        return tiles.length ? _('Return ${tiles}').replace('${tiles}', andList(tiles.map(this.name))) : '';
+    }
+
     private showButtons(): void {
         this.bga.statusBar.removeActionButtons();
         const text = this.flash || placementText(this.wonPlacements, this.selected, this.name);
         const note = this.selected != null ? returnNote(this.wonPlacements, this.selected, this.name) : '';
         if (text) { this.bga.statusBar.setTitle([text, note].filter(x => x).join(' ')); }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
-        const tilesReturned = this.selected != null ? returning(this.wonPlacements, this.selected) : [];
-        if (tilesReturned.length) {
-            this.bga.statusBar.addActionButton(_('Return ${tiles}').replace('${tiles}', andList(tilesReturned.map(this.name))),
+        const returnText = this.returnText();
+        if (returnText) {
+            this.bga.statusBar.addActionButton(returnText,
                 () => this.giveBack(this.selected!), { color: 'alert', classes: 'kf_return' });
         }
         this.showWonBar();
@@ -333,11 +342,14 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
             Html.span({ classes: 'kf_wonbar_label', text: left.length ? _('Won:') : _('All placed') }),
             ...left.map(wtp => {
                 const chosen = this.selected == wtp.tile_id;
-                const b = Html.button({ classes: ['kf_won_pick', 'kf_selectable'], title: this.name(wtp),
-                        attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.name(wtp) } },
+                const b = Html.button({ id: `kf_wonbar_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'], title: this.name(wtp),
+                        attrs: { type: 'button', 'aria-label': this.villages.wonLabel(wtp.tiletype, chosen) } },
                     Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
                     hexMark(chosen));
-                b.addEventListener('click', () => this.choose(wtp.tile_id));
+                b.addEventListener('click', e => {
+                    this.choose(wtp.tile_id);
+                    if (e.detail == 0) { this.villages.focusFirstSpot(); }   // keyboard or screen reader, as in the strip
+                });
                 return b;
             }));
         document.getElementById('generalactions')?.append(bar);
@@ -382,7 +394,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
         this.refocus = null;
         const candidates = placed
             ? [document.getElementById(`kf_tile_${tileId}`)]
-            : [document.getElementById(`kf_won_tile_${tileId}`), document.querySelector<HTMLElement>('#kf_wonbar .kf_won_pick[aria-pressed="true"]')];
+            : [document.getElementById(`kf_won_tile_${tileId}`), document.getElementById(`kf_wonbar_${tileId}`)];
         candidates.find(el => el && el.offsetParent != null)?.focus({ preventScroll: true });
     }
 
