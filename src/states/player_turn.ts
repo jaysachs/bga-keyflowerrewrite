@@ -261,6 +261,13 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             .map(m => ({ tileId: m.tileId, num: m.workers.length }));
     }
 
+    /** The color your workers must have to bid on this tile, or to use it: null if you can choose, or mix them. */
+    private fixedColor(tileId: number, mode: 'bid' | 'use'): WorkerColor | null {
+        const bid = this.info(tileId), use = this.useInfo(tileId);
+        const color = mode == 'bid' ? bid?.current_bid?.color ?? bid?.color : use?.must_match ? use.color : null;
+        return color && color != 'any' ? color : null;
+    }
+
     /** How many more workers this tile needs from you to be the high bid. */
     private needed(tileId: number): number {
         const info = this.info(tileId);
@@ -271,7 +278,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private colorsFor(tileId: number): WorkerColor[] {
         const info = this.info(tileId);
         if (!info) { return []; }
-        const fixedColor = info.current_bid?.color ?? concrete(info.color);
+        const fixedColor = this.fixedColor(tileId, 'bid');
         const colors: WorkerColor[] = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c =>
             this.stockOf(c) + this.movable(tileId, c, 'bid').reduce((n, m) => n + m.num, 0) >= this.needed(tileId));
@@ -319,7 +326,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const has = (c: WorkerColor) => this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((n, m) => n + m.num, 0);
         // Mixing (boat 4b): every color you have counts towards the minimum together
         if (!info.must_match) { return COLORS.filter(c => has(c) > 0); }
-        const fixedColor = concrete(info.color);
+        const fixedColor = this.fixedColor(tileId, 'use');
         const colors = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c => has(c) >= info.min);
     }
@@ -404,8 +411,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const need = use ? info!.min : this.needed(p.tileId);
         const room = use ? info!.max : Infinity;
         const total = this.total(p);
-        const fixedColor = use ? (info!.must_match ? concrete(info!.color) : null)
-            : this.info(p.tileId)?.current_bid?.color ?? concrete(this.info(p.tileId)?.color);
+        const fixedColor = this.fixedColor(p.tileId, p.mode);
         const already = use ? 0 : this.info(p.tileId)?.current_bid?.num ?? 0;
 
         this.market.setPending(!use && p.color && total > 0 ? { tileId: p.tileId, color: p.color, num: total, movedFrom: p.moved } : null);
@@ -602,8 +608,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (p.color && total > 0) {
             return fill(_('Choose ${n} more ${color}'), { n: need - total, color: this.translations.color(p.color) });
         }
-        const color = p.color ?? (p.mode == 'use' ? (this.useInfo(p.tileId)?.must_match ? concrete(this.useInfo(p.tileId)?.color) : null)
-            : this.info(p.tileId)?.current_bid?.color ?? concrete(this.info(p.tileId)?.color));
+        const color = p.color ?? this.fixedColor(p.tileId, p.mode);
         return color
             ? fill(_('Choose at least ${n} ${color}'), { n: need, color: this.translations.color(color) })
             : need == 1 ? _('Choose a worker')
@@ -663,11 +668,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (p.resource) { args['resource_type_reward'] = p.resource; }
         return ['actActivate', args];
     }
-}
-
-/** The color a bid or a use must have, if it's fixed: null for any. */
-function concrete(color: WorkerColor | 'any' | null | undefined): WorkerColor | null {
-    return color && color != 'any' ? color : null;
 }
 
 /** Fills ${name} placeholders in a translated string. */
