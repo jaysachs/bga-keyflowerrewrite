@@ -169,6 +169,10 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
             removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), args.moved_from);
+            const i = village.skills.indexOf(args.skill_pmt);
+            if (i >= 0) {
+                village.skills.splice(i, 1);
+            }
             this.panels.updatePrivateRow();
         }
         const used = document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();
