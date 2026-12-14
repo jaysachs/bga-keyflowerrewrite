@@ -26,7 +26,7 @@ final class WorkerGroupTest extends TestBase
             new Worker(5, WorkerColor::RED));
 
         $this->assertEquals(
-            [ [ "id" => 3, "color" => WorkerColor::RED->value ], [ "id" => 4, "color" => WorkerColor::BLUE->value ], [ "id" => 5, "color" => WorkerColor::RED->value ] ],
+            [ [ "color" => WorkerColor::RED->value ], [ "color" => WorkerColor::BLUE->value ], [ "color" => WorkerColor::RED->value ] ],
             $wg->marshal()
         );
     }

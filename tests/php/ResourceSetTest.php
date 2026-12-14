@@ -26,7 +26,7 @@ final class ResourceSetTest extends TestBase
             new Resource(5, ResourceType::STONE));
 
         $this->assertEquals(
-            [ [ "id" => 3, "type" => ResourceType::WOOD->value ], [ "id" => 4, "type" => ResourceType::WOOD->value ], [ "id" => 5, "type" => ResourceType::STONE->value ] ],
+            [ [ "type" => ResourceType::WOOD->value ], [ "type" => ResourceType::WOOD->value ], [ "type" => ResourceType::STONE->value ] ],
             $rs->marshal()
         );
     }

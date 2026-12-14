@@ -34,7 +34,6 @@ class Worker {
     public function marshal(): mixed
     {
         return [
-            "id" => $this->id,
             "color" => $this->color->marshal()
         ];
     }

@@ -33,7 +33,6 @@ class Resource {
     public function marshal(): mixed
     {
         return [
-            "id" => $this->id,
             "type" => $this->type->marshal()
         ];
     }
