@@ -654,11 +654,15 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (payColor) {
             // A worker of that color beyond the ones placed: the last of them in your stock.
             const pay = this.stock().filter(w => w.color == payColor).pop();
-            if (pay) { args['worker_pmt_id'] = pay.id; }
+            if (pay) { args['worker_pmt'] = pay.color; }
+            // FIXME: throw exception?
+            else { console.error(`needed to pay ${payColor} worker but none in stock`)}
         }
         if (paySkill) {
             const pay = this.skills().find(s => s.type == paySkill);
-            if (pay) { args['skill_pmt_id'] = pay.id; }
+            if (pay) { args['skill_pmt'] = pay.type; }
+            // FIXME: throw exception?
+            else { console.error(`needed to pay ${paySkill} skill but none in stock`)}
         }
         if (p.resource) { args['resource_type_reward'] = p.resource; }
         return ['actActivate', args];
