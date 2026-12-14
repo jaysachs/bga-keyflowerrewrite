@@ -647,20 +647,15 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.useInfo(p.tileId)!;
-        const args: Record<string, string | number> = { tile_id: p.tileId, moved_bid_ids: p.moved.join(',') };
+        const args: Record<string, string | number> = {
+            tile_id: p.tileId,
+            moved_bid_ids: p.moved.join(','),
+            worker_pmt: this.costWorker(info, p),
+            skill_pmt: this.costSkill(info, p),
+            resource_type_reward: p.resource,
+         };
         // From your stock only: the moved groups' workers come with moved_bid_ids
         if (p.mixing) { COLORS.forEach(c => { if (p.mix[c]) { args[`num_${c}`] = p.mix[c]!; } }); } else { args[`num_${p.color}`] = p.fromStock; }
-        const payColor = this.costWorker(info, p), paySkill = this.costSkill(info, p);
-        if (payColor) {
-            // A worker of that color beyond the ones placed: the last of them in your stock.
-            const pay = this.stock().filter(w => w.color == payColor).pop();
-            if (pay) { args['worker_pmt_id'] = pay.id; }
-        }
-        if (paySkill) {
-            const pay = this.skills().find(s => s.type == paySkill);
-            if (pay) { args['skill_pmt_id'] = pay.id; }
-        }
-        if (p.resource) { args['resource_type_reward'] = p.resource; }
         return ['actActivate', args];
     }
 }
