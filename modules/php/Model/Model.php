@@ -515,7 +515,7 @@ class Model {
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["movedBids"], $destTile);
+        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["movedBids"], $destTile, $payment->worker, $payment->skill);
     }
 
 

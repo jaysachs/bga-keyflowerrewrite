@@ -149,6 +149,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     async notif_tileActivated(args: {
         tile_id: number, player_id: number, workers: Worker[], moved_from: number[],
         produced: { workers: Worker[], resources: Resource[], skills: Skill[], upgrades: number, dest_tile_id: number | null },
+        worker_pmt_id: number | null, skill_pmt_id: number | null,
     }) {
         const workers = args.workers;
         const produced = { workers: args.produced?.workers ?? [], skills: args.produced?.skills ?? [] };
