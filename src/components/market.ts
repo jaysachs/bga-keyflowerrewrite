@@ -60,7 +60,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     /** "Summer market", after the season's icon, as in the mockup (the season the page loaded in). */
     private titleDiv(): HTMLElement {
         const season = this.bga.gameui.gamedatas.season;
-        return Html.div({ id: 'kf_market_title', classes: 'kf_market_title', attrs: { role: 'heading', 'aria-level': 2 } },
+        return Html.div({ id: 'kf_market_title', classes: 'kf_market_title', attrs: { role: 'heading', 'aria-level': 2, tabindex: -1 } },
             Html.span({ classes: 'kf_season_icon', attrs: { 'data-kf-season': season, 'aria-hidden': 'true' } }),
             _('${season} market').replace('${season}', this.translations.season(season)));
     }
@@ -186,11 +186,15 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         ids.forEach(id => this.redraw(id));
     }
 
+    /** Draws a lot again; if the keyboard was on its tile, it stays there (a bid made elsewhere redraws it too). */
     private redraw(tileId: number): void {
         const mt = this.tile(tileId);
         const old = document.getElementById(`kf_lot_${tileId}`);
         if (mt && old) {
-            old.replaceWith(this.lotDiv(mt));
+            const focused = old.contains(document.activeElement);
+            const lot = this.lotDiv(mt);
+            old.replaceWith(lot);
+            if (focused) { lot.querySelector<HTMLElement>('.kf_lot_tile')?.focus({ preventScroll: true }); }
         }
     }
 
@@ -240,9 +244,9 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         const tileButton = Html.button({
                 classes: ['kf_lot_tile', canClick ? 'kf_selectable' : '', this.selected == mt.id ? 'kf_selected' : ''],
                 attrs: {
-                    'aria-label': [this.translations.tileName(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations)].filter(x => x).join('. '),
-                    // Not choosable now, a tap shows the tile's rules instead (keyflower.ts)
-                    'aria-haspopup': canClick ? null : 'dialog',
+                    'aria-label': this.translations.spoken(this.translations.tileLabel(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations),
+                        // Not choosable now, a tap shows the tile's rules instead (keyflower.ts)
+                        canClick ? '' : this.translations.opensRules()),
                     'aria-pressed': this.selected == mt.id ? true : null,
                 },
             },

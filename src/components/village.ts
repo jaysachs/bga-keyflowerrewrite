@@ -12,6 +12,8 @@ import { resourceCounts } from "../libs/resources";
 import { isPlaced, orientationsHere, returning } from "../libs/placement";
 import * as VillageData from "../libs/villagedata";
 import { VillageGrid } from "../libs/villagedata";
+import { LaidTile } from "../libs/sides";
+import { SideWords } from "./sidewords";
 
 /**
  * While you place your won tiles (PlaceWonTilesState): your won tiles as the server last sent them,
@@ -26,6 +28,10 @@ export interface PlacementView {
     /** A spot for the chosen tile, which is still to place (to move a placed tile, you return it, then place it again). */
     onSpot(rowcol: number): Promise<void>;
     onTurn(tileId: number): Promise<void>;
+    onReturn(tileId: number): Promise<void>;
+    onConfirm(): Promise<void>;
+    /** What Return says for the chosen tile: every tile that goes back ("Return Brewer and Carpenter"). */
+    returnText: string;
 }
 
 /**
@@ -39,10 +45,14 @@ export class VillageComponent extends BaseComponent<any> {
     private selectable = new Set<number>();
     private selected: number | null = null;
     private placement: PlacementView | null = null;
+    private sideWords: SideWords;
+    /** Each village tile's sides in words, as last drawn (they change only when a village is drawn again). */
+    private sides = new Map<number, string>();
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent,
         private animations: MoreAnimations) {
         super();
+        this.sideWords = new SideWords(bga, translations);
     }
 
     /** The village tiles that can be chosen (to use them); an empty list makes the villages read-only. */
@@ -73,10 +83,8 @@ export class VillageComponent extends BaseComponent<any> {
             el.setAttribute('aria-label', this.tileLabel(t));
             if (can) {
                 el.setAttribute('aria-pressed', String(chosen));
-                el.removeAttribute('aria-haspopup');
             } else {
                 el.removeAttribute('aria-pressed');
-                el.setAttribute('aria-haspopup', 'dialog');
             }
             document.querySelector(`#kf_mark_${t.tile_id} .kf_hexmark`)?.classList.toggle('kf_selected', chosen);
         });
@@ -209,8 +217,11 @@ export class VillageComponent extends BaseComponent<any> {
         // Your placement view draws your unconfirmed tiles itself; other villages show theirs with the dashed outline
         const tiles = pv ? village.tiles.filter(t => !t.pending || !pv.wonPlacements.some(wtp => wtp.tile_id == t.tile_id)) : village.tiles;
         const grid = VillageGrid.around([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!), ...spots.map(sp => sp.rowcol)]);
-        // An unconfirmed tile's outline is left open where it meets another tile, so the art's roads and rivers show running across
-        const occupied = new Set([...tiles.map(t => t.rowcol), ...placed.map(t => t.rowcol!)]);
+        // What's where: says in words how spots and tiles connect, and leaves an unconfirmed tile's outline
+        // open on the sides where it meets another, so the art's roads and rivers show running across
+        const at = new Map<number, LaidTile>([...tiles.map(t => [t.rowcol, t] as const),
+            ...placed.map(wtp => [wtp.rowcol!, { tiletype: wtp.tiletype, orientation: wtp.orientation ?? 1 }] as const)]);
+        const open = (rowcol: number) => VillageData.around(rowcol, at).map(n => n.dir);
 
         return Html.div({
                 id: `kf_village_${village.player_id}`,
@@ -232,9 +243,9 @@ export class VillageComponent extends BaseComponent<any> {
                         classes: 'kf_village_map',
                         style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
-                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? VillageData.joinedSides(t.rowcol, occupied) : []); }),
-                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), VillageData.joinedSides(wtp.rowcol!, occupied))),
-                    ...spots.map(sp => this.spotDiv(chosen!, sp, grid.at(sp.rowcol), pv!))
+                    ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? open(t.rowcol) : [], this.sideWords.laid(t.rowcol, t, at)); }),
+                    ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), open(wtp.rowcol!), this.sideWords.laid(wtp.rowcol!, at.get(wtp.rowcol!)!, at))),
+                    spots.length ? this.spotsDiv(chosen!, spots, grid, pv!, at) : undefined
                 )
             )
         );
@@ -244,7 +255,7 @@ export class VillageComponent extends BaseComponent<any> {
      * The tile, and the workers used on it this season in a layer of their own at the same place,
      * so they stay upright while the tile turns to its orientation.
      */
-    private tileDivs(tile: VillageTile, row: number, col: number, open: number[]): HTMLElement[] {
+    private tileDivs(tile: VillageTile, row: number, col: number, open: number[], sides: string): HTMLElement[] {
         // The outline, right after the tile (the CSS shows it on hover and focus of the tile before it)
         const mark = Html.div({ id: `kf_mark_${tile.tile_id}`, classes: ['kf_tile_mark', tile.pending ? 'kf_pending_mark' : ''], attrs: { 'aria-hidden': 'true' },
             style: [`--kf-row: ${row}`, `--kf-col: ${col}`] }, hexMark(false, open));
@@ -254,12 +265,14 @@ export class VillageComponent extends BaseComponent<any> {
             uses.style.cssText = `--kf-row: ${row}; --kf-col: ${col}`;
         }
         const resources = this.resourcesDiv(tile, row, col);
+        this.sides.set(tile.tile_id, sides);
         return [this.tileDiv(tile, row, col), mark, ...(uses ? [uses] : []), ...(resources ? [resources] : [])];
     }
 
-    /** The tile's name, its uses this season and what's on it, for screen readers. */
+    /** For screen readers: the tile, its uses this season, what's on it, its sides, and what choosing it does. */
     private tileLabel(tile: VillageTile): string {
-        return [this.translations.tileName(tile.tiletype), activationSummary(tile.activations), this.resourceText(tile.tile_id)].filter(x => x).join('. ');
+        return this.translations.spoken(this.translations.tileLabel(tile.tiletype), activationSummary(tile.activations), this.resourceText(tile.tile_id),
+            this.sides.get(tile.tile_id) ?? '', this.selectable.has(tile.tile_id) ? '' : this.translations.opensRules());
     }
 
     /** "On this tile: 2 wood, 1 stone", or empty when there's nothing on it. */
@@ -326,12 +339,25 @@ export class VillageComponent extends BaseComponent<any> {
     private wonButton(wtp: WonTilePlacement, pv: PlacementView): HTMLElement {
         const chosen = pv.selected == wtp.tile_id;
         const b = Html.button({ id: `kf_won_tile_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'],
-                attrs: { type: 'button', 'aria-pressed': chosen, 'aria-label': this.translations.tileName(wtp.tiletype) },
+                attrs: { type: 'button', 'aria-label': this.wonLabel(wtp.tiletype, chosen) },
                 title: this.translations.tileName(wtp.tiletype) },
             Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
             hexMark(chosen));
-        b.addEventListener('click', () => pv.onPickWon(wtp.tile_id));
+        b.addEventListener('click', e => {
+            pv.onPickWon(wtp.tile_id);
+            if (e.detail == 0) { this.focusFirstSpot(); }   // chosen with the keyboard or a screen reader, not a pointer
+        });
         return b;
+    }
+
+    /** Takes the keyboard from a won tile just chosen to the spots where it fits, past the village's other tiles. */
+    public focusFirstSpot(): void {
+        document.querySelector<HTMLElement>('.kf_spot')?.focus();
+    }
+
+    /** A won tile's name for screen readers, with its sides to plan with; for the status bar's won tiles too (phones). */
+    public wonLabel(tiletype: StockTile['tiletype'], chosen: boolean): string {
+        return this.translations.spoken(this.translations.tileLabel(tiletype), chosen ? this.translations.chosen() : '', this.sideWords.printed(tiletype));
     }
 
     /**
@@ -340,15 +366,15 @@ export class VillageComponent extends BaseComponent<any> {
      * when it fits more than one way. Tiles that would go back with the chosen one get a mark that shows
      * while Return is hovered or focused.
      */
-    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean, open: number[]): HTMLElement[] {
+    private placedDivs(wtp: WonTilePlacement, at: RowCol, pv: PlacementView, goesBack: boolean, open: number[], sides: string): HTMLElement[] {
         const name = this.translations.tileName(wtp.tiletype);
         const chosen = pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
         const el = Html.div({ id: `kf_tile_${wtp.tile_id}`, classes: ['kf_tile', 'kf_placed', 'kf_selectable'],
             attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
-        Object.entries({ role: 'button', tabindex: '0', 'aria-pressed': String(chosen),
-            'aria-label': _('${tile}, placed, not confirmed').replace('${tile}', name) }).forEach(([k, v]) => el.setAttribute(k, v));
+        Object.entries({ role: 'button', tabindex: '0',
+            'aria-label': this.translations.spoken(_('${tile}, placed, not confirmed').replace('${tile}', this.translations.tileLabel(wtp.tiletype)), chosen ? this.translations.chosen() : '', sides) }).forEach(([k, v]) => el.setAttribute(k, v));
         const pick = () => pv.onPickPlaced(wtp.tile_id);
         el.addEventListener('click', pick);
         el.addEventListener('keydown', e => { if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); pick(); } });
@@ -357,18 +383,58 @@ export class VillageComponent extends BaseComponent<any> {
         const out = [el, mark];
         if (chosen && orientationsHere(wtp).length > 1) {
             const turn = Html.button({ id: `kf_turn_${wtp.tile_id}`, classes: 'kf_turn',
-                attrs: { type: 'button', 'aria-label': _('Turn ${tile}').replace('${tile}', name) }, title: _('Turn'), style: pos }, '↻');
+                // Named again after each turn, with the sides as they are now
+                attrs: { type: 'button', 'aria-label': this.translations.spoken(_('Turn ${tile}').replace('${tile}', name), sides) }, title: _('Turn'), style: pos }, '↻');
             turn.addEventListener('click', () => pv.onTurn(wtp.tile_id));
             out.push(turn);
         }
+        if (chosen) { out.push(this.nextSteps(wtp, pv, pos)); }
         return out;
     }
 
-    /** A spot where the chosen tile fits: "Place here". */
-    private spotDiv(wtp: WonTilePlacement, spot: PlacementSpot, at: RowCol, pv: PlacementView): HTMLElement {
-        const name = this.translations.tileName(wtp.tiletype);
+    /**
+     * For the keyboard and screen readers, right after the chosen placed tile and its Turn: the next won tile
+     * to place, or Confirm once all are placed, and Return. The status bar has Confirm and Return too, but
+     * the whole market is between it and your village. Each shows under the tile while it has the focus.
+     */
+    private nextSteps(wtp: WonTilePlacement, pv: PlacementView, pos: string[]): HTMLElement {
+        const next = pv.wonPlacements.find(t => !isPlaced(t));
+        const step = (id: string, text: string, color: string, act: () => unknown) => {
+            const b = Html.button({ id, classes: ['bgabutton', `bgabutton_${color}`], text });
+            b.addEventListener('click', () => { void act(); });
+            return b;
+        };
+        const back = step(`kf_return_${wtp.tile_id}`, pv.returnText, 'red', () => pv.onReturn(wtp.tile_id));
+        back.classList.add('kf_return');
+        return Html.div({ classes: 'kf_next_steps', style: pos },
+            next ? step('kf_place_next', _('Place ${tile} next').replace('${tile}', this.translations.tileName(next.tiletype)), 'blue',
+                    () => { pv.onPickWon(next.tile_id); this.focusFirstSpot(); })
+                : step('kf_confirm_placed', _('Confirm'), 'blue', () => pv.onConfirm()),
+            back);
+    }
+
+    /**
+     * The spots where the chosen tile fits, from the top down, in a group that says how many there are.
+     * Escape goes back to the chosen tile, to pick another.
+     */
+    private spotsDiv(wtp: WonTilePlacement, spots: PlacementSpot[], grid: VillageGrid, pv: PlacementView, at: Map<number, LaidTile>): HTMLElement {
+        const label = (spots.length == 1 ? _('1 spot for ${tile}') : _('${n} spots for ${tile}').replace('${n}', String(spots.length)))
+            .replace('${tile}', this.translations.tileName(wtp.tiletype));
+        const group = Html.div({ classes: 'kf_spots', attrs: { role: 'group', 'aria-label': label } },
+            ...[...spots].sort((a, b) => a.rowcol - b.rowcol).map(sp => this.spotDiv(sp, grid.at(sp.rowcol), pv, this.sideWords.spot(sp.rowcol, at))));
+        group.addEventListener('keydown', e => {
+            if (e.key == 'Escape') { document.getElementById(`kf_won_tile_${wtp.tile_id}`)?.focus(); }
+        });
+        return group;
+    }
+
+    /**
+     * A spot: "Place here". They all show the same words, so its name adds where it is and how a tile
+     * there connects ("Place here: north of Home 2, by road").
+     */
+    private spotDiv(spot: PlacementSpot, at: RowCol, pv: PlacementView, where: string): HTMLElement {
         const b = Html.button({ id: `kf_spot_${spot.rowcol}`, classes: 'kf_spot',
-                attrs: { type: 'button', 'aria-label': _('Place ${tile} here').replace('${tile}', name) },
+                attrs: { type: 'button', 'aria-label': where ? _('Place here: ${where}').replace('${where}', where) : _('Place here') },
                 style: [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`] },
             hexMark(false),
             Html.span({ text: _('Place here') }));
@@ -400,7 +466,7 @@ export class VillageComponent extends BaseComponent<any> {
         if (tile) { tile.activations = []; }
         this.usesElement(tileId)?.remove();
         const el = document.getElementById(`kf_tile_${tileId}`);
-        if (tile && el) { el.setAttribute('aria-label', [this.translations.tileName(tile.tiletype), activationSummary(tile.activations)].filter(x => x).join('. ')); }
+        if (tile && el) { el.setAttribute('aria-label', this.tileLabel(tile)); }
     }
 
     /** The village tile with this id, in anyone's village. */
@@ -414,6 +480,7 @@ export class VillageComponent extends BaseComponent<any> {
         const tileEl = document.getElementById(`kf_tile_${tileId}`);
         if (!tile || !tileEl) { console.error(`addUse: no village tile ${tileId}`); return; }
         (tile.activations ??= []).push([...workers]);
+        tileEl.setAttribute('aria-label', this.tileLabel(tile));
         const uses = activationRows(tile.activations)!;
         uses.id = `kf_uses_${tileId}`;
         uses.style.cssText = `--kf-row: ${tileEl.style.getPropertyValue('--kf-row')}; --kf-col: ${tileEl.style.getPropertyValue('--kf-col')}`;
@@ -441,8 +508,7 @@ export class VillageComponent extends BaseComponent<any> {
             title: this.translations.tileName(tile.tiletype),
         });
         // A button from the start: until it can be chosen, a tap shows its rules (keyflower.ts)
-        Object.entries({ role: 'button', tabindex: '0', 'aria-haspopup': 'dialog',
-            'aria-label': this.tileLabel(tile) })
+        Object.entries({ role: 'button', tabindex: '0', 'aria-label': this.tileLabel(tile) })
             .forEach(([k, v]) => el.setAttribute(k, v));
         const choose = () => { if (this.selectable.has(tile.tile_id)) { this.dispatch(tile); } };
         el.addEventListener('click', choose);

@@ -108,6 +108,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.showChoices();
     }
 
+    /** Nothing to draw (the status bar moves on by itself); handled so it's said, like the other moves (keyflower.ts). */
+    async notif_playerPassed() { }
+
     /**
      * Workers added to a bid; moved outbid workers come with them. `moved_from` lists the tiles the
      * moved groups leave: they're taken off there here, so everything happens in this one notification.
@@ -218,7 +221,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const gs = this.bga.gameui.gamedatas.gamestate as any;
         this.bga.statusBar.setTitle(gs.descriptionmyturn ?? '', gs.args);
         this.bga.statusBar.removeActionButtons();
-        this.bga.statusBar.addActionButton(_('Pass'), () => this.bga.actions.performAction('actPass'), { color: 'secondary' });
+        this.bga.statusBar.addActionButton(_('Pass'), () => this.pass(), { color: 'secondary' });
     }
 
     // --- what you have ---
@@ -508,7 +511,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const go = this.bga.statusBar.addActionButton(
             missing ? verb : p.mixing ? `${verb} ${this.countsText(p)}` : `${verb} ${total} ${this.translations.color(p.color!)}`,
             () => missing ? this.explain(msg, missing) : this.confirm(), { destination: actions });
-        go.setAttribute('aria-describedby', 'kf_pick_msg');
+        // The rule, read with the button only while something is missing ("Bid 1 red" says it all)
+        if (missing) { go.setAttribute('aria-describedby', 'kf_pick_msg'); }
         // Cancel in red and set apart on the right: BGA's guidelines reserve red for cancel, undo and exit
         // ("mandatory for UX consistency"), and grey for disabled.
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.cancelPick(), { color: 'alert', classes: 'kf_cancel', destination: actions });
@@ -614,17 +618,33 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         setTimeout(() => { msg.textContent = text; }, 30);   // not requestAnimationFrame: it waits for the next frame, which a tab in the background never draws
     }
 
-    private confirm(): void {
+    /**
+     * Pass, Bid and Use replace the status bar's buttons, so the keyboard would drop to the top of the
+     * page: once the server has taken the action, it goes to the tile you bid on or used (with its new
+     * bids in its name), or after a pass to the market's heading. If the server refuses, it stays put.
+     */
+    private async pass(): Promise<void> {
+        await this.bga.actions.performAction('actPass');
+        document.getElementById('kf_market_title')?.focus({ preventScroll: true });
+    }
+
+    private async confirm(): Promise<void> {
         const p = this.pick;
         if (!p || (!p.color && !p.mixing)) { return; }
+        const tileId = p.tileId;
+        await this.bga.actions.performAction(...this.action(p));
+        document.querySelector<HTMLElement>(`#kf_lot_${tileId} .kf_lot_tile, #kf_tile_${tileId}`)?.focus({ preventScroll: true });
+    }
+
+    /** The action for the pick, and its arguments. */
+    private action(p: Pick): [string, Record<string, string | number>] {
         if (p.mode == 'bid') {
-            this.bga.actions.performAction('actBid', {
+            return ['actBid', {
                 market_tile_id: p.tileId,
                 moved_bid_ids: p.moved.join(','),
                 numWorkersFromStock: p.fromStock,
-                color: p.color,
-            });
-            return;
+                color: p.color!,
+            }];
         }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.useInfo(p.tileId)!;
@@ -642,7 +662,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             if (pay) { args['skill_pmt_id'] = pay.id; }
         }
         if (p.resource) { args['resource_type_reward'] = p.resource; }
-        this.bga.actions.performAction('actActivate', args);
+        return ['actActivate', args];
     }
 }
 
