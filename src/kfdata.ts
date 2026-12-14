@@ -3,23 +3,11 @@ export interface KFPlayer extends Player {}
 export type TileType = string; // TODO: enum this here?
 
 export type WorkerColor = 'red' | 'blue' | 'yellow' | 'green';
-export interface Worker {
-    id: number;
-    color: WorkerColor;
-}
 export type SkillType = 'pickaxe' | 'saw' | 'anvil';
 export type ResourceType = 'stone' | 'wood' | 'iron' | 'gold';
-export interface Resource {
-    id: number;
-    type: ResourceType;
-}
-export interface Skill {
-    id: number;
-    type: SkillType;
-}
 
 /** A tile's uses this season, in the order they were made: the workers placed in each. */
-export type Activations = Worker[][];
+export type Activations = WorkerColor[][];
 
 export interface VillageTile {
     tile_id: number;
@@ -28,7 +16,7 @@ export interface VillageTile {
     orientation: number; // 1-6
     activations: Activations;
     /** What's on the tile: products made there, and resources moved or sent to it (Home gets the market's). */
-    resources: Resource[];
+    resources: ResourceType[];
     /** Placed this season and not confirmed yet (#92): drawn with a dashed outline, for everyone. */
     pending?: boolean;
 }
@@ -65,7 +53,7 @@ export interface MarketLot {
     tiletype: TileType;
     bids: {
         player_id: number;
-        workers: Worker[];
+        workers: WorkerColor[];
     }[];
     activations: Activations;
 }
@@ -76,7 +64,7 @@ export interface Boat {
     boattype: string;
     /** The player who took this boat this season, 0 while nobody has (#84). */
     taken_by?: number;
-    passengers: Worker[];
+    passengers: WorkerColor[];
     cargo: {id:number; type: SkillType}[];
 }
 export type Dock = Boat[];
@@ -90,9 +78,9 @@ export interface Village {
     has_start_player: boolean;
     player_id: number;
     tiles: VillageTile[];
-    workers: Worker[] | undefined;
+    workers: WorkerColor[] | undefined;
     winter_tiles: StockTile[] | undefined;
-    skills: Skill[] | undefined;
+    skills: SkillType[] | undefined;
     // for now at least, reuse the StockTile interface
     won_tiles: StockTile[] | undefined;
 }

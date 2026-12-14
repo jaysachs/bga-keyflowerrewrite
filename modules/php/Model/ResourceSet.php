@@ -125,9 +125,9 @@ class ResourceSet {
         return $stock;
     }
 
-    /** @return array<mixed> */
-    public function marshal(): mixed {
+    /** @return list<string> */
+    public function marshal(): array {
 
-        return array_merge(array_map(fn (Resource $r) => $r->marshal(), array_values($this->resources)));
+        return array_map(fn (Resource $r) => $r->marshal(), array_values($this->resources));
     }
 }

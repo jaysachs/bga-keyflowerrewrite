@@ -1,4 +1,4 @@
-import { KFGameDatas, KFPlayer, PlacementSpot, Resource, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, Worker, WorkerColor } from "../kfdata";
+import { KFGameDatas, KFPlayer, PlacementSpot, ResourceType, StockTile, Village, VillageTile, WonTilePlacement, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -302,7 +302,7 @@ export class VillageComponent extends BaseComponent<any> {
      * Adds resources to a village tile (tileActivated's destination). They fly one by one from `from` (the
      * tile that was used), unless that's the tile itself, and each kind's count goes up once they're there.
      */
-    public async addResources(tileId: number, resources: Resource[], from?: DOMRect): Promise<void> {
+    public async addResources(tileId: number, resources: ResourceType[], from?: DOMRect): Promise<void> {
         const tile = this.tile(tileId);
         const tileEl = document.getElementById(`kf_tile_${tileId}`);
         if (!tile || !tileEl) { console.error(`addResources: no village tile ${tileId}`); return; }
@@ -316,13 +316,13 @@ export class VillageComponent extends BaseComponent<any> {
         if (!from) { return; }
         // Until they land, the pills say what was there: the old count, or no pill yet
         const pill = (type: ResourceType) => div.querySelector<HTMLElement>(`.kf_res_pill[data-kf-kind="${type}"]`)!;
-        const landing = [...new Set(resources.map(r => r.type))].map(type => {
+        const landing = [...new Set(resources)].map(type => {
             const el = pill(type), count = el.lastElementChild!, after = count.textContent, had = before.get(type);
             if (had) { count.textContent = String(had); } else { el.style.visibility = 'hidden'; }
             return () => { count.textContent = after; el.style.visibility = ''; };
         });
         await this.animations.flyPieces(
-            resources.map(r => ({ el: Pieces.resourceEl(r.type), from, to: pill(r.type).firstElementChild!.getBoundingClientRect() })), Pieces.FLYING);
+            resources.map(r => ({ el: Pieces.resourceEl(r), from, to: pill(r).firstElementChild!.getBoundingClientRect() })), Pieces.FLYING);
         landing.forEach(land => land());
     }
 
@@ -464,7 +464,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** The workers used on a village tile this season, all uses together. */
-    public usedWorkers(tileId: number): Worker[] {
+    public usedWorkers(tileId: number): WorkerColor[] {
         return (this.tile(tileId)?.activations ?? []).flat();
     }
 
@@ -483,7 +483,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Adds a use of a village tile (tileActivated): its workers as a new row over the tile. */
-    public addUse(tileId: number, workers: Worker[]): void {
+    public addUse(tileId: number, workers: WorkerColor[]): void {
         const tile = this.tile(tileId);
         const tileEl = document.getElementById(`kf_tile_${tileId}`);
         if (!tile || !tileEl) { console.error(`addUse: no village tile ${tileId}`); return; }
