@@ -95,6 +95,34 @@ export class MoreAnimations {
         ghost.remove();
     }
 
+    /**
+     * Flies small pieces from `from`, one just after the other, each to its own `to` (center to center), then
+     * removes them: the caller draws what they become. They fly in front of the page, so a box that scrolls
+     * (a village) doesn't cut them off. Resolves at once when animations are off.
+     */
+    async flyPieces(pieces: { el: HTMLElement, to: DOMRect | undefined }[], from: DOMRect | undefined): Promise<void> {
+        if (!from || from.width == 0 || !this.animationsActive()) {
+            return;
+        }
+        const start = center(from);
+        await Promise.all(pieces.map(async ({ el, to }, i) => {
+            if (!to || to.width == 0) { return; }
+            el.classList.add('kf_flying');
+            el.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(el);
+            const size = el.getBoundingClientRect().width || to.width;
+            const end = center(to), dx = end.x - start.x, dy = end.y - start.y;
+            Object.assign(el.style, { left: `${start.x - size / 2}px`, top: `${start.y - size / 2}px` });
+            const move = el.animate([
+                { translate: '0 0', scale: '1.3' },
+                // It lands at the size it has there; a larger place (a player's avatar) doesn't make it grow
+                { translate: `${dx}px ${dy}px`, scale: String(Math.min(1, to.width / size)) },
+            ], { duration: Math.min(900, 400 + Math.hypot(dx, dy) * 0.6), delay: i * 100, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
+            await move.finished.catch(() => { /* cancelled: nothing to wait for */ });
+            el.remove();
+        }));
+    }
+
     async wait(millis: number): Promise<any> {
         return this.animationManager.base.wait(millis);
     }
