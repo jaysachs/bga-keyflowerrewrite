@@ -82,7 +82,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         if (!mt) { return; }
         const bid = mt.bids.find(b => b.player_id == playerId);
         if (bid) {
-            bid.workers.push(...workers.filter(w => !bid.workers.some(x => x.id == w.id)));
+            bid.workers = workers;
         } else {
             mt.bids.push({ player_id: playerId, workers: [...workers] });
         }

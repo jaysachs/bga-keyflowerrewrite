@@ -11,6 +11,7 @@ import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
 import { playingPlayerId } from "../libs/players";
+import { removeVillageWorkers } from "../libs/villagedata";
 
 /** What the active player may bid on one market tile (PlayerTurn args, in market order). */
 interface BidInfo {
@@ -137,8 +138,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            const ids = new Set(args.bid.map(w => w.id));
-            village.workers = village.workers.filter(w => !ids.has(w.id));
+            removeVillageWorkers(village, args.bid);
             this.panels.updatePrivateRow();   // your workers' counts
         }
     }
@@ -158,7 +158,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }) {
         const workers = args.workers;
         const produced = { workers: args.produced?.workers ?? [], skills: args.produced?.skills ?? [] };
-        const ids = new Set(workers.map(w => w.id));
         // Read before the moved bids leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
             ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${workers[0]?.color}"]`);
@@ -171,7 +170,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            village.workers = village.workers.filter(w => !ids.has(w.id));
+            removeVillageWorkers(village, workers);
             this.panels.updatePrivateRow();
         }
         const used = document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();

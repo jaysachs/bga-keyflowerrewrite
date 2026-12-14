@@ -25,5 +25,5 @@ export function activationSummary(activations: Activations | undefined): string 
 }
 
 function sorted(workers: Worker[]): Worker[] {
-    return [...workers].sort((a, b) => a.color.localeCompare(b.color) || a.id - b.id);
+    return [...workers].sort((a, b) => a.color.localeCompare(b.color));
 }

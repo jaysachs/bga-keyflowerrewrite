@@ -4,17 +4,14 @@ export type TileType = string; // TODO: enum this here?
 
 export type WorkerColor = 'red' | 'blue' | 'yellow' | 'green';
 export interface Worker {
-    id: number;
     color: WorkerColor;
 }
 export type SkillType = 'pickaxe' | 'saw' | 'anvil';
 export type ResourceType = 'stone' | 'wood' | 'iron' | 'gold';
 export interface Resource {
-    id: number;
     type: ResourceType;
 }
 export interface Skill {
-    id: number;
     type: SkillType;
 }
 

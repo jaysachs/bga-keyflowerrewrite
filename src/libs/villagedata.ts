@@ -1,4 +1,4 @@
-import { StockTile, Village, VillageTile } from "../kfdata";
+import { StockTile, Village, VillageTile, Worker } from "../kfdata";
 import { RowCol } from "../rowcol";
 
 /**
@@ -16,6 +16,15 @@ export function removeVillageTiles(village: Village, tileIds: number[]): Village
     const gone = village.tiles.filter(t => tileIds.includes(t.tile_id));
     village.tiles = village.tiles.filter(t => !tileIds.includes(t.tile_id));
     return gone;
+}
+
+export function removeVillageWorkers(village: Village, workers: Worker[]) {
+    workers.forEach(w => {
+        const i = village.workers.findIndex(vw => vw.color == w.color);
+        if (i >= 0) {
+            village.workers.splice(i, 1);
+        }
+    })
 }
 
 /** Marks tiles as confirmed (#92: no longer pending). */

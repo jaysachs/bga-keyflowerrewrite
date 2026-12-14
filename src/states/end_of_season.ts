@@ -21,12 +21,10 @@ import { BaseState } from "./base";
 function giveToStock(bga: Bga<KFPlayer, KFGameDatas>, playerId: number, workers: Worker[], skills: Skill[] = []): void {
     const village = bga.gameui.gamedatas.villages[playerId];
     if (village?.workers) {
-        const have = new Set(village.workers.map(w => w.id));
-        village.workers = [...village.workers, ...workers.filter(w => !have.has(w.id))];
+        village.workers = [...village.workers, ...workers];
     }
     if (village?.skills) {
-        const have = new Set(village.skills.map(s => s.id));
-        village.skills = [...village.skills, ...skills.filter(s => !have.has(s.id))];
+        village.skills = [...village.skills, ...skills];
     }
 }
 
