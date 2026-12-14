@@ -93,6 +93,14 @@ class SkillSet {
         return $skill;
     }
 
+    public function takeOneOfType(SkillType $type): ?Skill {
+        $skill = array_find($this->skills, fn ($sk) => $sk->type->satisfies($type));
+        if ($skill) {
+            return $this->takeSkillById($skill->id);
+        }
+        return null;
+    }
+
     public function skillById(int $id): ?Skill {
         return isset($this->skills[$id]) ? $this->skills[$id] : null;
     }

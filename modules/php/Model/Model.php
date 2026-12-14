@@ -278,20 +278,21 @@ class Model {
     /**
      * @param MarketLot|VillageTile $tile
      */
-    private function computeActivationCost(mixed $tile, ?int $skill_pmt_id, ?int $worker_pmt_id): ActivationPayment {
+    private function applyActivationCost(mixed $tile, SkillType $skill_pmt, WorkerColor $worker_pmt): ActivationPayment {
         $skill = null;
-        if ($skill_pmt_id !== null) {
-            $skill = $this->village()->skills()->skillById($skill_pmt_id);
+        if ($skill_pmt !== SkillType::NONE) {
+            $skill = $this->village()->skills()->takeOneOfType($skill_pmt);
             if (!$skill) {
-                throw new InvalidArgumentException("No skill {$skill_pmt_id} found");
+                throw new InvalidArgumentException("No skill {$skill_pmt->value} found");
             }
         }
         $worker = null;
-        if ($worker_pmt_id !== null) {
-            $worker = $this->village()->workerById($worker_pmt_id);
-            if (!$worker) {
-                throw new InvalidArgumentException("No worker {$worker_pmt_id} found");
+        if ($worker_pmt !== WorkerColor::NONE) {
+            $workers = $this->village()->takeWorkersFromStock($worker_pmt, 1);
+            if ($workers->isEmpty()) {
+                throw new InvalidArgumentException("No worker {$worker_pmt->value} found");
             }
+            $worker = array_values($workers->allItems())[0];
         }
         if ($worker && $skill) {
             throw new InvalidArgumentException("both skill and worker provided");
@@ -306,22 +307,12 @@ class Model {
             $provided = $worker?->color->value ?? 'none';
             throw new InvalidArgumentException("worker {$requiredWorker->value} required to activate, {$provided} provided");
         }
-        return new ActivationPayment($worker, $skill);
-    }
-
-
-    private function applyActivationPayment(int $playerId, ActivationPayment $payment): void {
-        $worker = $payment->worker;
-        $skill = $payment->skill;
-
         if ($worker) {
             $this->workerStock()->putInBag($worker);
-            $this->villageFor($playerId)->takeWorker($worker->id);
         } else if ($skill) {
             $this->skillPile()->add($skill);
-            $this->villageFor($playerId)->takeSkill($skill->id);
         }
-
+        return new ActivationPayment($worker, $skill);
     }
 
     private function takeActivationRewards(ActivationReward $rewardType, ?ResourceType $requested): ProductionResult {
@@ -452,8 +443,8 @@ class Model {
         int $numRed,
         int $numYellow,
         int $numGreen,
-        ?int $skill_pmt_id = null,
-        ?int $worker_pmt_id = null,
+        SkillType $skill_pmt,
+        WorkerColor $worker_pmt,
         ?ResourceType $requested_reward_type = null): ActivationResult {
 
         $hasBoat4b = $this->village()->hasTileType(TileType::BOAT4B);
@@ -492,8 +483,7 @@ class Model {
             }
         }
 
-        $payment = $this->computeActivationCost($tile, $skill_pmt_id, $worker_pmt_id);
-        $this->applyActivationPayment($this->activePlayerId, $payment);
+        $payment = $this->applyActivationCost($tile, $skill_pmt, $worker_pmt);
 
         $tile->productionActivations()->add($activatingWorkerGroup);
 

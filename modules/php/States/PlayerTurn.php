@@ -34,6 +34,7 @@ use Bga\Games\keyflowerrewrite\Game;
 use Bga\Games\keyflowerrewrite\Model\MarketLot;
 use Bga\Games\keyflowerrewrite\Model\MovedBid;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
+use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Village;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
@@ -149,13 +150,15 @@ class PlayerTurn extends AbstractState {
         ?int $num_red,
         ?int $num_yellow,
         ?int $num_green,
-        ?int $skill_pmt_id,
-        ?int $worker_pmt_id,
+        ?string $skill_pmt,
+        ?string $worker_pmt,
         ?string $resource_type_reward): mixed {
 
         $model = $this->createModel($active_player_id);
         $requested_resource = $resource_type_reward ? ResourceType::from($resource_type_reward): null;
-        $activationResult = $model->activate($tile_id, $moved_bid_ids, $num_blue ?? 0, $num_red ?? 0, $num_yellow ?? 0, $num_green ?? 0, $skill_pmt_id, $worker_pmt_id, $requested_resource);
+        $activationResult = $model->activate($tile_id, $moved_bid_ids, $num_blue ?? 0, $num_red ?? 0, $num_yellow ?? 0, $num_green ?? 0,
+            $skill_pmt ? SkillType::from($skill_pmt) : SkillType::NONE,
+            $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE, $requested_resource);
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);
 
