@@ -1,11 +1,14 @@
 import { AnimationManager } from "../bgalibs/bga-animations";
 import { MarketComponent, workerIcons } from "../components/market";
 import { PanelsComponent } from "../components/panels";
+import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { TileRulesComponent } from "../components/tilerules";
 import { VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, MarketLot, ResourceType, Resource, Skill, SkillType, Village, VillageTile, Worker, WorkerColor } from "../kfdata";
 import { Child, Html } from "../libs/html";
+import { MoreAnimations } from "../libs/more-animations";
+import { panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
 import { playingPlayerId } from "../libs/players";
 
@@ -90,7 +93,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private readonly onVillageTile = (t: VillageTile) => this.startPick(t.tile_id);
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent,
-        private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent) {
+        private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent,
+        private animations: MoreAnimations) {
         super(bga, animationManager);
         // Escape cancels the picker, as it closes dialogs; not while typing (BGA's chat), and not when a
         // dialog has already used it (it calls preventDefault)
@@ -123,7 +127,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // The bid flies to its tile from where a moved group was drawn, or, with workers from
         // stock only, from the player's panel. Read before the moved groups leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? this.panelOrigin(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]?.color}"]`);
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]?.color}"]`);
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         this.market.addToBid(args.marketlot_id, args.player_id, args.bid);
         // Without any visible origin (no panel shown) the bid just appears.
@@ -142,9 +146,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     /**
      * A tile used (in the market or a village): its workers become a new row on the tile, flying from
      * where they were (an outbid bid they leave, or the player's panel). `moved_from` lists the tiles the
-     * moved bids leave, as in bidMade. Your stock loses the workers and gains the workers and tools
-     * produced; resources go onto the destination tile (the tile itself, or Home for a market tile), flying
-     * from the tile that was used.
+     * moved bids leave, as in bidMade. Then what it produced leaves the tile: resources fly to the
+     * destination tile (the tile itself, or Home for a market tile), workers and tools to your panel. Only
+     * you see those: what another player draws is theirs to know.
      */
     async notif_tileActivated(args: {
         tile_id: number, player_id: number, workers: Worker[], moved_from: number[],
@@ -155,22 +159,30 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const ids = new Set(workers.map(w => w.id));
         // Read before the moved bids leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? this.panelOrigin(args.player_id, `.kf_worker[data-kf-color="${workers[0]?.color}"]`);
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${workers[0]?.color}"]`);
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         const inMarket = !!this.market.tile(args.tile_id);
         if (inMarket) { this.market.addUse(args.tile_id, workers); } else { this.villages.addUse(args.tile_id, workers); }
         if (from) {
             await (inMarket ? this.market.flyUse(args.tile_id, from) : this.villages.flyUse(args.tile_id, from));
         }
-        const dest = args.produced?.dest_tile_id, resources = args.produced?.resources ?? [];
-        if (dest != null && resources.length) {
-            const used = dest == args.tile_id ? undefined : document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();
-            await this.villages.addResources(dest, resources, used);
-        }
-        // Your stock is only sent to you.
+        // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            village.workers = [...village.workers.filter(w => !ids.has(w.id)), ...produced.workers];
+            village.workers = village.workers.filter(w => !ids.has(w.id));
+            this.panels.updatePrivateRow();
+        }
+        const used = document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();
+        const dest = args.produced?.dest_tile_id, resources = args.produced?.resources ?? [];
+        if (dest != null && resources.length) {
+            await this.villages.addResources(dest, resources, dest == args.tile_id ? undefined : used);
+        }
+        if (village?.workers && (produced.workers.length || produced.skills.length)) {
+            await this.animations.flyPieces([
+                ...produced.workers.map(w => ({ el: Pieces.workerEl(w.color), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
+                ...produced.skills.map(s => ({ el: Pieces.toolEl(s.type), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
+            ], Pieces.FLYING);
+            village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];
             this.panels.updatePrivateRow();
         }
@@ -178,20 +190,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     /** An outbid bid moved to another tile. For the log only: bidMade or tileActivated, which follows, moves it. */
     async notif_bidMoved(args: { player_id: number, tile_id: number }) {
-    }
-
-    /**
-     * Where something a player gives comes from in their panel: for you, the item in your private
-     * row (`item`, a selector: a worker of a color now; later also tools or resources, e.g. paying
-     * for an activation); for other players, whose stock is private, their avatar.
-     */
-    private panelOrigin(playerId: number, item: string): DOMRect | undefined {
-        const candidates = [
-            document.querySelector(`#overall_player_board_${playerId} .kf_private ${item}`),
-            document.getElementById(`avatarwrap_${playerId}`),
-            document.getElementById(`overall_player_board_${playerId}`),
-        ];
-        return candidates.map(c => c?.getBoundingClientRect()).find(r => r && r.width > 0);
     }
 
     override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {

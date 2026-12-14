@@ -5,6 +5,13 @@ export type AnimationList = (() => Promise<any>)[];
 
 type AnimationManager = InstanceType<typeof BgaAnimations.Manager>;
 
+/** A piece for flyPieces, not on the page yet, and where it goes; without a place to leave or land it doesn't fly. */
+export interface FlyingPiece {
+    el: HTMLElement;
+    from: DOMRect | undefined;
+    to: DOMRect | undefined;
+}
+
 export class MoreAnimations {
 
     private animationManager: AnimationManager;
@@ -93,6 +100,35 @@ export class MoreAnimations {
         ], { duration: Math.min(900, 400 + Math.hypot(dx, dy) * 0.6), easing: 'cubic-bezier(.4,0,.6,1)' });
         await move.finished.catch(() => { /* cancelled: nothing to wait for */ });
         ghost.remove();
+    }
+
+    /**
+     * Flies small pieces, one just after the other, each from its `from` to its `to` (center to center), then
+     * removes them: the caller draws what they become. They fly in front of the page, so a box that scrolls
+     * doesn't cut them off. `transientCssClass` is on each piece while it flies, e.g. for its size.
+     * Resolves at once when animations are off.
+     */
+    async flyPieces(pieces: FlyingPiece[], transientCssClass: string): Promise<void> {
+        if (!this.animationsActive()) {
+            return;
+        }
+        await Promise.all(pieces.map(async ({ el, from, to }, i) => {
+            if (!from || from.width == 0 || !to || to.width == 0) { return; }
+            el.classList.add(transientCssClass);
+            el.setAttribute('aria-hidden', 'true');
+            Object.assign(el.style, { position: 'fixed', zIndex: '10', pointerEvents: 'none' });
+            document.body.appendChild(el);
+            const size = el.getBoundingClientRect().width || to.width;
+            const start = center(from), end = center(to), dx = end.x - start.x, dy = end.y - start.y;
+            Object.assign(el.style, { left: `${start.x - size / 2}px`, top: `${start.y - size / 2}px` });
+            const move = el.animate([
+                { translate: '0 0', scale: '1.3' },
+                // It lands at the size it has there; a larger place (a player's avatar) doesn't make it grow
+                { translate: `${dx}px ${dy}px`, scale: String(Math.min(1, to.width / size)) },
+            ], { duration: Math.min(900, 400 + Math.hypot(dx, dy) * 0.6), delay: i * 100, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
+            await move.finished.catch(() => { /* cancelled: nothing to wait for */ });
+            el.remove();
+        }));
     }
 
     async wait(millis: number): Promise<any> {

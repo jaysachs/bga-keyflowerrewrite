@@ -2,6 +2,7 @@ import { AnimationManager } from "../bgalibs/bga-animations";
 import { DockComponent } from "../components/dock";
 import { MarketComponent } from "../components/market";
 import { PanelsComponent } from "../components/panels";
+import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
 import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
@@ -77,10 +78,12 @@ export class EndOfSeasonState extends BaseState<any> {
         await Promise.all(args.awarded_tiles.map(async ({ lot_id, player_id }) => {
             const used = this.market.usedWorkers(lot_id);
             const uses = this.market.usesElement(lot_id);
+            const leaving = Pieces.workersToPanel(uses, player_id);
+            if (uses) { uses.style.visibility = 'hidden'; }   // they leave the tile
             const bid = this.market.shownBid(lot_id, player_id);
             giveToStock(this.bga, player_id, used);
             await Promise.all([
-                uses ? this.animations.flyAway(uses, workersRect(player_id, used)) : Promise.resolve(),
+                this.animations.flyPieces(leaving, Pieces.FLYING),
                 bid ? this.animations.fadeOut(bid) : Promise.resolve(),
             ]);
         }));
@@ -101,8 +104,7 @@ export class EndOfSeasonState extends BaseState<any> {
         for (const { player_id, tile_ids } of args.tiles_with_workers) {
             for (const id of tile_ids) {
                 const workers = this.villages.usedWorkers(id);
-                const el = this.villages.usesElement(id);
-                if (el) { flights.push(this.animations.flyAway(el, workersRect(player_id, workers))); }
+                flights.push(this.animations.flyPieces(Pieces.workersToPanel(this.villages.usesElement(id), player_id), Pieces.FLYING));
                 giveToStock(this.bga, player_id, workers);
                 this.villages.clearUses(id);
             }
