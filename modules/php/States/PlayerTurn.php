@@ -171,11 +171,8 @@ class PlayerTurn extends AbstractState {
                 'workers' => $activationResult->activatingWorkerGroup->marshal(),
                 // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
                 'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
-                'worker_pmt' => $activationResult->worker_pmt ? $activationResult->worker_pmt->color->marshal() : null,
-                'skill_pmt' => $activationResult->skill_pmt ? $activationResult->skill_pmt->type->marshal() : null,
-                // FIXME: these two fields should be short-lived
-                'worker_pmt_id' => $activationResult->worker_pmt?->id,
-                'skill_pmt_id' => $activationResult->skill_pmt?->id,
+                'worker_pmt' => $activationResult->worker_pmt?->color->marshal(),
+                'skill_pmt' => $activationResult->skill_pmt?->type->marshal(),
                 'produced' => [
                     'workers' => $activationResult->prodResult->workers->marshal(),
                     'resources' => $activationResult->prodResult->resources->marshal(),

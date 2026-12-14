@@ -154,7 +154,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         tile_id: number, player_id: number, workers: WorkerColor[], moved_from: number[],
         produced: { workers: WorkerColor[], resources: ResourceType[], skills: SkillType[], upgrades: number, dest_tile_id: number | null },
         worker_pmt: WorkerColor | null, skill_pmt: SkillType | null,
-        worker_pmt_id: number | null, skill_pmt_id: number | null,
     }) {
         const produced = { workers: args.produced?.workers ?? [], skills: args.produced?.skills ?? [] };
         // Read before the moved bids leave their tiles.
@@ -169,7 +168,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            removeVillageWorkers(village, args.workers, args.moved_from);
+            removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), args.moved_from);
             this.panels.updatePrivateRow();
         }
         const used = document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();
