@@ -127,4 +127,11 @@ enum ActivationReward: string {
             default => false
         };
     }
+
+    public function isWorkerAny(): bool {
+        return match ($this) {
+            self::WORKER_ANY, self::WORKER_ANY_2, self::WORKER_ANY_3 => true,
+            default => false
+        };
+    }
 }

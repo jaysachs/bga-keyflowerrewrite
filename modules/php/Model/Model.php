@@ -515,11 +515,18 @@ class Model {
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["movedBids"], $destTile, $payment->worker, $payment->skill);
+        return new ActivationResult(
+            $tile,
+            $result,
+            $activatingWorkerGroup,
+            $assembled["movedBids"],
+            $destTile,
+            $payment->worker->color ?? WorkerColor::NONE,
+            $payment->skill->type ?? SkillType::NONE);
     }
 
 
-        /** @return array<int,list<int>> lot_id x player_ids */
+    /** @return array<int,list<int>> lot_id x player_ids */
     private function returnLosingBids(): array {
         /** @var array<int,list<int>> lot_id x player_ids */
         $result = [];

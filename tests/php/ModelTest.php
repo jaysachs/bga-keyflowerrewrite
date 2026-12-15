@@ -259,7 +259,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, $pmt->color);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), null), $wg, [], null, $pmt, null), $result);
+        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), null), $wg, [], null, $pmt->color, SkillType::NONE), $result);
     }
 
     public function testActivate_costNotPaid(): void {

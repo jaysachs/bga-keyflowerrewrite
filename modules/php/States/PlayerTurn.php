@@ -156,32 +156,55 @@ class PlayerTurn extends AbstractState {
 
         $model = $this->createModel($active_player_id);
         $requested_resource = $resource_type_reward ? ResourceType::from($resource_type_reward): null;
-        $activationResult = $model->activate($tile_id, $moved_bid_ids, $num_blue ?? 0, $num_red ?? 0, $num_yellow ?? 0, $num_green ?? 0,
+        $activationResult = $model->activate(
+            $tile_id,
+            $moved_bid_ids,
+            $num_blue ?? 0,
+            $num_red ?? 0,
+            $num_yellow ?? 0,
+            $num_green ?? 0,
             $skill_pmt ? SkillType::from($skill_pmt) : SkillType::NONE,
-            $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE, $requested_resource);
+            $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE,
+            $requested_resource
+        );
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);
-
+        $maskedProdResult = $activationResult->maskedProductionResult();
         $this->notify->all(
             'tileActivated',
             '${player_name} activated tile ${tiletype}', [
                 'tile_id' => $tile_id,
-                'tiletype' => $activationResult->tile->type->value,
+                'tiletype' => $activationResult->tile->type->marshal(),
                 'player_id' => $active_player_id,
                 'workers' => $activationResult->activatingWorkerGroup->marshal(),
                 // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
                 'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
-                'worker_pmt' => $activationResult->worker_pmt ? $activationResult->worker_pmt->color->marshal() : null,
-                'skill_pmt' => $activationResult->skill_pmt ? $activationResult->skill_pmt->type->marshal() : null,
-                // FIXME: these two fields should be short-lived
-                'worker_pmt_id' => $activationResult->worker_pmt?->id,
-                'skill_pmt_id' => $activationResult->skill_pmt?->id,
+
+                // PRIVACY: hidden to other players if not a fixed color
+                'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
+                // PRIVACY: hidden to other players if not a fixed type
+                'skill_pmt' => $activationResult->maskedSkillPayment()->marshal(),
                 'produced' => [
-                    'workers' => $activationResult->prodResult->workers->marshal(),
-                    'resources' => $activationResult->prodResult->resources->marshal(),
-                    'skills' => $activationResult->prodResult->skills->marshal(),
-                    'upgrades' => $activationResult->prodResult->upgrades,
+                    // PRIVACY: hidden to other players if not a fixed color
+                    'workers' => $maskedProdResult->workers->marshal(),
+                    // always public
+                    'resources' => $maskedProdResult->resources->marshal(),
+                    // PRIVACY: hidden to other players
+                    'skills' => $maskedProdResult->skills->marshal(),
+                    // where produced resources go (either activated tile or home tile)
                     'dest_tile_id' => $activationResult->destTile?->tile_id
+                ],
+                "_private" => [
+                    $active_player_id => [
+                        'worker_pmt' => $activationResult->worker_pmt->marshal(),
+                        'skill_pmt' => $activationResult->skill_pmt->marshal(),
+                        'produced' => [
+                            'workers' => $activationResult->prodResult->workers->marshal(),
+                            'resources' => $activationResult->prodResult->resources->marshal(),
+                            'skills' => $activationResult->prodResult->skills->marshal(),
+                            'dest_tile_id' => $activationResult->destTile?->tile_id
+                        ],
+                    ]
                 ]
             ]);
         if ($activationResult->prodResult->upgrades > 0) {

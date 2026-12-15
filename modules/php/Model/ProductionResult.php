@@ -34,15 +34,31 @@ class ProductionResult {
      * @param int|null $upgrades
      */
     public function __construct(
-        public readonly WorkerGroup $workers, // = new WorkerGroup(),
+        public readonly WorkerGroup $workers,
         public readonly ResourceSet $resources,
         public readonly SkillSet $skills,
         public readonly ?int $upgrades) {
-            // TODO: keep this validation?
-            $specified = ($workers->isEmpty() ? 0 : 1) + ($resources->isEmpty() ? 0 : 1) + ($skills->isEmpty() ? 0 : 1) + ($upgrades !== null ? 1 : 0);
-            if ($specified != 1) {
-                throw new InvalidArgumentException("must specify exactly one of workers, resources, skills, and upgrades");
-            }
+        // TODO: keep this validation?
+        $specified = ($workers->isEmpty() ? 0 : 1) + ($resources->isEmpty() ? 0 : 1) + ($skills->isEmpty() ? 0 : 1) + ($upgrades !== null ? 1 : 0);
+        if ($specified != 1) {
+            throw new InvalidArgumentException("must specify exactly one of workers, resources, skills, and upgrades");
         }
+    }
 
+    public function masked(ActivationReward $reward): ProductionResult {
+        $skills = $this->skills;
+        if ($reward->isSkill()) {
+            $skills = SkillSet::of(...array_map(fn ($s) => new Skill($s->id, SkillType::ANY), $skills->allItems()));
+        }
+        $workers = $this->workers;
+        if ($reward->isWorkerAny()) {
+            $workers = WorkerGroup::of(...array_map(fn ($w) => new Worker($w->id, WorkerColor::ANY), $workers->allItems()));
+        }
+        return new ProductionResult(
+            $workers,
+            $this->resources,
+            $skills,
+            $this->upgrades
+        );
+    }
 }

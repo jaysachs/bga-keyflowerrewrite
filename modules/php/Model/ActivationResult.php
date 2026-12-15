@@ -32,13 +32,24 @@ class ActivationResult {
      * @param VillageTile|MarketLot $tile
      * @param list<MovedBid> $movedBids
      */
-    public function __construct(
-        public readonly mixed $tile,
+    public function __construct(public readonly mixed $tile,
         public readonly ProductionResult $prodResult,
         public readonly WorkerGroup $activatingWorkerGroup,
         public readonly array $movedBids,
         public readonly ?VillageTile $destTile,
-        public readonly ?Worker $worker_pmt = null,
-        public readonly ?Skill $skill_pmt = null,
+        public readonly WorkerColor $worker_pmt = WorkerColor::NONE,
+        public readonly SkillType $skill_pmt = SkillType::NONE,
     ) {}
+
+    public function maskedWorkerPayment(): WorkerColor {
+        return $this->tile->type->activationWorkerCost();
+    }
+
+    public function maskedSkillPayment(): SkillType {
+        return $this->tile->type->activationSkillCost();
+    }
+
+    public function maskedProductionResult(): ProductionResult {
+        return $this->prodResult->masked($this->tile->type->activationReward());
+    }
 }
