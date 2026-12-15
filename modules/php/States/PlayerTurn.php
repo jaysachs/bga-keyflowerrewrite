@@ -179,22 +179,18 @@ class PlayerTurn extends AbstractState {
                 'workers' => $activationResult->activatingWorkerGroup->marshal(),
                 // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
                 'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
-
-                // PRIVACY: hidden to other players if not a fixed color
                 'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
-                // PRIVACY: hidden to other players if not a fixed type
                 'skill_pmt' => $activationResult->maskedSkillPayment()->marshal(),
                 'produced' => [
-                    // PRIVACY: hidden to other players if not a fixed color
                     'workers' => $maskedProdResult->workers->marshal(),
                     // always public
                     'resources' => $maskedProdResult->resources->marshal(),
-                    // PRIVACY: hidden to other players
                     'skills' => $maskedProdResult->skills->marshal(),
                     // where produced resources go (either activated tile or home tile)
                     'dest_tile_id' => $activationResult->destTile?->tile_id
                 ],
                 "_private" => [
+                    // Active player gets full information
                     $active_player_id => [
                         'worker_pmt' => $activationResult->worker_pmt->marshal(),
                         'skill_pmt' => $activationResult->skill_pmt->marshal(),
