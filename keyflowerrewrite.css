@@ -3,18 +3,18 @@
  */
 
 /*
- * Background: a light handmade paper instead of BGA's wood, so the page takes its look from the
- * game's world (the mockup's light background, made greyer). BGA's guidelines ask for "a subtle
- * playing mat look", texture over flat colors and "a touch of blur", never reducing the visibility
- * of components. Three layers, all generated (no image files): soft large-scale mottling, a fine
- * grain, and the page gently darker towards the window's edges. BGA puts its wood on html.
+ * Background: a watercolor wash in the cool light grey of Keyflower's box (its sky and border),
+ * instead of BGA's wood, so the page takes its look from the game's world and the illustrations'
+ * style. BGA's guidelines ask for "a subtle playing mat look", texture over flat colors and "a
+ * touch of blur", never reducing the visibility of components. Two layers: a fine paper grain
+ * (generated), over a seamless 2000x1000 watercolor tile painted by Daniel. BGA puts its wood on
+ * html.
  */
 html {
     background:
-        radial-gradient(ellipse at center, transparent 55%, rgb(60 58 52 / 0.10) 100%) fixed,
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.34  0 0 0 0 0.3  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.4  0 0 0 0 0.36  0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-        #f1f0ec;
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32  0 0 0 0 0.34  0 0 0 0 0.37  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        url("img/drawings/background.webp") 0 0 / 2000px 1000px,
+        #e2e7e8;
 }
 
 /* No drop shadows on BGA's boxes (player panels, status bar, avatars, the sections under the game) */
