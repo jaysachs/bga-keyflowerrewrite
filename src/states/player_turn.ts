@@ -11,7 +11,6 @@ import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
 import { playingPlayerId } from "../libs/players";
-import { removeVillageWorkers } from "../libs/villagedata";
 
 /** What the active player may bid on one market tile (PlayerTurn args, in market order). */
 interface BidInfo {
@@ -138,9 +137,22 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            removeVillageWorkers(village, args.bid, args.moved_from);
+            this.removeVillageWorkers(args.player_id, village, args.bid, args.moved_from);
             this.panels.updatePrivateRow();   // your workers' counts
         }
+    }
+
+
+    private removeVillageWorkers(playerId: number, village: Village, workers: WorkerColor[], moved_bid_tile_ids: number[]) {
+        const moved = moved_bid_tile_ids.flatMap(t => this.market.bidWorkers(t, playerId));
+        workers.forEach(w => {
+            if (moved.indexOf(w) < 0) {
+                const i = village.workers.indexOf(w);
+                if (i >= 0) {
+                    village.workers.splice(i, 1);
+                }
+            }
+        })
     }
 
     /**
@@ -168,7 +180,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), args.moved_from);
+            this.removeVillageWorkers(args.player_id, village, args.workers.concat(args.worker_pmt ?? []), args.moved_from);
             const i = village.skills.indexOf(args.skill_pmt);
             if (i >= 0) {
                 village.skills.splice(i, 1);
