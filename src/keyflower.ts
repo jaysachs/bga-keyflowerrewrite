@@ -23,7 +23,6 @@ import { Announcer, isArchive, logWords } from "./libs/announcer";
 import { PlayerTurnState } from "./states/player_turn";
 import { EndOfSeasonState, PlaceWonTilesState, SelectBoatState, TurnOrderAndUnloadBoatsState } from "./states/end_of_season";
 import { SeasonSetupState } from "./states/season_setup";
-import { IDS, View } from "./view";
 import { playingPlayerId } from "./libs/players";
 
 /** Our own drawings. BGA preloads only the images directly in img/, so these are preloaded by name. */

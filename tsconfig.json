@@ -1,24 +1,39 @@
 {
     "compilerOptions": {
-        // "pretty": false,
-        // For some reason, setting true compiles but causing loading issues
-        //   "strict": false,
-        // "downlevelIteration": true,
 
-        "strictNullChecks": true,
+        "strict": true,
+
+        // These are enabled with "strict": true
+        //
+        // "alwaysStrict": true,
+        // "noImplicitAny": true,
+        // "noImplicitThis": true,
+        // "strictBindCallApply": true,
+        // "strictBuiltinIteratorReturn": true,
+        // "strictFunctionTypes": true,
+        // "strictNullChecks": true,
+        // "strictPropertyInitialization": true,
+        // "useUnknownInCatchVariables": true,
+
+        // other compiler checks
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false,
         "exactOptionalPropertyTypes": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
         "noImplicitReturns": true,
         "noPropertyAccessFromIndexSignature": true,
-        "noFallthroughCasesInSwitch": true,
         "noUncheckedIndexedAccess": true,
-        "noImplicitOverride": true,
-        "noImplicitThis": true,
+        "noUnusedLocals": true,
+
+        // this is annoying when true in the presence of overrides
+        // "noUnusedParameters": true,
+
         "target": "ES2020",
         "module": "ES2022",
         "moduleResolution": "bundler",
         "lib": ["dom", "esnext"],
         "sourceMap": false,
-        "strict": false,
         "types": []
     },
     "include": [

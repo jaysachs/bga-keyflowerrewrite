@@ -8,12 +8,12 @@ export function activePlayersChanged(): void {
     document.dispatchEvent(new CustomEvent(ACTIVE_PLAYERS_CHANGED));
 }
 
-export abstract class BaseState<T> implements StateClass<T> {
+export abstract class BaseState<T> implements StateClass<T | null> {
     constructor(protected bga: Bga<KFPlayer, KFGameDatas>,
         protected readonly animationManager: AnimationManager) {
     }
 
-    public args: T;
+    public args: T | null = null;
 
     public onEnteringState(args: T, isCurrentPlayerActive: boolean) { }
 
