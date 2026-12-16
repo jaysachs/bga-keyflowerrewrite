@@ -32,8 +32,7 @@ class BidResult {
      * @param list<MovedBid> $movedBids
      */
     public function __construct(
-        public readonly WorkerGroup $resultingBid,
-        public readonly WorkerGroup $newlyBid,
+        public readonly WorkerGroup $bid,
         public readonly int $bidTileId,
         public readonly array $movedBids
     ) {}

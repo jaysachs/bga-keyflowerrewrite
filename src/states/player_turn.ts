@@ -118,7 +118,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * Workers added to a bid; moved outbid workers come with them. `moved_from` lists the tiles the
      * moved groups leave: they're taken off there here, so everything happens in this one notification.
      */
-    async notif_bidMade(args: { player_id: number, marketlot_id: number, full_bid: WorkerColor[], bid_from_stock: WorkerColor[], moved_from: number[] }) {
+    async notif_bidMade(args: { player_id: number, marketlot_id: number, bid: WorkerColor[], moved_from: number[] }) {
         // Your bid is now on the tile: stop showing it as pending, or it's counted twice
         // until the turn moves on.
         if (args.player_id == playingPlayerId(this.bga)) {
@@ -127,9 +127,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // The bid flies to its tile from where a moved group was drawn, or, with workers from
         // stock only, from the player's panel. Read before the moved groups leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.full_bid[0]}"]`);
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]}"]`);
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
-        this.market.addToBid(args.marketlot_id, args.player_id, args.bid_from_stock);
+        this.market.addToBid(args.marketlot_id, args.player_id, args.bid);
         // Without any visible origin (no panel shown) the bid just appears.
         if (from) {
             await this.market.flyBid(args.marketlot_id, args.player_id, from);
@@ -137,17 +137,20 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            this.removeVillageWorkers(village, args.bid_from_stock);
+            this.removeVillageWorkers(args.player_id, village, args.bid, args.moved_from);
             this.panels.updatePrivateRow();   // your workers' counts
         }
     }
 
 
-    private removeVillageWorkers(village: Village, workers: WorkerColor[]) {
+    private removeVillageWorkers(playerId: number, village: Village, workers: WorkerColor[], moved_bid_tile_ids: number[]) {
+        const moved = moved_bid_tile_ids.flatMap(t => this.market.bidWorkers(t, playerId));
         workers.forEach(w => {
-            const i = village.workers.indexOf(w);
-            if (i >= 0) {
-                village.workers.splice(i, 1);
+            if (moved.indexOf(w) < 0) {
+                const i = village.workers.indexOf(w);
+                if (i >= 0) {
+                    village.workers.splice(i, 1);
+                }
             }
         })
     }
@@ -160,7 +163,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * you see those: what another player draws is theirs to know.
      */
     async notif_tileActivated(args: {
-        tile_id: number, player_id: number, workers: WorkerColor[], from_stock: WorkerColor[], moved_from: number[],
+        tile_id: number, player_id: number, workers: WorkerColor[], moved_from: number[],
         produced: { workers: WorkerColor[], resources: ResourceType[], skills: SkillType[], upgrades: number, dest_tile_id: number | null },
         worker_pmt: WorkerColor | null, skill_pmt: SkillType | null,
     }) {
@@ -177,7 +180,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            this.removeVillageWorkers(village, args.from_stock.concat(args.worker_pmt ?? []));
+            this.removeVillageWorkers(args.player_id, village, args.workers.concat(args.worker_pmt ?? []), args.moved_from);
             const i = village.skills.indexOf(args.skill_pmt);
             if (i >= 0) {
                 village.skills.splice(i, 1);

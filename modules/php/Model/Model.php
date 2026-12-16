@@ -178,7 +178,7 @@ class Model {
 
     /**
      * @param array<int,int> $moved_bid_ids
-     * @return array{fullGroup:WorkerGroup,newlyAdded:WorkerGroup,movedBids:list<MovedBid>}
+     * @return array{group:WorkerGroup,movedBids:list<MovedBid>}
      */
     private function assembleValidatedWorkerGroup(array $moved_bid_ids, int $numBlue, int $numRed, int $numYellow, int $numGreen): array {
         if (count(array_unique($moved_bid_ids)) != count($moved_bid_ids)) {
@@ -216,23 +216,20 @@ class Model {
             throw new InvalidArgumentException("no workers bid from stock, no bids moved");
         }
 
-        $newlyAdded = new WorkerGroup();
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::BLUE, $numBlue));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::RED, $numRed));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::YELLOW, $numYellow));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::GREEN, $numGreen));
-        if ($newlyAdded->size() < $numWorkersFromStock) {
+        $group = new WorkerGroup();
+        $group->addGroup($this->village()->takeWorkersFromStock(WorkerColor::BLUE, $numBlue));
+        $group->addGroup($this->village()->takeWorkersFromStock(WorkerColor::RED, $numRed));
+        $group->addGroup($this->village()->takeWorkersFromStock(WorkerColor::YELLOW, $numYellow));
+        $group->addGroup($this->village()->takeWorkersFromStock(WorkerColor::GREEN, $numGreen));
+        if ($group->size() < $numWorkersFromStock) {
             throw new InvalidArgumentException("Insufficent workers from hand");
         }
-
-        $resultingBid = WorkerGroup::of(...$newlyAdded->allItems());
         foreach ($moved as $movedBid) {
-            $resultingBid->addGroup($movedBid->bid);
+            $group->addGroup($movedBid->bid);
         }
 
         return [
-            "fullGroup" => $resultingBid,
-            "newlyAdded" => $newlyAdded,
+            "group" => $group,
             "movedBids" => $moved,
         ];
 
@@ -269,13 +266,13 @@ class Model {
         $numGreen = $workerColor == WorkerColor::GREEN ? $numWorkersFromStock : 0;
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
 
-        $fullBid = $assembled["fullGroup"];
-        $lot->bid($this->activePlayerId, $fullBid);
+        $newBid = $assembled["group"];
+        $lot->bid($this->activePlayerId, $newBid);
 
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new BidResult($fullBid, $assembled["newlyAdded"], $lot->tile_id, $assembled["movedBids"]);
+        return new BidResult($newBid, $lot->tile_id, $assembled["movedBids"]);
     }
 
     /**
@@ -473,7 +470,7 @@ class Model {
         }
 
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
-        $activatingWorkerGroup = $assembled["fullGroup"];
+        $activatingWorkerGroup = $assembled["group"];
 
         $currentColor = $tile->requiredColor();
         if ($currentColor->isConcrete()) {
@@ -518,7 +515,7 @@ class Model {
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["newlyAdded"], $assembled["movedBids"], $destTile, $payment->worker, $payment->skill);
+        return new ActivationResult($tile, $result, $activatingWorkerGroup, $assembled["movedBids"], $destTile, $payment->worker, $payment->skill);
     }
 
 
