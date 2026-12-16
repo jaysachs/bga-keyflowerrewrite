@@ -231,7 +231,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
             return { playerId: b.player_id, color: b.workers[0]!.color, num: b.workers.length + added, outbid: i > 0, moving: mine && moving, added };
         });
         if (pending && !bids.some(b => b.player_id == me)) {
-            shown.push({ playerId: me, color: pending.color, num: pending.num, outbid: false, moving: false, added: pending.num });
+            shown.push({ playerId: me!, color: pending.color, num: pending.num, outbid: false, moving: false, added: pending.num });
         }
         return shown;
     }

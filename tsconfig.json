@@ -5,8 +5,8 @@
         //   "strict": false,
         // "downlevelIteration": true,
 
-        // "strictNullChecks": true,
-        // "exactOptionalPropertyTypes": true,
+        "strictNullChecks": true,
+        "exactOptionalPropertyTypes": true,
         "noImplicitReturns": true,
         "noPropertyAccessFromIndexSignature": true,
         "noFallthroughCasesInSwitch": true,

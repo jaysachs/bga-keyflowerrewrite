@@ -13,7 +13,7 @@ export abstract class BaseState<T> implements StateClass<T> {
         protected readonly animationManager: AnimationManager) {
     }
 
-    public args: T|null;
+    public args: T;
 
     public onEnteringState(args: T, isCurrentPlayerActive: boolean) { }
 
