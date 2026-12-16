@@ -267,7 +267,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private placed(args: TilePlacedNotif) {
-        if (this.updatePlacementsIfMine(args)) { return; }
+        if (this.updatePlacementsIfMine(args)) { return Promise.resolve(); }
         return this.villages.showPlaced(args.player_id, { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] });
     }
 
