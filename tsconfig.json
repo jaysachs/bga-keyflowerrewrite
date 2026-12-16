@@ -1,23 +1,23 @@
 {
-    // "rootDir": ".",
     "compilerOptions": {
         // "pretty": false,
         // For some reason, setting true compiles but causing loading issues
-        // "strict": false,
-        // "strictNullChecks": true,
-        // "noImplicitReturns": true,
-        // "exactOptionalPropertyTypes": true,
-        // "noPropertyAccessFromIndexSignature": true,
-        // "noFallthroughCasesInSwitch": true,
-        // "noUncheckedIndexedAccess": true,
+        //   "strict": false,
         // "downlevelIteration": true,
 
+        // "strictNullChecks": true,
+        // "exactOptionalPropertyTypes": true,
+        "noImplicitReturns": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedIndexedAccess": true,
+        "noImplicitOverride": true,
+        "noImplicitThis": true,
         "target": "ES2020",
         "module": "ES2022",
         "moduleResolution": "bundler",
         "lib": ["dom", "esnext"],
         "sourceMap": false,
-        //"rootDir": "src",
         "strict": false,
         "types": []
     },
