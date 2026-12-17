@@ -218,7 +218,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     async notif_bidMoved(args: { player_id: number, tile_id: number }) {
     }
 
-    override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
+    override onLeavingState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean): void {
         this.market.removeHandler(this.onTile);
         this.villages.removeHandler(this.onVillageTile);
         this.market.setSelectable([]);
@@ -227,7 +227,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.villages.setSelectable([]);
         this.villages.setSelected(null);
         document.getElementById('page-title')?.classList.remove('kf_picking');
-        this.args = null;
         this.pick = null;
     }
 
@@ -318,7 +317,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.worker_cost === 'any') {
             return p?.payWith && (COLORS as string[]).includes(p.payWith) ? p.payWith as WorkerColor : null;
         }
-        return info.worker_cost;
+        return info.worker_cost ?? null;
     }
 
     /** The tool a use's cost asks for (a fixed one, or the one chosen for "any tool"). */
@@ -326,7 +325,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.skill_cost === 'any') {
             return p?.payWith && (SKILLS as string[]).includes(p.payWith) ? p.payWith as SkillType : null;
         }
-        return info.skill_cost;
+        return info.skill_cost ?? null;
     }
 
     /** Whether you have what the use costs. */
@@ -367,7 +366,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private needsResource(tileId: number): boolean {
-        return this.useInfo(tileId)?.reward?.chooseable_resources > 0;
+        return (this.useInfo(tileId)?.reward?.chooseable_resources ?? 0) > 0;
     }
 
     // --- choosing a bid or use ---
@@ -666,7 +665,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     /** The action for the pick, and its arguments. */
-    private action(p: Pick): [string, Record<string, string | number>] {
+    private action(p: Pick): [string, Record<string, string | number | null>] {
         if (p.mode == 'bid') {
             return ['actBid', {
                 market_tile_id: p.tileId,
@@ -677,7 +676,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.useInfo(p.tileId)!;
-        const args: Record<string, string | number> = {
+        const args: Record<string, string | number | null> = {
             tile_id: p.tileId,
             moved_bid_ids: p.moved.join(','),
             worker_pmt: this.costWorker(info, p),

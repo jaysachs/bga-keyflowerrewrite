@@ -121,7 +121,6 @@ type SelectBoatStateArgs = { available_boat_ids: number[] };
  */
 export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
 
-    private chosen: Boat | null = null;
     private onBoat = (boat: Boat) => this.choose(boat);
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
@@ -142,11 +141,9 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
         this.dock.removeHandler(this.onBoat);
         this.dock.setSelectable([]);
         this.dock.setSelected(null);
-        this.chosen = null;
     }
 
     private choose(boat: Boat): void {
-        this.chosen = boat;
         this.dock.setSelected(boat.id);
         this.bga.statusBar.setTitle(_('Take ${boat}'), { boat: this.translations.tileName(boat.boattype) });
         this.bga.statusBar.removeActionButtons();
@@ -155,7 +152,6 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
     }
 
     private cancel(): void {
-        this.chosen = null;
         this.dock.setSelected(null);
         const gs = this.bga.gameui.gamedatas.gamestate as any;
         this.bga.statusBar.setTitle(gs.descriptionmyturn ?? '', gs.args);
@@ -265,7 +261,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private placed(args: TilePlacedNotif) {
-        if (this.updatePlacementsIfMine(args)) { return; }
+        if (this.updatePlacementsIfMine(args)) { return Promise.resolve(); }
         return this.villages.showPlaced(args.player_id, { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] });
     }
 
