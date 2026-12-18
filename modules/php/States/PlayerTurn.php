@@ -169,7 +169,6 @@ class PlayerTurn extends AbstractState {
         );
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);
-        $maskedProdResult = $activationResult->maskedProductionResult();
         $this->notify->all(
             'tileActivated',
             '${player_name} activated tile ${tiletype}', [
@@ -182,10 +181,10 @@ class PlayerTurn extends AbstractState {
                 'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
                 'skill_pmt' => $activationResult->maskedSkillPayment()->marshal(),
                 'produced' => [
-                    'workers' => $maskedProdResult->workers->marshal(),
+                    'workers' => $activationResult->maskedWorkersMarshaled(),
                     // always public
-                    'resources' => $maskedProdResult->resources->marshal(),
-                    'skills' => $maskedProdResult->skills->marshal(),
+                    'resources' => $activationResult->resources->marshal(),
+                    'skills' => $activationResult->maskedSkillsMarshaled(),
                     // where produced resources go (either activated tile or home tile)
                     'dest_tile_id' => $activationResult->destTile?->tile_id
                 ],
@@ -195,20 +194,15 @@ class PlayerTurn extends AbstractState {
                         'worker_pmt' => $activationResult->worker_pmt->marshal(),
                         'skill_pmt' => $activationResult->skill_pmt->marshal(),
                         'produced' => [
-                            'workers' => $activationResult->prodResult->workers->marshal(),
-                            'resources' => $activationResult->prodResult->resources->marshal(),
-                            'skills' => $activationResult->prodResult->skills->marshal(),
+                            'workers' => $activationResult->workers->marshal(),
+                            'resources' => $activationResult->resources->marshal(),
+                            'skills' => $activationResult->skills->marshal(),
                             'dest_tile_id' => $activationResult->destTile?->tile_id
                         ],
                     ]
                 ]
             ]);
-        if ($activationResult->prodResult->upgrades > 0) {
-            // FIXME: transition to upgrade state
-            return null;
-        } else {
-            return NextPlayer::class;
-        }
+        return NextPlayer::class;
     }
 
     /** @param list<MovedBid> $movedBids */

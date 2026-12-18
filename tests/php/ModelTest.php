@@ -153,7 +153,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 0, 1, 1, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), null), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
     }
 
     public function testActivate_boat4b_failsIfFirstWorkers(): void {
@@ -178,7 +178,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), null), $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ActivationResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_resourcesFromOwnVillage(): void {
@@ -191,7 +191,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($tile, new ProductionResult(new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), null), $wg, [], $tile), $result);
+        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $tile), $result);
     }
 
     public function testActivate_resourcesFromOtherVillage(): void {
@@ -204,7 +204,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($tile, new ProductionResult(new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), null), $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_emptyLot(): void {
@@ -216,7 +216,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), null), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
     }
 
     public function testActivate_matchesColor(): void {
@@ -229,7 +229,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), null), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
     }
 
     public function testActivate_doesNotMatchBidColor(): void {
@@ -259,7 +259,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, $pmt->color);
 
-        $this->assertEquals(new ActivationResult($lot1, new ProductionResult(WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), null), $wg, [], null, $pmt->color, SkillType::NONE), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, [], null, $pmt->color, SkillType::NONE), $result);
     }
 
     public function testActivate_costNotPaid(): void {

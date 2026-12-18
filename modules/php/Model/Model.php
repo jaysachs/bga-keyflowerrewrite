@@ -315,7 +315,8 @@ class Model {
         return new ActivationPayment($worker, $skill);
     }
 
-    private function takeActivationRewards(ActivationReward $rewardType, ?ResourceType $requested): ProductionResult {
+    /** @return array{resources:ResourceSet,workers:WorkerGroup,skills:SkillSet} */
+    private function takeActivationRewards(ActivationReward $rewardType, ?ResourceType $requested): array {
         $skills = new SkillSet();
         $resources = new ResourceSet();
         $workers = new WorkerGroup();
@@ -430,7 +431,11 @@ class Model {
         if ($requested) {
             throw new InvalidArgumentException("cannot specify a resource type");
         }
-        return new ProductionResult($workers, $resources, $skills, $upgrades);
+        return [
+            "workers" => $workers,
+            "resources" => $resources,
+            "skills" => $skills
+        ];
     }
 
     /**
@@ -493,7 +498,7 @@ class Model {
         // TODO: consider that AllGameData is not that different from Model ... except that it doesnt' persist.
         //       that's an interesting avenue to explore.
         $destTile = null;
-        if (!$result->resources->isEmpty()) {
+        if (!$result["resources"]->isEmpty()) {
             if ($tile instanceof VillageTile) {
                 if ($owningPlayerId === $this->activePlayerId) {
                     $destTile = $tile;
@@ -503,13 +508,13 @@ class Model {
             } else {
                 $destTile = $this->village()->homeTile();
             }
-            foreach ($result->resources->allItems() as $resource) {
+            foreach ($result["resources"]->allItems() as $resource) {
                 $destTile->addResource($resource);
             }
-        } else if (!$result->skills->isEmpty()) {
-            $this->village()->skills()->addSet($result->skills);
-        } else if (!$result->workers->isEmpty()) {
-            $this->village()->addWorkerGroup($result->workers);
+        } else if (!$result["skills"]->isEmpty()) {
+            $this->village()->skills()->addSet($result["skills"]);
+        } else if (!$result["workers"]->isEmpty()) {
+            $this->village()->addWorkerGroup($result["workers"]);
         }
 
         $this->allData()->playerPassCount = 0;
@@ -517,7 +522,9 @@ class Model {
 
         return new ActivationResult(
             $tile,
-            $result,
+            $result["workers"],
+            $result["resources"],
+            $result["skills"],
             $activatingWorkerGroup,
             $assembled["movedBids"],
             $destTile,

@@ -33,7 +33,9 @@ class ActivationResult {
      * @param list<MovedBid> $movedBids
      */
     public function __construct(public readonly mixed $tile,
-        public readonly ProductionResult $prodResult,
+        public readonly WorkerGroup $workers,
+        public readonly ResourceSet $resources,
+        public readonly SkillSet $skills,
         public readonly WorkerGroup $activatingWorkerGroup,
         public readonly array $movedBids,
         public readonly ?VillageTile $destTile,
@@ -51,7 +53,21 @@ class ActivationResult {
         return $st->isConcrete() ? SkillType::ANY : $st;
     }
 
-    public function maskedProductionResult(): ProductionResult {
-        return $this->prodResult->masked($this->tile->type->activationReward());
+    /** @return list<string|null> */
+    public function maskedWorkersMarshaled(): array {
+        $reward = $this->tile->type->activationReward();
+        if ($reward->isWorkerAny()) {
+            return array_fill(0, $this->workers->size(), WorkerColor::ANY->marshal());
+        }
+        return $this->workers->marshal();
+    }
+
+    /** @return list<string|null> */
+    public function maskedSkillsMarshaled(): array {
+        $reward = $this->tile->type->activationReward();
+        if ($reward->isSkill()) {
+            return array_fill(0, $this->skills->size(), SkillType::ANY->marshal());
+        }
+        return $this->skills->marshal();
     }
 }
