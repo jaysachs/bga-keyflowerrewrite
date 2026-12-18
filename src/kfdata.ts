@@ -99,10 +99,10 @@ export interface KFGameDatas extends Gamedatas<KFPlayer> {
     greenCount: number;
     tile_edges: Record<TileType,EdgeType[]>;
     translations: {
-        tiles:  Record<TileType,string>;
-        resources: Record<ResourceType,string>;
-        skills: Record<SkillType,string>;
-        colors: Record<WorkerColor,string>;
-        seasons: Record<Season,string>;
+        tiles:  { [Key in TileType]?: string }
+        resources: { [Key in ResourceType]?: string };
+        skills: { [Key in SkillType]?: string };
+        colors: { [Key in WorkerColor]?: string };
+        seasons: { [Key in Season]?: string };
     }
 }

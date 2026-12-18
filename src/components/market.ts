@@ -228,10 +228,10 @@ export class MarketComponent extends BaseComponent<MarketLot> {
             const mine = b.player_id == me;
             // Your pending workers on a tile you already bid on are added to that bid.
             const added = mine && pending ? pending.num : 0;
-            return { playerId: b.player_id, color: b.workers[0], num: b.workers.length + added, outbid: i > 0, moving: mine && moving, added };
+            return { playerId: b.player_id, color: b.workers[0]!, num: b.workers.length + added, outbid: i > 0, moving: mine && moving, added: 0 };
         });
         if (pending && !bids.some(b => b.player_id == me)) {
-            shown.push({ playerId: me, color: pending.color, num: pending.num, outbid: false, moving: false, added: pending.num });
+            shown.push({ playerId: me!, color: pending.color, num: pending.num, outbid: false, moving: false, added: pending.num });
         }
         return shown;
     }

@@ -9,7 +9,13 @@ import { TileDescription, tileDescriptions } from "./tiledescs";
  */
 export class TranslationComponent {
 
-    private translations: KFGameDatas['translations'];
+    private translations: KFGameDatas['translations'] = {
+        tiles: {},
+        resources: {},
+        skills: {},
+        colors: {},
+        seasons: {}
+    };
 
     public setup(translations: KFGameDatas['translations']): void {
         this.translations = translations;
