@@ -1,4 +1,4 @@
-import { Boat, KFGameDatas, KFPlayer, SkillType, WorkerColor } from "../kfdata";
+import { Boat, KFGameDatas, KFPlayer, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";

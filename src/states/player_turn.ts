@@ -153,9 +153,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                 moved_workers.splice(j, 1);
             }
             else {
-                const i = village.workers.indexOf(w);
+                const i = village.workers!.indexOf(w);
                 if (i >= 0) {
-                    village.workers.splice(i, 1);
+                    village.workers!.splice(i, 1);
                 } else {
                     console.error(`Could not find worker ${w} in village`);
                 }
@@ -192,9 +192,11 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
             this.removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), moved_workers);
-            const i = village.skills.indexOf(args.skill_pmt);
-            if (i >= 0) {
-                village.skills.splice(i, 1);
+            if (args.skill_pmt) {
+                const i = village.skills!.indexOf(args.skill_pmt);
+                if (i >= 0) {
+                    village.skills!.splice(i, 1);
+                }
             }
             this.panels.updatePrivateRow();
         }

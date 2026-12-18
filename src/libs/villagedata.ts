@@ -1,4 +1,4 @@
-import { StockTile, Village, VillageTile, WorkerColor } from "../kfdata";
+import { StockTile, Village, VillageTile } from "../kfdata";
 import { RowCol } from "../rowcol";
 
 /**
