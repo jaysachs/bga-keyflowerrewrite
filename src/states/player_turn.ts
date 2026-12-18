@@ -118,7 +118,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * Workers added to a bid; moved outbid workers come with them. `moved_from` lists the tiles the
      * moved groups leave: they're taken off there here, so everything happens in this one notification.
      */
-    async notif_bidMade(args: { player_id: number, marketlot_id: number, bid: WorkerColor[], moved_from: number[] }) {
+    async notif_bidMade(args: { player_id: number, marketlot_id: number, full_bid: WorkerColor[], bid_from_stock: WorkerColor[], moved_from: number[] }) {
         // Your bid is now on the tile: stop showing it as pending, or it's counted twice
         // until the turn moves on.
         if (args.player_id == playingPlayerId(this.bga)) {
@@ -128,11 +128,9 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // The bid flies to its tile from where a moved group was drawn, or, with workers from
         // stock only, from the player's panel. Read before the moved groups leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]}"]`);
-        const moved_workers = args.moved_from.flatMap(t => this.market.bidWorkers(t, args.player_id));
-
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.full_bid[0]}"]`);
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
-        this.market.addToBid(args.marketlot_id, args.player_id, args.bid);
+        this.market.addToBid(args.marketlot_id, args.player_id, args.full_bid);
         // Without any visible origin (no panel shown) the bid just appears.
         if (from) {
             await this.market.flyBid(args.marketlot_id, args.player_id, from);
@@ -140,25 +138,16 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            this.removeVillageWorkers(village, args.bid, moved_workers);
+            this.removeVillageWorkers(village, args.bid_from_stock);
             this.panels.updatePrivateRow();   // your workers' counts
         }
     }
 
-
-    private removeVillageWorkers(village: Village, workers: WorkerColor[], moved_workers: WorkerColor[]) {
-        workers.forEach(w => {
-            const j = moved_workers.indexOf(w);
-            if (j >= 0) {
-                moved_workers.splice(j, 1);
-            }
-            else {
-                const i = village.workers!.indexOf(w);
-                if (i >= 0) {
-                    village.workers!.splice(i, 1);
-                } else {
-                    console.error(`Could not find worker ${w} in village`);
-                }
+    private removeVillageWorkers(village: Village, workersToRemove: WorkerColor[]) {
+        workersToRemove.forEach(w => {
+            const i = village.workers!.indexOf(w);
+            if (i >= 0) {
+                village.workers!.splice(i, 1);
             }
         })
     }
@@ -171,7 +160,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * you see those: what another player draws is theirs to know.
      */
     async notif_tileActivated(args: {
-        tile_id: number, player_id: number, workers: WorkerColor[], moved_from: number[],
+        tile_id: number, player_id: number, workers: WorkerColor[], from_stock: WorkerColor[], moved_from: number[],
         produced: { workers: WorkerColor[], resources: ResourceType[], skills: SkillType[], upgrades: number, dest_tile_id: number | null },
         worker_pmt: WorkerColor | null, skill_pmt: SkillType | null,
     }) {
@@ -180,7 +169,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Read before the moved bids leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
             ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.workers[0]}"]`);
-        const moved_workers = args.moved_from.flatMap(t => this.market.bidWorkers(t, args.player_id));
 
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         const inMarket = !!this.market.tile(args.tile_id);
@@ -191,7 +179,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            this.removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), moved_workers);
+            this.removeVillageWorkers(village, args.from_stock.concat(args.worker_pmt ?? []));
             if (args.skill_pmt) {
                 const i = village.skills!.indexOf(args.skill_pmt);
                 if (i >= 0) {

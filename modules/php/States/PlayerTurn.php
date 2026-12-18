@@ -176,6 +176,7 @@ class PlayerTurn extends AbstractState {
                 'tiletype' => $activationResult->tile->type->marshal(),
                 'player_id' => $active_player_id,
                 'workers' => $activationResult->activatingWorkerGroup->marshal(),
+                'from_stock' => $activationResult->fromStock->marshal(),
                 // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
                 'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
                 'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
@@ -230,7 +231,7 @@ class PlayerTurn extends AbstractState {
         $model = $this->createModel($active_player_id);
         $workerColor = WorkerColor::from($color);
         $bidResult = $model->bid($market_tile_id, $moved_bid_ids, $numWorkersFromStock, $workerColor);
-        $bid = $bidResult->bid;
+        $fullBid = $bidResult->resultingBid;
 
         $this->notifyMovedBids($active_player_id, $bidResult->movedBids);
         $this->game->notify->all(
@@ -239,12 +240,13 @@ class PlayerTurn extends AbstractState {
             [
                 'player_id' => $active_player_id,
                 'marketlot_id' => $market_tile_id,
-                'num' => $bid->size(),
-                'color' => $bid->color()->marshal(),
+                'num' => $fullBid->size(),
+                'color' => $fullBid->color()->marshal(),
                 'tiletype' => $model->market()->marketLotById($market_tile_id)->type->value,
                 // the tiles the moved bids (bidMoved, just before) leave, so the client can show the whole bid in one step
                 'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $bidResult->movedBids),
-                'bid' => $bid->marshal()
+                'full_bid' => $fullBid->marshal(),
+                'bid_from_stock' => $bidResult->newlyBid->marshal(),
             ]
         );
         return NextPlayer::class;

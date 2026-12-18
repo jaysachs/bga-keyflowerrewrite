@@ -153,7 +153,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 0, 1, 1, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_boat4b_failsIfFirstWorkers(): void {
@@ -178,7 +178,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ActivationResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_resourcesFromOwnVillage(): void {
@@ -191,7 +191,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $tile), $result);
+        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $tile), $result);
     }
 
     public function testActivate_resourcesFromOtherVillage(): void {
@@ -204,7 +204,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_emptyLot(): void {
@@ -216,7 +216,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_matchesColor(): void {
@@ -229,7 +229,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, [], null), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_doesNotMatchBidColor(): void {
@@ -259,7 +259,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, $pmt->color);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, [], null, $pmt->color, SkillType::NONE), $result);
+        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, $wg, [], null, $pmt->color, SkillType::NONE), $result);
     }
 
     public function testActivate_costNotPaid(): void {
@@ -278,7 +278,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->bid($lot1->tile_id, [], 1, WorkerColor::BLUE);
 
-        $this->assertEquals(new BidResult($wg, $lot1->tile_id, []), $result);
+        $this->assertEquals(new BidResult($wg, $wg,  $lot1->tile_id, []), $result);
 
         // also verify store was called
     }
@@ -305,7 +305,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->bid($lot1->tile_id, [], 3, WorkerColor::RED);
 
-        $this->assertEquals(new BidResult($wg, $lot1->tile_id, []), $result);
+        $this->assertEquals(new BidResult($wg, $wg,  $lot1->tile_id, []), $result);
 
         // also verify store was called
     }
@@ -338,7 +338,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->bid($lot1->tile_id, [], 3, WorkerColor::BLUE);
 
-        $this->assertEquals(new BidResult($wg, $lot1->tile_id, []), $result);
+        $this->assertEquals(new BidResult($wg, $wg,  $lot1->tile_id, []), $result);
     }
 
     public function testBid_overbiddingWithBoat4aNotAllowedForGreen(): void {
@@ -359,7 +359,7 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->bid($lot1->tile_id, [$lot2->tile_id], 0, WorkerColor::RED);
 
-        $this->assertEquals(new BidResult($bid1, $lot1->tile_id, [new MovedBid($bid1, $lot2)]), $result);
+        $this->assertEquals(new BidResult($bid1, WorkerGroup::of(), $lot1->tile_id, [new MovedBid($bid1, $lot2)]), $result);
     }
 
     public function testBid_moveBidCantMoveWinningBid(): void {
@@ -386,12 +386,13 @@ final class ModelTest extends TestBase {
 
         $result = $this->model->bid($lot1->tile_id, [$lot2->tile_id], 2, WorkerColor::RED);
 
-        $wg->addGroup($bid1);
-        $this->assertEquals(new BidResult($wg, $lot1->tile_id, [new MovedBid($bid1, $lot2)]), $result);
+        $resultingBid = WorkerGroup::of(...$wg->allItems());
+        $resultingBid->addGroup($bid1);
+        $this->assertEquals(new BidResult($resultingBid, $wg, $lot1->tile_id, [new MovedBid($bid1, $lot2)]), $result);
 
         // now verify bid saved properly
         $model = $this->modelFor(self::PID1);
-        $this->assertEquals($wg, $model->market()->lotByTileId($lot1->tile_id)?->bidBy(self::PID1));
+        $this->assertEquals($resultingBid, $model->market()->lotByTileId($lot1->tile_id)?->bidBy(self::PID1));
         $this->assertEquals(0, $model->market()->lotByTileId($lot2->tile_id)?->bidBy(self::PID1)?->size());
     }
 

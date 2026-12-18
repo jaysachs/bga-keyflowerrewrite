@@ -37,6 +37,7 @@ class ActivationResult {
         public readonly ResourceSet $resources,
         public readonly SkillSet $skills,
         public readonly WorkerGroup $activatingWorkerGroup,
+        public readonly WorkerGroup $fromStock,
         public readonly array $movedBids,
         public readonly ?VillageTile $destTile,
         public readonly WorkerColor $worker_pmt = WorkerColor::NONE,
