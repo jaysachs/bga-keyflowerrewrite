@@ -31,11 +31,8 @@ namespace Bga\Games\keyflowerrewrite\Model;
 class Worker {
     public function __construct(readonly int $id, readonly WorkerColor $color) {}
 
-    public function marshal(): mixed
+    public function marshal(): ?string
     {
-        return [
-            "id" => $this->id,
-            "color" => $this->color->marshal()
-        ];
+        return $this->color->marshal();
     }
 }

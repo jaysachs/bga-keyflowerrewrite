@@ -136,7 +136,8 @@ class WorkerGroup {
         return count($this->workers);
     }
 
-    public function marshal(): mixed
+    /** @return list<string|null> */
+    public function marshal(): array
     {
         return array_map(fn ($w) => $w->marshal(), array_values($this->workers));
     }

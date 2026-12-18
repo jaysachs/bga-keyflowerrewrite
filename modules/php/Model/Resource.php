@@ -30,11 +30,8 @@ namespace Bga\Games\keyflowerrewrite\Model;
 class Resource {
     public function __construct(readonly int $id, readonly ResourceType $type) {}
 
-    public function marshal(): mixed
+    public function marshal(): string
     {
-        return [
-            "id" => $this->id,
-            "type" => $this->type->marshal()
-        ];
+        return $this->type->marshal();
     }
 }

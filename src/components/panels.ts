@@ -121,8 +121,8 @@ export class PanelsComponent {
         }
         const winter = village.winter_tiles ?? [];
         row.replaceChildren(
-            ...WORKER_COLORS.map(c => this.counted('kf_worker', { 'data-kf-color': c }, village.workers!.filter(w => w.color == c).length, workerLabel(c))),
-            ...SKILLS.map(s => this.counted('kf_icon_skill', { 'data-kf-kind': s }, (village.skills ?? []).filter(k => k.type == s).length, skillLabel(s))),
+            ...WORKER_COLORS.map(c => this.counted('kf_worker', { 'data-kf-color': c }, village.workers!.filter(w => w == c).length, workerLabel(c))),
+            ...SKILLS.map(s => this.counted('kf_icon_skill', { 'data-kf-kind': s }, (village.skills ?? []).filter(k => k == s).length, skillLabel(s))),
             ...(winter.length > 0 ? [this.winterButton(winter.length)] : []),
         );
     }

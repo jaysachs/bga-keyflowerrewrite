@@ -1,4 +1,4 @@
-import { Boat, KFGameDatas, KFPlayer, SkillType, WorkerColor } from "../kfdata";
+import { Boat, KFGameDatas, KFPlayer, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -105,7 +105,7 @@ export class DockComponent extends BaseComponent<Boat> {
      * boat face (data-kf-boat), so new art only means new positions in the CSS.
      */
     private boatDiv(boat: Boat): HTMLElement {
-        const workers = [...boat.passengers].sort((a, b) => COLOR_ORDER.indexOf(a.color) - COLOR_ORDER.indexOf(b.color));
+        const workers = [...boat.passengers].sort((a, b) => COLOR_ORDER.indexOf(a) - COLOR_ORDER.indexOf(b));
         const canPick = this.selectable.has(boat.id), chosen = this.selected == boat.id;
         // Who took it: in the game data since #87, so it's still shown after a reload (0 while nobody has)
         const owner = boat.taken_by || null;
@@ -117,9 +117,9 @@ export class DockComponent extends BaseComponent<Boat> {
                 attrs: { role: 'button', tabindex: 0, 'aria-pressed': canPick ? chosen : null, 'aria-label': label, 'data-kf-boat': boat.boattype } },
             Html.div({ id: `kf_tile_${boat.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': boat.boattype } }),
             Html.div({ classes: 'kf_boat_workers' },
-                ...workers.map(w => Html.span({ classes: ['kf_worker', 'kf_boat_item'], attrs: { 'data-kf-color': w.color } }))),
+                ...workers.map(w => Html.span({ classes: ['kf_worker', 'kf_boat_item'], attrs: { 'data-kf-color': w } }))),
             Html.div({ classes: 'kf_boat_tools' },
-                ...boat.cargo.map(s => Html.span({ classes: ['kf_boat_tool', 'kf_boat_item'], attrs: { 'data-kf-kind': s.type } }))),
+                ...boat.cargo.map(s => Html.span({ classes: ['kf_boat_tool', 'kf_boat_item'], attrs: { 'data-kf-kind': s } }))),
             // The line around a boat: on keyboard focus, and on hover too when you can take it; thicker once chosen, as on the market
             hexMark(chosen),
             owner != null ? Html.img({ classes: ['kf_avatar', 'kf_boat_owner'], attrs: { src: this.bga.players.getPlayerAvatarUrl(owner, 32), alt: '' } }) : undefined);
@@ -140,9 +140,9 @@ export class DockComponent extends BaseComponent<Boat> {
     public cargoText(boatish: number | Boat): string {
         const boat = typeof boatish == 'number' ? this.boat(boatish) : boatish;
         if (!boat) { return ''; }
-        const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w.color == c).length] as const).filter(([, n]) => n > 0);
+        const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w == c).length] as const).filter(([, n]) => n > 0);
         const workers = counts.length ? `${counts.map(([c, n]) => `${n} ${this.translations.color(c)}`).join(', ')} ${_('workers')}` : '';
-        const tools = boat.cargo.map(s => this.translations.skill(s.type as SkillType)).join(', ');
+        const tools = boat.cargo.map(s => this.translations.skill(s)).join(', ');
         return [workers, tools].filter(x => x).join('; ');
     }
 }

@@ -5,7 +5,7 @@ import { PanelsComponent } from "../components/panels";
 import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
-import { Boat, KFGameDatas, KFPlayer, Skill, WonTilePlacement, Worker } from "../kfdata";
+import { Boat, KFGameDatas, KFPlayer, SkillType, WonTilePlacement, WorkerColor } from "../kfdata";
 import { andList, chooseTile, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
 import { Html } from "../libs/html";
@@ -18,21 +18,19 @@ import { BaseState } from "./base";
  * Gives workers and tools to a player. Only your own stock is sent to you, so only yours changes;
  * the others' panels show no stock.
  */
-function giveToStock(bga: Bga<KFPlayer, KFGameDatas>, playerId: number, workers: Worker[], skills: Skill[] = []): void {
+function giveToStock(bga: Bga<KFPlayer, KFGameDatas>, playerId: number, workers: WorkerColor[], skills: SkillType[] = []): void {
     const village = bga.gameui.gamedatas.villages[playerId];
     if (village?.workers) {
-        const have = new Set(village.workers.map(w => w.id));
-        village.workers = [...village.workers, ...workers.filter(w => !have.has(w.id))];
+        village.workers = [...village.workers, ...workers];
     }
     if (village?.skills) {
-        const have = new Set(village.skills.map(s => s.id));
-        village.skills = [...village.skills, ...skills.filter(s => !have.has(s.id))];
+        village.skills = [...village.skills, ...skills];
     }
 }
 
 /** Where a player's workers of this color (or tools) show in their panel. */
-const workersRect = (playerId: number, workers: Worker[]) =>
-    panelRect(playerId, workers[0] ? `.kf_worker[data-kf-color="${workers[0].color}"]` : undefined);
+const workersRect = (playerId: number, workers: WorkerColor[]) =>
+    panelRect(playerId, workers[0] ? `.kf_worker[data-kf-color="${workers[0]}"]` : undefined);
 
 /**
  * The end of the season (#68), as in the mockup, one step after the other: losing bids go back to
@@ -123,7 +121,6 @@ type SelectBoatStateArgs = { available_boat_ids: number[] };
  */
 export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
 
-    private chosen: Boat | null = null;
     private onBoat = (boat: Boat) => this.choose(boat);
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
@@ -144,11 +141,9 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
         this.dock.removeHandler(this.onBoat);
         this.dock.setSelectable([]);
         this.dock.setSelected(null);
-        this.chosen = null;
     }
 
     private choose(boat: Boat): void {
-        this.chosen = boat;
         this.dock.setSelected(boat.id);
         this.bga.statusBar.setTitle(_('Take ${boat}'), { boat: this.translations.tileName(boat.boattype) });
         this.bga.statusBar.removeActionButtons();
@@ -157,7 +152,6 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
     }
 
     private cancel(): void {
-        this.chosen = null;
         this.dock.setSelected(null);
         const gs = this.bga.gameui.gamedatas.gamestate as any;
         this.bga.statusBar.setTitle(gs.descriptionmyturn ?? '', gs.args);
@@ -165,7 +159,7 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
     }
 
     /** A boat taken: its passengers and tools fly to the player, and it stays, empty, with them under it. */
-    async notif_boatSelected(args: { player_id: number, boat_id: number, passengers: Worker[], cargo: Skill[] }) {
+    async notif_boatSelected(args: { player_id: number, boat_id: number, passengers: WorkerColor[], cargo: SkillType[] }) {
         const to = workersRect(args.player_id, args.passengers);
         const flights = this.dock.cargoElements(args.boat_id).map(el => this.animations.flyAway(el, to));
         giveToStock(this.bga, args.player_id, args.passengers ?? [], args.cargo ?? []);
@@ -267,7 +261,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
     }
 
     private placed(args: TilePlacedNotif) {
-        if (this.updatePlacementsIfMine(args)) { return; }
+        if (this.updatePlacementsIfMine(args)) { return Promise.resolve(); }
         return this.villages.showPlaced(args.player_id, { tile_id: args.tile_id, tiletype: args.tiletype, rowcol: args.rowcol, orientation: args.orientation, activations: [], resources: [] });
     }
 

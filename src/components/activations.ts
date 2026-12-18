@@ -1,4 +1,4 @@
-import { Activations, Worker } from "../kfdata";
+import { Activations, WorkerColor } from "../kfdata";
 import { Html } from "../libs/html";
 
 /**
@@ -11,7 +11,7 @@ export function activationRows(activations: Activations | undefined, classes: st
     if (!activations?.length) { return undefined; }
     return Html.div({ classes: ['kf_uses', ...classes], attrs: { 'aria-hidden': true } },
         ...activations.map(use => Html.div({ classes: 'kf_use', style: `--n: ${use.length}` },
-            ...sorted(use).map(w => Html.span({ classes: 'kf_worker', attrs: { 'data-kf-color': w.color } })))));
+            ...sorted(use).map(w => Html.span({ classes: 'kf_worker', attrs: { 'data-kf-color': w } })))));
 }
 
 /** "Used 1 red, then 2 red", a sentence in a tile's label; empty when unused. */
@@ -19,11 +19,11 @@ export function activationSummary(activations: Activations | undefined): string 
     if (!activations?.length) { return ''; }
     return _('Used') + ' ' + activations.map(use => {
         const byColor = new Map<string, number>();
-        use.forEach(w => byColor.set(w.color, (byColor.get(w.color) ?? 0) + 1));
+        use.forEach(w => byColor.set(w, (byColor.get(w) ?? 0) + 1));
         return Array.from(byColor, ([c, n]) => `${n} ${c}`).join(' + ');
     }).join(', ' + _('then') + ' ');
 }
 
-function sorted(workers: Worker[]): Worker[] {
-    return [...workers].sort((a, b) => a.color.localeCompare(b.color) || a.id - b.id);
+function sorted(workers: WorkerColor[]): WorkerColor[] {
+    return [...workers].sort((a, b) => a.localeCompare(b));
 }

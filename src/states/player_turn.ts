@@ -5,7 +5,7 @@ import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { TileRulesComponent } from "../components/tilerules";
 import { VillageComponent } from "../components/village";
-import { KFGameDatas, KFPlayer, MarketLot, ResourceType, Resource, Skill, SkillType, Village, VillageTile, Worker, WorkerColor } from "../kfdata";
+import { KFGameDatas, KFPlayer, MarketLot, ResourceType,SkillType, Village, VillageTile, WorkerColor } from "../kfdata";
 import { Child, Html } from "../libs/html";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
@@ -118,16 +118,19 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * Workers added to a bid; moved outbid workers come with them. `moved_from` lists the tiles the
      * moved groups leave: they're taken off there here, so everything happens in this one notification.
      */
-    async notif_bidMade(args: { player_id: number, marketlot_id: number, bid: Worker[], moved_from: number[] }) {
+    async notif_bidMade(args: { player_id: number, marketlot_id: number, bid: WorkerColor[], moved_from: number[] }) {
         // Your bid is now on the tile: stop showing it as pending, or it's counted twice
         // until the turn moves on.
         if (args.player_id == playingPlayerId(this.bga)) {
             this.market.setPending(null);
         }
+
         // The bid flies to its tile from where a moved group was drawn, or, with workers from
         // stock only, from the player's panel. Read before the moved groups leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]?.color}"]`);
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.bid[0]}"]`);
+        const moved_workers = args.moved_from.flatMap(t => this.market.bidWorkers(t, args.player_id));
+
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         this.market.addToBid(args.marketlot_id, args.player_id, args.bid);
         // Without any visible origin (no panel shown) the bid just appears.
@@ -137,10 +140,27 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            const ids = new Set(args.bid.map(w => w.id));
-            village.workers = village.workers.filter(w => !ids.has(w.id));
+            this.removeVillageWorkers(village, args.bid, moved_workers);
             this.panels.updatePrivateRow();   // your workers' counts
         }
+    }
+
+
+    private removeVillageWorkers(village: Village, workers: WorkerColor[], moved_workers: WorkerColor[]) {
+        workers.forEach(w => {
+            const j = moved_workers.indexOf(w);
+            if (j >= 0) {
+                moved_workers.splice(j, 1);
+            }
+            else {
+                const i = village.workers!.indexOf(w);
+                if (i >= 0) {
+                    village.workers!.splice(i, 1);
+                } else {
+                    console.error(`Could not find worker ${w} in village`);
+                }
+            }
+        })
     }
 
     /**
@@ -151,27 +171,33 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * you see those: what another player draws is theirs to know.
      */
     async notif_tileActivated(args: {
-        tile_id: number, player_id: number, workers: Worker[], moved_from: number[],
-        produced: { workers: Worker[], resources: Resource[], skills: Skill[], upgrades: number, dest_tile_id: number | null },
+        tile_id: number, player_id: number, workers: WorkerColor[], moved_from: number[],
+        produced: { workers: WorkerColor[], resources: ResourceType[], skills: SkillType[], upgrades: number, dest_tile_id: number | null },
         worker_pmt: WorkerColor | null, skill_pmt: SkillType | null,
-        worker_pmt_id: number | null, skill_pmt_id: number | null,
     }) {
-        const workers = args.workers;
         const produced = { workers: args.produced?.workers ?? [], skills: args.produced?.skills ?? [] };
-        const ids = new Set(workers.map(w => w.id));
+
         // Read before the moved bids leave their tiles.
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
-            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${workers[0]?.color}"]`);
+            ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.workers[0]}"]`);
+        const moved_workers = args.moved_from.flatMap(t => this.market.bidWorkers(t, args.player_id));
+
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         const inMarket = !!this.market.tile(args.tile_id);
-        if (inMarket) { this.market.addUse(args.tile_id, workers); } else { this.villages.addUse(args.tile_id, workers); }
+        if (inMarket) { this.market.addUse(args.tile_id, args.workers); } else { this.villages.addUse(args.tile_id, args.workers); }
         if (from) {
             await (inMarket ? this.market.flyUse(args.tile_id, from) : this.villages.flyUse(args.tile_id, from));
         }
         // Your stock is only sent to you: take out the workers that are now on the tile.
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.workers) {
-            village.workers = village.workers.filter(w => !ids.has(w.id));
+            this.removeVillageWorkers(village, args.workers.concat(args.worker_pmt ?? []), moved_workers);
+            if (args.skill_pmt) {
+                const i = village.skills!.indexOf(args.skill_pmt);
+                if (i >= 0) {
+                    village.skills!.splice(i, 1);
+                }
+            }
             this.panels.updatePrivateRow();
         }
         const used = document.getElementById(`kf_tile_${args.tile_id}`)?.getBoundingClientRect();
@@ -181,8 +207,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         if (village?.workers && (produced.workers.length || produced.skills.length)) {
             await this.animations.flyPieces([
-                ...produced.workers.map(w => ({ el: Pieces.workerEl(w.color), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w.color}"]`) })),
-                ...produced.skills.map(s => ({ el: Pieces.toolEl(s.type), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s.type}"]`) })),
+                ...produced.workers.map(w => ({ el: Pieces.workerEl(w), from: used, to: panelRect(args.player_id, `.kf_worker[data-kf-color="${w}"]`) })),
+                ...produced.skills.map(s => ({ el: Pieces.toolEl(s), from: used, to: panelRect(args.player_id, `.kf_icon_skill[data-kf-kind="${s}"]`) })),
             ], Pieces.FLYING);
             village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];
@@ -194,7 +220,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     async notif_bidMoved(args: { player_id: number, tile_id: number }) {
     }
 
-    override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
+    override onLeavingState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean): void {
         this.market.removeHandler(this.onTile);
         this.villages.removeHandler(this.onVillageTile);
         this.market.setSelectable([]);
@@ -203,7 +229,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.villages.setSelectable([]);
         this.villages.setSelected(null);
         document.getElementById('page-title')?.classList.remove('kf_picking');
-        this.args = null;
         this.pick = null;
     }
 
@@ -231,15 +256,15 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         return me == null ? undefined : this.bga.gameui.gamedatas.villages[me];
     }
 
-    private stock(): Worker[] {
+    private stock(): WorkerColor[] {
         return this.myVillage()?.workers ?? [];
     }
 
     private stockOf(color: WorkerColor): number {
-        return this.stock().filter(w => w.color == color).length;
+        return this.stock().filter(w => w == color).length;
     }
 
-    private skills(): Skill[] {
+    private skills(): SkillType[] {
         return this.myVillage()?.skills ?? [];
     }
 
@@ -260,7 +285,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         return this.bga.gameui.gamedatas.market
             .filter(mt => (action == 'use' || mt.id != tileId) && this.info(mt.id)?.moveable)
             .map(mt => ({ tileId: mt.id, workers: mt.bids.find(b => b.player_id == me)?.workers ?? [] }))
-            .filter(m => m.workers.length > 0 && m.workers[0]!.color == color)
+            .filter(m => m.workers.length > 0 && m.workers[0] == color)
             .map(m => ({ tileId: m.tileId, num: m.workers.length }));
     }
 
@@ -294,7 +319,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.worker_cost === 'any') {
             return p?.payWith && (COLORS as string[]).includes(p.payWith) ? p.payWith as WorkerColor : null;
         }
-        return info.worker_cost;
+        return info.worker_cost ?? null;
     }
 
     /** The tool a use's cost asks for (a fixed one, or the one chosen for "any tool"). */
@@ -302,7 +327,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (info.skill_cost === 'any') {
             return p?.payWith && (SKILLS as string[]).includes(p.payWith) ? p.payWith as SkillType : null;
         }
-        return info.skill_cost;
+        return info.skill_cost ?? null;
     }
 
     /** Whether you have what the use costs. */
@@ -314,7 +339,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             return this.skills().length > 0;
         }
         const w = this.costWorker(info), k = this.costSkill(info);
-        return w ? this.stockOf(w) > 0 : k ? this.skills().some(s => s.type == k) : true;
+        return w ? this.stockOf(w) > 0 : k ? this.skills().some(s => s == k) : true;
     }
 
     /** Workers of a color you can place on a use: your stock, less one if it pays the cost. */
@@ -343,7 +368,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private needsResource(tileId: number): boolean {
-        return this.useInfo(tileId)?.reward?.chooseable_resources > 0;
+        return (this.useInfo(tileId)?.reward?.chooseable_resources ?? 0) > 0;
     }
 
     // --- choosing a bid or use ---
@@ -584,7 +609,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                 p.payWith, v => { p.payWith = v as WorkerColor; if (p.color == v && p.fromStock > this.usableStock(info, v as WorkerColor, p)) { p.fromStock = this.usableStock(info, v as WorkerColor, p); } });
         }
         if (info.skill_cost == 'any') {
-            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s.type == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: fill(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
+            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: fill(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
                 p.payWith, v => { p.payWith = v as SkillType; });
         }
         if (this.needsResource(p.tileId)) {
@@ -642,7 +667,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     /** The action for the pick, and its arguments. */
-    private action(p: Pick): [string, Record<string, string | number>] {
+    private action(p: Pick): [string, Record<string, string | number | null>] {
         if (p.mode == 'bid') {
             return ['actBid', {
                 market_tile_id: p.tileId,
@@ -653,7 +678,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.useInfo(p.tileId)!;
-        const args: Record<string, string | number> = {
+        const args: Record<string, string | number | null> = {
             tile_id: p.tileId,
             moved_bid_ids: p.moved.join(','),
             worker_pmt: this.costWorker(info, p),

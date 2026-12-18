@@ -23,8 +23,15 @@ import { Announcer, isArchive, logWords } from "./libs/announcer";
 import { PlayerTurnState } from "./states/player_turn";
 import { EndOfSeasonState, PlaceWonTilesState, SelectBoatState, TurnOrderAndUnloadBoatsState } from "./states/end_of_season";
 import { SeasonSetupState } from "./states/season_setup";
-import { IDS, View } from "./view";
 import { playingPlayerId } from "./libs/players";
+
+/** Our own drawings. BGA preloads only the images directly in img/, so these are preloaded by name. */
+const DRAWINGS = [
+    'background.webp',
+    'meeple-red.svg', 'meeple-yellow.svg', 'meeple-blue.svg', 'meeple-green.svg', 'start-player.svg',
+    'season-spring.svg', 'season-summer.svg', 'season-autumn.svg', 'winter.svg',
+    'victory-points.svg',
+].map(file => `drawings/${file}`);
 
 export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
@@ -54,6 +61,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
     override async setup(gamedatas: KFGameDatas) {
         super.setup(gamedatas);
+        this.bga.images.preloadImages(DRAWINGS);
 
         this.registerStates();
 
