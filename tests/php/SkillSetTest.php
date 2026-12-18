@@ -23,7 +23,7 @@ final class SkillSetTest extends TestBase
         $ss = SkillSet::of(new Skill(3, SkillType::ANVIL), new Skill(5, SkillType::PICKAXE));
 
         $this->assertEquals(
-            [ [ "id" => 3, "type" => SkillType::ANVIL->value ], [ "id" => 5, "type" => SkillType::PICKAXE->value ] ],
+            [ SkillType::ANVIL->value, SkillType::PICKAXE->value ],
             $ss->marshal()
         );
     }

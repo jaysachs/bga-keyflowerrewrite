@@ -1,4 +1,4 @@
-import { KFGameDatas, KFPlayer, MarketLot, Worker, WorkerColor } from "../kfdata";
+import { KFGameDatas, KFPlayer, MarketLot, WorkerColor } from "../kfdata";
 import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
@@ -77,12 +77,12 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     }
 
     /** Adds workers to a player's bid on a tile (bidMade sends only the workers added). */
-    public addToBid(tileId: number, playerId: number, workers: Worker[]): void {
+    public addToBid(tileId: number, playerId: number, workers: WorkerColor[]): void {
         const mt = this.lot(tileId, 'addToBid');
         if (!mt) { return; }
         const bid = mt.bids.find(b => b.player_id == playerId);
         if (bid) {
-            bid.workers.push(...workers.filter(w => !bid.workers.some(x => x.id == w.id)));
+            bid.workers.push(...workers);
         } else {
             mt.bids.push({ player_id: playerId, workers: [...workers] });
         }
@@ -90,7 +90,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     }
 
     /** Adds a use of a tile (tileActivated): its workers as a new row over the tile. */
-    public addUse(tileId: number, workers: Worker[]): void {
+    public addUse(tileId: number, workers: WorkerColor[]): void {
         const mt = this.lot(tileId, 'addUse');
         if (!mt) { return; }
         (mt.activations ??= []).push([...workers]);
@@ -112,12 +112,12 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     }
 
     /** The workers of a player's bid on a tile; empty when they have none there. */
-    public bidWorkers(tileId: number, playerId: number): Worker[] {
+    public bidWorkers(tileId: number, playerId: number): WorkerColor[] {
         return this.tile(tileId)?.bids.find(b => b.player_id == playerId)?.workers ?? [];
     }
 
     /** The workers used on a tile this season, all uses together. */
-    public usedWorkers(tileId: number): Worker[] {
+    public usedWorkers(tileId: number): WorkerColor[] {
         return (this.tile(tileId)?.activations ?? []).flat();
     }
 
@@ -228,7 +228,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
             const mine = b.player_id == me;
             // Your pending workers on a tile you already bid on are added to that bid.
             const added = mine && pending ? pending.num : 0;
-            return { playerId: b.player_id, color: b.workers[0]!.color, num: b.workers.length + added, outbid: i > 0, moving: mine && moving, added };
+            return { playerId: b.player_id, color: b.workers[0]!, num: b.workers.length + added, outbid: i > 0, moving: mine && moving, added: 0 };
         });
         if (pending && !bids.some(b => b.player_id == me)) {
             shown.push({ playerId: me!, color: pending.color, num: pending.num, outbid: false, moving: false, added: pending.num });
@@ -292,7 +292,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     private bidSummary(bids: MarketLot['bids']): string {
         if (bids.length == 0) { return _('No bids'); }
         const players = this.bga.gameui.gamedatas.players;
-        return bids.map((b, i) => `${players[b.player_id]!.name}: ${b.workers.length} ${b.workers[0]!.color}${i == 0 ? '' : ', ' + _('outbid')}`).join('; ');
+        return bids.map((b, i) => `${players[b.player_id]!.name}: ${b.workers.length} ${b.workers[0]}${i == 0 ? '' : ', ' + _('outbid')}`).join('; ');
     }
 }
 

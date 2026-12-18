@@ -131,7 +131,8 @@ class SkillSet {
         return count($this->skills);
     }
 
-    public function marshal(): mixed
+    /** @return list<string|null> */
+    public function marshal(): array
     {
         return array_map(fn ($s) => $s->marshal(), array_values($this->skills));
     }
