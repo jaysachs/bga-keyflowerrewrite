@@ -36,6 +36,7 @@ class ActivationResult {
         public readonly mixed $tile,
         public readonly ProductionResult $prodResult,
         public readonly WorkerGroup $activatingWorkerGroup,
+        public readonly WorkerGroup $fromStock,
         public readonly array $movedBids,
         public readonly ?VillageTile $destTile,
         public readonly ?Worker $worker_pmt = null,
