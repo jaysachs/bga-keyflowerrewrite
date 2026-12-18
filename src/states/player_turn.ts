@@ -130,7 +130,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const from = args.moved_from.map(id => this.market.bidRect(id, args.player_id)).find(r => r)
             ?? panelRect(args.player_id, `.kf_worker[data-kf-color="${args.full_bid[0]}"]`);
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
-        this.market.addToBid(args.marketlot_id, args.player_id, args.bid_from_stock);
+        this.market.addToBid(args.marketlot_id, args.player_id, args.full_bid);
         // Without any visible origin (no panel shown) the bid just appears.
         if (from) {
             await this.market.flyBid(args.marketlot_id, args.player_id, from);
@@ -143,25 +143,12 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         }
     }
 
-
-    private removeVillageWorkers(village: Village, workers: WorkerColor[]) {
-        workers.forEach(w => {
+    private removeVillageWorkers(village: Village, workersToRemove: WorkerColor[]) {
+        workersToRemove.forEach(w => {
             const i = village.workers!.indexOf(w);
             if (i >= 0) {
                 village.workers!.splice(i, 1);
-        // workers.forEach(w => {
-        //     const j = moved_workers.indexOf(w);
-        //     if (j >= 0) {
-        //         moved_workers.splice(j, 1);
-        //     }
-        //     else {
-        //         const i = village.workers!.indexOf(w);
-        //         if (i >= 0) {
-        //             village.workers!.splice(i, 1);
-        //         } else {
-        //             console.error(`Could not find worker ${w} in village`);
-        //         }
-             }
+            }
         })
     }
 
