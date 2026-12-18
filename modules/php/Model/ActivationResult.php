@@ -42,11 +42,13 @@ class ActivationResult {
     ) {}
 
     public function maskedWorkerPayment(): WorkerColor {
-        return $this->tile->type->activationWorkerCost();
+        $wc = $this->tile->type->activationWorkerCost();
+        return $wc->isConcrete() ? WorkerColor::ANY : $wc;
     }
 
     public function maskedSkillPayment(): SkillType {
-        return $this->tile->type->activationSkillCost();
+        $st = $this->tile->type->activationSkillCost();
+        return $st->isConcrete() ? SkillType::ANY : $st;
     }
 
     public function maskedProductionResult(): ProductionResult {
