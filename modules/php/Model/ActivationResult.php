@@ -45,13 +45,11 @@ class ActivationResult {
     ) {}
 
     public function maskedWorkerPayment(): WorkerColor {
-        $wc = $this->tile->type->activationWorkerCost();
-        return $wc->isConcrete() ? WorkerColor::ANY : $wc;
+        return $this->tile->type->activationWorkerCost();
     }
 
     public function maskedSkillPayment(): SkillType {
-        $st = $this->tile->type->activationSkillCost();
-        return $st->isConcrete() ? SkillType::ANY : $st;
+        return $this->tile->type->activationSkillCost();
     }
 
     /** @return list<string|null> */
