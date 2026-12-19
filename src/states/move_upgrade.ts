@@ -1,3 +1,4 @@
+import { askToConfirm } from "../components/dialogs";
 import { TileRulesComponent } from "../components/tilerules";
 import { TranslationComponent } from "../components/translation";
 import { UpgradeChange, VillageComponent } from "../components/village";
@@ -143,7 +144,7 @@ export class MoveAndUpgrade {
     private async confirm(): Promise<void> {
         if (this.sent) { return; }
         const left = this.leftText(this.plan.canStillMove() ? this.plan.movesLeft : 0, this.plan.upgradableNow().length ? this.plan.upgradesLeft : 0);
-        if (left && !await this.bga.dialogs.confirmation(fill(_('${left} left. Confirm anyway?'), { left }))) { return; }
+        if (left && !await askToConfirm(fill(_('${left} left'), { left }), _('Confirm anyway?'))) { return; }
         this.sent = true;
         try {
             await this.args.confirm(this.plan.steps(), this.plan.upgrades);

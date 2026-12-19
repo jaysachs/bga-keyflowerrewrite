@@ -1934,12 +1934,14 @@ button.kf_res_pill[aria-pressed="true"] {
    tucked into the corner). The close button is BGA's 37px circle, in a box 43px tall: 24px from the top
    and right, on the title's line (as tall as the circle) */
 #popin_kf_winter_dialog,
+#popin_kf_confirm_dialog,
 #popin_kf_rules_dialog {
     padding: 24px;
     background: #fff;   /* not BGA's grey gradient: white, like the status bar and the panels */
 }
 
 #popin_kf_winter_dialog .standard_popin_title,
+#popin_kf_confirm_dialog .standard_popin_title,
 #popin_kf_rules_dialog .standard_popin_title {
     margin: 0 0 4px;
     padding-right: 52px;
@@ -1954,6 +1956,7 @@ button.kf_res_pill[aria-pressed="true"] {
 
 /* Phones: 12px on every side, and smaller tiles beside the rules */
 .mobile_version #popin_kf_winter_dialog,
+.mobile_version #popin_kf_confirm_dialog,
 .mobile_version #popin_kf_rules_dialog {
     padding: 12px;
 }
@@ -1966,6 +1969,26 @@ button.kf_res_pill[aria-pressed="true"] {
 
 .mobile_version .kf_winter_tiles {
     --kf-tile-w: 88px;
+}
+
+/* A question before you confirm (askToConfirm): no close button, so the title needs no room for it */
+#popin_kf_confirm_dialog .standard_popin_title {
+    padding-right: 0;
+}
+
+.kf_confirm_dialog p {
+    margin: 0 0 20px;
+    font-size: 16px;
+}
+
+.kf_confirm_buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.kf_confirm_buttons .bgabutton {
+    margin: 0;
 }
 
 /* A tile's rules (the Rules button's dialog): the tile large, its rules beside it, under it on phones */
