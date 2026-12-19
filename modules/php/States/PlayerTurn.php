@@ -113,6 +113,10 @@ class PlayerTurn extends AbstractState {
                 }
             }
         }
+
+        $vtiles = array_values($village->tiles());
+        $upgradeables = array_values(array_filter($vtiles, fn ($t) => $t->type->isUpgradable()));
+
         return [
             "bidding_info" => array_map(
                 function (MarketLot $lot) use (&$active_player_id, $hasBoat4a): array {
@@ -135,6 +139,25 @@ class PlayerTurn extends AbstractState {
                 },
                 $model->market()->lots()),
             "activation_info" => $activationInfo,
+            "tile_adjacencies" =>
+                array_combine(
+                    array_map(fn ($t) => $t->tile_id, $vtiles),
+                    array_map(
+                        fn ($t) => array_map(fn ($nt) => $nt->tile_id, $village->reachableNeighborTiles($t->rowcol)),
+                        $vtiles
+                    )
+                ),
+            "upgradeable_tiles" =>
+                array_combine(
+                    array_map(fn ($t) => $t->tile_id, $upgradeables),
+                    array_map(
+                        fn ($t) => [
+                            "resources" => array_map(fn ($rt) => $rt->marshal(), $t->type->upgradeResourceCost()),
+                            "skill" => $t->type->upgradeSkillCost()?->marshal(),
+                        ],
+                        $upgradeables
+                    )
+                )
         ];
     }
 

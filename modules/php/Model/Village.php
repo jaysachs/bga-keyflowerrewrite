@@ -208,6 +208,32 @@ class Village {
         return $result;
     }
 
+    /** @return list<VillageTile> */
+    public function reachableNeighborTiles(int $rc): array {
+        $result = [];
+        $tile = $this->tiles[$rc];
+        $ori = $tile->orientation();
+        foreach (Direction::cases() as $dir)  {
+            $nrc = RowCol::neighbor($rc, $dir);
+            $neighbor = $this->tiles[$nrc] ?? null;
+            if ($neighbor === null) {
+                continue;
+            }
+            $neighbordir = $dir;
+            $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
+            $incomingEdge = $neighbor->type->edge($incomingDir);
+            if ($incomingEdge !== EdgeType::ROAD) {
+                continue;
+            }
+            $outgoingDir = $neighbordir->deorientedTo($ori);
+            $outgoingEdge = $tile->type->edge($outgoingDir);
+            if ($outgoingEdge === EdgeType::ROAD) {
+                $result[/* $dir->value */] = $neighbor;
+            }
+        }
+        return $result;
+    }
+
     function canHaveOrientation(int $tile_id, Direction $orientation): bool {
         $tile = $this->tileById($tile_id);
         if ($tile === null) {

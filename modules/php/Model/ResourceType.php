@@ -33,13 +33,20 @@ enum ResourceType: string  implements Translatable  {
     case IRON = "iron";
     case GOLD = "gold";
 
+    case ANY = "any";
+
     public function translatedName(): string {
         return match ($this) {
-            ResourceType::STONE => clienttranslate("stone"),
-            ResourceType::WOOD => clienttranslate("wood"),
-            ResourceType::IRON => clienttranslate("iron"),
-            ResourceType::GOLD => clienttranslate("gold"),
+            self::STONE => clienttranslate("stone"),
+            self::WOOD => clienttranslate("wood"),
+            self::IRON => clienttranslate("iron"),
+            self::GOLD => clienttranslate("gold"),
+            self::ANY => "",
         };
+    }
+
+    public function isConcrete(): bool {
+        return $this !== self::ANY;
     }
 
     public function marshal(): string {

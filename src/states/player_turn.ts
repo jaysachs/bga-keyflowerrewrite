@@ -27,6 +27,11 @@ interface BidInfo {
     must_match: boolean;
 }
 
+interface TileUpgradeCost {
+  resources: ResourceType[]; // includes "any"
+  skill: SkillType | null ; // includes "any"; FIXME: should be an array for symmetry?
+}
+
 interface ActivationReward {
     upgrades?: number;
     resource_moves?: number;
@@ -45,12 +50,25 @@ interface ActivationInfo {
     max: number;
     skill_cost?: SkillType | 'any';
     worker_cost?: WorkerColor | 'any'; // will never be 'multi'
-    reward?: ActivationReward;
+    reward: ActivationReward;
 }
 
 interface PlayerTurnArgs {
+    // FIXME: should this be a Record<number,BidInfo> ?
+    // for each tile in the market, the current bidding information
     bidding_info: BidInfo[];
+
+    // FIXME: should this be a Record<number,ActivationInfo> ?
+    // for each tile in the market or a player's village, information on activating that tile
+    //   FIXME: should probably exclude non-activatable tiles
     activation_info?: ActivationInfo[];
+
+    // for each tile in your village, the set of neighboring tiles directly connected by roads
+    // FIXME: should the value array be keyed by direction?
+    tile_adjacencies: Record<number,number[]>;
+
+    // the tiles in your village that are not yet upgraded mapped to the cost to upgrade
+    upgradeableTiles: Record<number,TileUpgradeCost>;
 }
 
 const BASIC_RESOURCES: ResourceType[] = ['iron', 'stone', 'wood'];
@@ -356,7 +374,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private needsResource(tileId: number): boolean {
-        return (this.useInfo(tileId)?.reward?.chooseable_resources ?? 0) > 0;
+        return (this.useInfo(tileId)?.reward.chooseable_resources ?? 0) > 0;
     }
 
     // --- choosing a bid or use ---
