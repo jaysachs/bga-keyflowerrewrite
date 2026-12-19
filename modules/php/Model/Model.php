@@ -178,19 +178,17 @@ class Model {
 
     /**
      * @param array<int,int> $moved_bid_ids
+     * @param list<WorkerColor> $fromStock
      * @return array{fullGroup:WorkerGroup,newlyAdded:WorkerGroup,movedBids:list<MovedBid>}
      */
-    private function assembleValidatedWorkerGroup(array $moved_bid_ids, int $numBlue, int $numRed, int $numYellow, int $numGreen): array {
+    private function assembleValidatedWorkerGroup(array $moved_bid_ids, array $fromStock): array {
         if (count(array_unique($moved_bid_ids)) != count($moved_bid_ids)) {
             throw new InvalidArgumentException("cannot move the same bid multiple times");
         }
-        $numWorkersFromStock = $numBlue + $numRed + $numYellow + $numGreen;
-        $workerColor = null;
-        if ($numWorkersFromStock == max($numBlue, $numRed, $numYellow, $numGreen)) {
-            if ($numBlue > 0) { $workerColor = WorkerColor::BLUE; }
-            else if ($numRed > 0) { $workerColor = WorkerColor::RED; }
-            else if ($numYellow > 0) { $workerColor = WorkerColor::YELLOW; }
-            else if ($numGreen > 0) { $workerColor = WorkerColor::GREEN; }
+        $numWorkersFromStock = count($fromStock);
+        $workerColor = WorkerColor::NONE;
+        foreach ($fromStock as $wc) {
+            $workerColor = $workerColor->plus($wc);
         }
         /** @var list<MovedBid> */
         $moved = [];
@@ -203,7 +201,7 @@ class Model {
             if ($bid === $movedBidTile->highBid()) {
                 throw new InvalidArgumentException("cannot move a high bid {$movedBidTileId}");
             }
-            if ($workerColor === null) {
+            if ($workerColor === WorkerColor::NONE) {
                 $workerColor = $bid->color();
             }
             else if ($bid->color() != $workerColor) {
@@ -217,10 +215,9 @@ class Model {
         }
 
         $newlyAdded = new WorkerGroup();
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::BLUE, $numBlue));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::RED, $numRed));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::YELLOW, $numYellow));
-        $newlyAdded->addGroup($this->village()->takeWorkersFromStock(WorkerColor::GREEN, $numGreen));
+        foreach ($fromStock as $wc) {
+            $newlyAdded->addGroup($this->village()->takeWorkersFromStock($wc, 1));
+        }
         if ($newlyAdded->size() < $numWorkersFromStock) {
             throw new InvalidArgumentException("Insufficent workers from hand");
         }
@@ -267,7 +264,7 @@ class Model {
         $numRed = $workerColor == WorkerColor::RED ? $numWorkersFromStock : 0;
         $numYellow = $workerColor == WorkerColor::YELLOW ? $numWorkersFromStock : 0;
         $numGreen = $workerColor == WorkerColor::GREEN ? $numWorkersFromStock : 0;
-        $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
+        $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, array_fill(0, $numWorkersFromStock, $workerColor));
 
         $fullBid = $assembled["fullGroup"];
         $lot->bid($this->activePlayerId, $fullBid);
@@ -443,14 +440,12 @@ class Model {
 
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
+     * @param list<WorkerColor> $fromStock
      */
     public function activate(
         int $tile_id,
         array $moved_bid_ids,
-        int $numBlue,
-        int $numRed,
-        int $numYellow,
-        int $numGreen,
+        array $fromStock,
         SkillType $skill_pmt,
         WorkerColor $worker_pmt,
         ?ResourceType $requested_reward_type = null): ActivationResult {
@@ -477,7 +472,7 @@ class Model {
             throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
         }
 
-        $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $numBlue, $numRed, $numYellow, $numGreen);
+        $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $fromStock);
         $activatingWorkerGroup = $assembled["fullGroup"];
 
         $currentColor = $tile->requiredColor();

@@ -151,7 +151,7 @@ final class ModelTest extends TestBase {
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
 
-        $result = $this->model->activate($lot1->tile_id, [], 0, 1, 1, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
@@ -166,7 +166,7 @@ final class ModelTest extends TestBase {
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], 0, 1, 1, 0, SkillType::NONE, WorkerColor::NONE));
+        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE));
     }
 
     public function testActivate_resourcesFromMarketLot(): void {
@@ -176,7 +176,7 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
@@ -189,7 +189,7 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $tile), $result);
     }
@@ -202,7 +202,7 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($tile->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
@@ -214,7 +214,7 @@ final class ModelTest extends TestBase {
         $this->model->workerStock()->putInBag($worker);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
@@ -227,7 +227,7 @@ final class ModelTest extends TestBase {
         $this->model->workerStock()->putInBag($worker);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
@@ -237,7 +237,7 @@ final class ModelTest extends TestBase {
         $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW)));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE), "color mismatch should fail");
+        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE), "color mismatch should fail");
     }
 
     public function testActivate_doesNotMatchActivationColor(): void {
@@ -245,7 +245,7 @@ final class ModelTest extends TestBase {
         $lot1->productionActivations()->add(WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW)));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE), "color mismatch should fail");
+        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE), "color mismatch should fail");
     }
 
     public function testActivate_costPaid(): void {
@@ -257,7 +257,7 @@ final class ModelTest extends TestBase {
         $this->model->village()->addWorker($pmt);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, $pmt->color);
+        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, $pmt->color);
 
         $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, $wg, [], null, $pmt->color, SkillType::NONE), $result);
     }
@@ -266,7 +266,7 @@ final class ModelTest extends TestBase {
         $lot1 = $this->addLot(TileType::FAIR);
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE), "cost not paid should fail");
+        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE), "cost not paid should fail");
     }
 
 
