@@ -417,7 +417,7 @@ final class ModelTest extends TestBase {
     public function testBid_insufficientWorkers(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 5, WorkerColor::BLUE));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 5, WorkerColor::BLUE), "Insufficent workers from hand");
 
         // also verify store was NOT called
     }
@@ -427,7 +427,7 @@ final class ModelTest extends TestBase {
         $lot1->productionActivations()->add(WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW)));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 1, WorkerColor::BLUE));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 1, WorkerColor::BLUE), "bids must match bid color");
     }
 
     public function testBid_overbiddingSucceeds(): void {
@@ -445,21 +445,21 @@ final class ModelTest extends TestBase {
         $lot1 = $this->addLot(TileType::ALEHOUSE, [self::PID2 => $this->makeWorkerGroup(WorkerColor::RED, 2)]);
         $this->initializeVillageWorkers(WorkerColor::RED, 1);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 1, WorkerColor::RED));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 1, WorkerColor::RED), "new bid must be high bid");
     }
 
     public function testBid_overbiddingInsufficientEquals(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE, [self::PID2 => $this->makeWorkerGroup(WorkerColor::RED, 2)]);
         $this->initializeVillageWorkers(WorkerColor::RED, 3);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 2, WorkerColor::RED));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 2, WorkerColor::RED), "multiple high bids: 2");
     }
 
     public function testBid_overbiddingWrongColor(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE, [self::PID2 => $this->makeWorkerGroup(WorkerColor::YELLOW, 2)]);
         $this->initializeVillageWorkers(WorkerColor::RED, 3);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 3, WorkerColor::RED));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [], 3, WorkerColor::RED), "bids must match bid color");
     }
 
     public function testBid_overbiddingDifferentColorWithBoat4a(): void {
@@ -477,7 +477,7 @@ final class ModelTest extends TestBase {
         $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4A, RowCol::of(52,50), Direction::NORTH));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
-        $this->assertThrows(fn() => $this->model->bid($lot1->tile_id, [], 3, WorkerColor::BLUE));
+        $this->assertThrows(fn() => $this->model->bid($lot1->tile_id, [], 3, WorkerColor::BLUE), "bids must match bid color");
     }
 
     public function testBid_moveBid(): void {
@@ -538,7 +538,7 @@ final class ModelTest extends TestBase {
         ]);
         $this->initializeVillageWorkers(WorkerColor::BLUE, 3);
 
-        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [$lot2->tile_id], 1, WorkerColor::BLUE));
+        $this->assertThrows(fn () => $this->model->bid($lot1->tile_id, [$lot2->tile_id], 1, WorkerColor::BLUE), "bids must match bid color");
     }
 
 
