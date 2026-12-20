@@ -2,11 +2,25 @@
 
 declare(strict_types=1);
 
+namespace Bga\Games\keyflowerrewrite\Model {
+
+function clienttranslate(string $text): string {
+    return "KFTEST:" . $text;
+}
+
+}
+
+
+namespace Bga\Games\keywflowerrewrite\Tests {
+
 use Bga\Games\keyflowerrewrite\Model\{
     EdgeType,
     Season,
     TileType,
 };
+
+use TestBase;
+
 
 final class TileTypeTest extends TestBase
 {
@@ -93,7 +107,9 @@ final class TileTypeTest extends TestBase
     public function testTranslations(): void {
         foreach (TileType::cases() as $tt) {
             $n = $tt->translatedName();
-            $this->assertTrue(strcmp($n, "") !== 0, "Tile {$tt->value} does not have a translated name '{$n}'");
+            $this->assertTrue(str_starts_with($n, "KFTEST:"), "Tile {$tt->value} does not have a translated name '{$n}'");
         }
     }
+}
+
 }
