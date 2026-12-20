@@ -86,7 +86,7 @@ final class SkillSetTest extends TestBase
     }
 
     public function testNoNonConcrete(): void {
-        $this->assertThrows(fn () => SkillSet::of(new Skill(1, SkillType::ANY)), "no abstract skill types added (ANY)");
+        $this->assertThrows(fn () => SkillSet::of(new Skill(1, SkillType::ANY)));
     }
 
     public function testHasSatisfying(): void {

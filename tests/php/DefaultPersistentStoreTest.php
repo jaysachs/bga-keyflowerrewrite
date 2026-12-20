@@ -129,13 +129,13 @@ final class DefaultPersistentStoreTest extends TestBase {
         $req1 = $lotsToActivate[1]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::IRON : null;
         $mod(1)->bid($lotsToActivate[0]->tile_id, [], 1, WorkerColor::BLUE);
 
-        $mod(2)->activate($lotsToActivate[0]->tile_id, [], 1, 0, 0, 0, SkillType::NONE, WorkerColor::NONE, $req0);
+        $mod(2)->activate($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
 
         $mod(1)->bid($lotsToActivate[1]->tile_id, [], 2, WorkerColor::RED);
 
-        $mod(2)->activate($lotsToActivate[0]->tile_id, [], 2, 0, 0, 0, SkillType::NONE, WorkerColor::NONE, $req0);
+        $mod(2)->activate($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE, WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
 
-        $mod(1)->activate($lotsToActivate[1]->tile_id, [], 0, 1, 0, 0, SkillType::NONE, WorkerColor::NONE, $req1);
+        $mod(1)->activate($lotsToActivate[1]->tile_id, [], [WorkerColor::RED], SkillType::NONE, WorkerColor::NONE, $req1);
 
         $mod(0)->endSeason();
 

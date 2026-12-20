@@ -51,6 +51,9 @@ class MarketLot {
         if ($bid->size() == 0) {
             throw new InvalidArgumentException("bid must be non-empty");
         }
+        if (!$bid->color()->isConcrete()) {
+            throw new InvalidArgumentException("bids must be a single color");
+        }
         if (isset($this->bids[$playerId])) {
             $this->bids[$playerId]->addGroup($bid);
         } else {

@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite\States;
 
 use Bga\GameFramework\Actions\Types\IntArrayParam;
+use Bga\GameFramework\Actions\Types\JsonParam;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\keyflowerrewrite\Game;
@@ -169,16 +170,14 @@ class PlayerTurn extends AbstractState {
 
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
+     * @param list<string> $from_stock worker colors played from the player's stock
      */
     #[PossibleAction]
     public function actActivate(
         int $active_player_id,
         int $tile_id,
-        #[IntArrayParam()] array $moved_bid_ids,
-        ?int $num_blue,
-        ?int $num_red,
-        ?int $num_yellow,
-        ?int $num_green,
+        #[IntArrayParam()] ?array $moved_bid_ids,
+        #[JsonParam()] array $from_stock,
         ?string $skill_pmt,
         ?string $worker_pmt,
         ?string $resource_type_reward): mixed {
@@ -187,11 +186,8 @@ class PlayerTurn extends AbstractState {
         $requested_resource = $resource_type_reward ? ResourceType::from($resource_type_reward): null;
         $activationResult = $model->activate(
             $tile_id,
-            $moved_bid_ids,
-            $num_blue ?? 0,
-            $num_red ?? 0,
-            $num_yellow ?? 0,
-            $num_green ?? 0,
+            $moved_bid_ids ?? [],
+            array_map(WorkerColor::from(...), $from_stock),
             $skill_pmt ? SkillType::from($skill_pmt) : SkillType::NONE,
             $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE,
             $requested_resource
@@ -256,10 +252,10 @@ class PlayerTurn extends AbstractState {
      * @param list<int> $moved_bid_ids the tiles to move bids from
      */
     #[PossibleAction]
-    public function actBid(int $active_player_id, int $market_tile_id, #[IntArrayParam()] array $moved_bid_ids, int $numWorkersFromStock, string $color): mixed {
+    public function actBid(int $active_player_id, int $market_tile_id, #[IntArrayParam()] ?array $moved_bid_ids, int $num_workers_from_stock, string $color): mixed {
         $model = $this->createModel($active_player_id);
         $workerColor = WorkerColor::from($color);
-        $bidResult = $model->bid($market_tile_id, $moved_bid_ids, $numWorkersFromStock, $workerColor);
+        $bidResult = $model->bid($market_tile_id, $moved_bid_ids ?? [], $num_workers_from_stock, $workerColor);
         $fullBid = $bidResult->resultingBid;
 
         $this->notifyMovedBids($active_player_id, $bidResult->movedBids);
