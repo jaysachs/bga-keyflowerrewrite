@@ -5,11 +5,11 @@ import { PanelsComponent } from "../components/panels";
 import { Dock, KFGameDatas, KFPlayer, Market, Season } from "../kfdata";
 import { BaseState } from "./base";
 
-export class SeasonSetupState extends BaseState<any> {
+export class SeasonSetupState extends BaseState<{}> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private market: MarketComponent, private dock: DockComponent, private panels: PanelsComponent) {
-        super(bga, animationManager);
+        super(bga, animationManager, {});
     }
 
     /**
