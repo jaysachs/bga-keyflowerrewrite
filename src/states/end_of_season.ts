@@ -38,12 +38,12 @@ const workersRect = (playerId: number, workers: WorkerColor[]) =>
  * (the workers used on them to the winner), then workers come off the village tiles to their owners.
  * Each notification only sends ids: the client already has the bids, the uses and who owns what.
  */
-export class EndOfSeasonState extends BaseState<any> {
+export class EndOfSeasonState extends BaseState<{}> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private market: MarketComponent, private villages: VillageComponent, private panels: PanelsComponent,
         private animations: MoreAnimations) {
-        super(bga, animationManager);
+        super(bga, animationManager, {});
     }
 
     async notif_losingBidsReturned(args: { losing_bids: { lot_id: number, player_ids: number[] }[] }) {
@@ -126,14 +126,14 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private dock: DockComponent, private panels: PanelsComponent, private translations: TranslationComponent,
         private animations: MoreAnimations) {
-        super(bga, animationManager);
+        super(bga, animationManager, { available_boat_ids: [] });
     }
 
     override onEnteringState(args: SelectBoatStateArgs, isCurrentPlayerActive: boolean): void {
         this.panels.showSeats(false);   // boats are chosen in another order
         if (!isCurrentPlayerActive) { return; }
         this.dock.addHandler(this.onBoat);
-        this.dock.setSelectable(args.available_boat_ids ?? []);
+        this.dock.setSelectable(args.available_boat_ids);
     }
 
     override onLeavingState(args: any, isCurrentPlayerActive: boolean): void {
@@ -173,11 +173,11 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
  * Turn order tiles are worked out on the server, in their printed order (#81): each one's winner
  * chooses a boat next. The winning bid goes to the bag, as on the other won tiles; the tile stays.
  */
-export class TurnOrderAndUnloadBoatsState extends BaseState<any> {
+export class TurnOrderAndUnloadBoatsState extends BaseState<{}> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private market: MarketComponent, private panels: PanelsComponent, private animations: MoreAnimations) {
-        super(bga, animationManager);
+        super(bga, animationManager, {});
     }
 
     async notif_turnOrderTileWon(args: { winning_player_id: number, tile_id: number }) {
@@ -217,7 +217,7 @@ export class PlaceWonTilesState extends BaseState<PlaceWonTilesArgs> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
         private villages: VillageComponent, private translations: TranslationComponent) {
-        super(bga, animationManager);
+        super(bga, animationManager, { tiles: [], player_id: 0 });
     }
 
     override onEnteringState(args: PlaceWonTilesArgs, isCurrentPlayerActive: boolean): void {

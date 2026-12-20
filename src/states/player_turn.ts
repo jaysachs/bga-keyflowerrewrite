@@ -50,7 +50,7 @@ interface ActivationInfo {
 
 interface PlayerTurnArgs {
     bidding_info: BidInfo[];
-    activation_info?: ActivationInfo[];
+    activation_info: ActivationInfo[];
 }
 
 const BASIC_RESOURCES: ResourceType[] = ['iron', 'stone', 'wood'];
@@ -95,7 +95,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent,
         private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent,
         private animations: MoreAnimations) {
-        super(bga, animationManager);
+        super(bga, animationManager, { activation_info: [], bidding_info: [] });
         // Escape cancels the picker, as it closes dialogs; not while typing (BGA's chat), and not when a
         // dialog has already used it (it calls preventDefault)
         document.addEventListener('keydown', e => {
@@ -229,7 +229,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.villages.setSelected(null);
         const market = this.bga.gameui.gamedatas.market.map(mt => mt.id);
         this.market.setSelectable(market.filter(id => this.colorsFor(id).length > 0 || this.usable(id)));
-        this.villages.setSelectable((this.args?.activation_info ?? []).map(a => a.tile_id).filter(id => !market.includes(id) && this.usable(id)));
+        this.villages.setSelectable(this.args.activation_info.map(a => a.tile_id).filter(id => !market.includes(id) && this.usable(id)));
         const gs = this.bga.gameui.gamedatas.gamestate as any;
         this.bga.statusBar.setTitle(gs.descriptionmyturn ?? '', gs.args);
         this.bga.statusBar.removeActionButtons();
@@ -257,11 +257,11 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private info(tileId: number): BidInfo | undefined {
-        return this.args?.bidding_info.find(b => b.tile_id == tileId);
+        return this.args.bidding_info.find(b => b.tile_id == tileId);
     }
 
     private useInfo(tileId: number): ActivationInfo | undefined {
-        return this.args?.activation_info?.find(a => a.tile_id == tileId);
+        return this.args.activation_info.find(a => a.tile_id == tileId);
     }
 
     /**
