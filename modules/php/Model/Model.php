@@ -263,10 +263,6 @@ class Model {
 
         $fullBid = $assembled["fullGroup"];
 
-        if ($fullBid->color()->isConcrete()) {
-
-        }
-
         $lot->bid($this->activePlayerId, $fullBid);
 
         $this->allData()->playerPassCount = 0;
