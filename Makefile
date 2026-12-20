@@ -11,7 +11,7 @@ PHPSTAN_STUBS=$(WORK)/module/table/table.game.php
 JS=modules/js/Game.js
 PHPSTAN_LEVEL=10
 
-.PHONY: build test phpstan deploy clean ts-test php-test
+.PHONY: build test phpstan deploy clean ts-test php-test pull-boilerplate
 
 build: $(JS) $(STATS)
 
