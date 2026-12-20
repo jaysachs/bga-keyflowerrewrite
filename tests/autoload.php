@@ -1,7 +1,5 @@
 <?php
 
-require_once('work/module/table/table.game.php');
-
 spl_autoload_register(function ($class) {
     $prefix = 'Bga\\Games\\keyflowerrewrite\\';
     if (str_starts_with($class, $prefix)) {
