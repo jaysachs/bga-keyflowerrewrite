@@ -287,38 +287,7 @@ enum TileType: string implements Translatable
      */
     public function isUpgradable(): bool
     {
-        return match ($this) {
-            self::FAIR,
-            self::PEDDLAR,
-            self::BREWER,
-            self::CARPENTER,
-            self::HIRINGFAIR,
-            self::MASON,
-            self::SMELTER,
-            self::STORE,
-            self::TAVERN,
-            self::INN,
-            self::WAINWRIGHT,
-            self::HOME1,
-            self::HOME2,
-            self::HOME3,
-            self::HOME4,
-            self::HOME5,
-            self::HOME6,
-            self::ALEHOUSE,
-            self::APPRENTICEHALL,
-            self::GOLDMINE,
-            self::KEYMINE,
-            self::KEYSTONEQUARRY,
-            self::KEYWOOD,
-            self::MINER,
-            self::QUARRYMAN,
-            self::STABLE,
-            self::WOODCUTTER,
-            self::WORKSHOP,
-            self::FARRIER => true,
-            default => false,
-        };
+        return count($this->upgradeResourceCost()) > 0 || $this->upgradeSkillCost() !== null;
     }
 
     /** @return non-empty-list<TileType> */
