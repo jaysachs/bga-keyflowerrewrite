@@ -6,12 +6,12 @@ use PHPUnit\Framework\TestCase;
 
 class TestBase extends TestCase
 {
-    protected function assertThrows(Closure $c, string $msg = "should have thrown exception"): void {
+    protected function assertThrows(Closure $c): void {
         try {
             $c();
-            $this->assertTrue(false, $msg);
+            $this->assertTrue(false, "msg");
         } catch (InvalidArgumentException $e) {
-            $this->assertTrue(true, $msg);
+            $this->assertTrue(true, "msg");
         }
     }
 
