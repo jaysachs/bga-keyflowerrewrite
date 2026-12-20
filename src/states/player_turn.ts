@@ -55,7 +55,7 @@ interface ActivationInfo {
 
 interface PlayerTurnArgs {
     // for each tile in the market, the current bidding information
-    bidding_info: { [tileId: number]: BidInfo }; // Record<number,BidInfo>;
+    bidding_info: Record<number,BidInfo>;
 
     // for each tile in the market or a player's village, information on activating that tile
     activation_info: { [tileId: number]: ActivationInfo };
@@ -109,7 +109,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent,
         private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent,
         private animations: MoreAnimations) {
-        super(bga, animationManager);
+        super(bga, animationManager, { activation_info: {}, bidding_info: {}, tile_adjacencies: {}, upgradeable_tiles: {} });
         // Escape cancels the picker, as it closes dialogs; not while typing (BGA's chat), and not when a
         // dialog has already used it (it calls preventDefault)
         document.addEventListener('keydown', e => {
@@ -243,7 +243,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.villages.setSelected(null);
         const marketIds = this.bga.gameui.gamedatas.market.map(mt => mt.id);
         this.market.setSelectable(marketIds.filter(id => this.colorsFor(id).length > 0 || this.usable(id)));
-        this.villages.setSelectable(Object.keys(this.args?.activation_info ?? []).map(Number).filter(id => this.usable(id)));
+        this.villages.setSelectable(Object.keys(this.args.activation_info ?? []).map(Number).filter(id => this.usable(id)));
         const gs = this.bga.gameui.gamedatas.gamestate as any;
         this.bga.statusBar.setTitle(gs.descriptionmyturn ?? '', gs.args);
         this.bga.statusBar.removeActionButtons();
@@ -277,7 +277,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private movable(tileId: number, color: WorkerColor, action: 'bid' | 'use'): { tileId: number, num: number }[] {
         const me = playingPlayerId(this.bga);
         return this.bga.gameui.gamedatas.market
-            .filter(mt => (action == 'use' || mt.id != tileId) && this.args?.bidding_info[mt.id]?.moveable)
+            .filter(mt => (action == 'use' || mt.id != tileId) && this.args.bidding_info[mt.id]?.moveable)
             .map(mt => ({ tileId: mt.id, workers: mt.bids.find(b => b.player_id == me)?.workers ?? [] }))
             .filter(m => m.workers.length > 0 && m.workers[0] == color)
             .map(m => ({ tileId: m.tileId, num: m.workers.length }));
@@ -285,20 +285,20 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     /** The color your workers must have to bid on this tile, or to use it: null if you can choose, or mix them. */
     private fixedColor(tileId: number, mode: 'bid' | 'use'): WorkerColor | null {
-        const bid = this.args?.bidding_info[tileId], use = this.args?.activation_info[tileId];
+        const bid = this.args.bidding_info[tileId], use = this.args.activation_info[tileId];
         const color = mode == 'bid' ? bid?.current_bid?.color ?? bid?.color : use?.must_match ? use.color : null;
         return color && color != 'any' ? color : null;
     }
 
     /** How many more workers this tile needs from you to be the high bid. */
     private needed(tileId: number): number {
-        const info = this.args?.bidding_info[tileId];
+        const info = this.args.bidding_info[tileId];
         return info ? info.min - (info.current_bid?.num ?? 0) : 0;
     }
 
     /** The colors you could bid on this tile with: allowed, and enough of them. */
     private colorsFor(tileId: number): WorkerColor[] {
-        const info = this.args?.bidding_info[tileId];
+        const info = this.args.bidding_info[tileId];
         if (!info) { return []; }
         const fixedColor = this.fixedColor(tileId, 'bid');
         const colors: WorkerColor[] = fixedColor ? [fixedColor] : COLORS;
@@ -343,7 +343,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     /** The colors you could use this tile with: allowed, and enough of them. */
     private useColorsFor(tileId: number): WorkerColor[] {
-        const info = this.args?.activation_info[tileId];
+        const info = this.args.activation_info[tileId];
         if (!info || !this.canPay(info)) { return []; }
         const has = (c: WorkerColor) => this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((n, m) => n + m.num, 0);
         // Mixing (boat 4b): every color you have counts towards the minimum together
@@ -354,7 +354,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private usable(tileId: number): boolean {
-        const info = this.args?.activation_info[tileId], colors = this.useColorsFor(tileId);
+        const info = this.args.activation_info[tileId], colors = this.useColorsFor(tileId);
         if (info && !info.must_match) {
             return colors.reduce((n, c) => n + this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((k, m) => k + m.num, 0), 0) >= info.min;
         }
@@ -362,7 +362,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private needsResource(tileId: number): boolean {
-        return (this.args?.activation_info[tileId]?.reward.chooseable_resources ?? 0) > 0;
+        return (this.args.activation_info[tileId]?.reward.chooseable_resources ?? 0) > 0;
     }
 
     // --- choosing a bid or use ---
@@ -394,7 +394,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     /** Switches between bidding and using; the choice starts over, with the only color preselected. */
     private setMode(p: Pick, mode: 'bid' | 'use'): void {
         const colors = mode == 'bid' ? this.colorsFor(p.tileId) : this.useColorsFor(p.tileId);
-        const mixing = mode == 'use' && this.args?.activation_info[p.tileId]?.must_match === false;
+        const mixing = mode == 'use' && this.args.activation_info[p.tileId]?.must_match === false;
         Object.assign(p, { mode, mixing, color: !mixing && colors.length == 1 ? colors[0]! : null, fromStock: 0, moved: [], payWith: null, resource: null, mix: {} });
     }
 
@@ -425,14 +425,14 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private showPick(): void {
         const p = this.pick!;
         const use = p.mode == 'use';
-        const info = use ? this.args?.activation_info[p.tileId]! : null;
+        const info = use ? this.args.activation_info[p.tileId]! : null;
         const type = this.market.tile(p.tileId)?.tiletype ?? this.villages.tile(p.tileId)!.tiletype;
         const name = this.translations.tileName(type);
         const need = use ? info!.min : this.needed(p.tileId);
         const room = use ? info!.max : Infinity;
         const total = this.total(p);
         const fixedColor = this.fixedColor(p.tileId, p.mode);
-        const already = use ? 0 : this.args?.bidding_info[p.tileId]?.current_bid?.num ?? 0;
+        const already = use ? 0 : this.args.bidding_info[p.tileId]?.current_bid?.num ?? 0;
 
         this.market.setPending(!use && p.color && total > 0 ? { tileId: p.tileId, color: p.color, num: total, movedFrom: p.moved } : null);
 
@@ -616,7 +616,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     /** What the bid or use still needs, or null when it can be sent. */
     private missing(p: Pick, need: number, total: number): string | null {
         if (p.mode == 'use') {
-            const info = this.args?.activation_info[p.tileId]!;
+            const info = this.args.activation_info[p.tileId]!;
             if ((info.worker_cost == 'any' || info.skill_cost == 'any') && !p.payWith) { return _('Choose what to pay with'); }
             if (this.needsResource(p.tileId) && !p.resource) { return _('Choose a resource to take'); }
         }
@@ -671,7 +671,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             }];
         }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
-        const info = this.args?.activation_info[p.tileId]!;
+        const info = this.args.activation_info[p.tileId]!;
         const args: Record<string, string | number | null> = {
             tile_id: p.tileId,
             moved_bid_ids: p.moved.join(','),
