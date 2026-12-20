@@ -13,6 +13,7 @@ import { RESOURCE_ORDER, resourceCounts } from "../libs/resources";
 import { isPlaced, orientationsHere, returning } from "../libs/placement";
 import * as VillageData from "../libs/villagedata";
 import { VillageGrid } from "../libs/villagedata";
+import { focusInView } from "../libs/utils";
 import { LaidTile } from "../libs/sides";
 import { SideWords } from "./sidewords";
 import { applyMoves, applyUpgrades, Counts, journeysOf, ResourceMove, Upgrade, upgradedType, UpgradePlan } from "../libs/upgrades";
@@ -435,7 +436,7 @@ export class VillageComponent extends BaseComponent<any> {
             b.addEventListener('click', e => {
                 uv.onResource(tile.tile_id, r);
                 // Chosen with the keyboard or a screen reader: on to the first tile it can go to
-                if (e.detail == 0 && !chosen) { document.querySelector<HTMLElement>('.kf_village_map .kf_tile.kf_selectable')?.focus({ preventScroll: true }); }
+                if (e.detail == 0 && !chosen) { focusInView(document.querySelector<HTMLElement>('.kf_village_map .kf_tile.kf_selectable')); }
             });
             return b;
         });

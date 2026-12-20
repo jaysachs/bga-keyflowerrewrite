@@ -572,6 +572,12 @@ html {
     cursor: pointer;
 }
 
+/* With the keyboard, a tile or resource scrolled to clears the status bar, which stays over the top */
+.kf_village_map .kf_tile,
+button.kf_res_pill {
+    scroll-margin: 120px 8px 8px;
+}
+
 /* Keyboard focus on a village tile: its outline (below), as on the market */
 .kf_village_map .kf_tile:focus-visible {
     outline: none;
@@ -895,6 +901,17 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 .kf_village_map .kf_turn:focus-visible {
     outline: 3px solid #1f2328;
     outline-offset: 1px;
+}
+
+/* Ways to pay for an upgrade, up to six: on phones they sit closer together, as BGA stops keeping the status
+   bar in view once it's taller than a fifth of the window */
+@media (max-width: 499px) {
+    #page-title .kf_pay,
+    #page-title .kf_pay ~ .kf_cancel {
+        margin: 4px 2px;
+        padding-left: 7px;
+        padding-right: 7px;
+    }
 }
 
 /* Next tile or Confirm, and Return, beside the chosen tile for the keyboard and screen readers (the status bar

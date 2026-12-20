@@ -6,7 +6,7 @@ import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
 import { ResourceMove, Upgrade, upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
-import { fill } from "../libs/utils";
+import { fill, focusInView } from "../libs/utils";
 
 /** A use that lets you move and upgrade (Home, Stable, Farrier, Wainwright), its workers chosen but not sent. */
 export interface MoveAndUpgradeArgs {
@@ -47,7 +47,11 @@ export class MoveAndUpgrade {
         villages.addHandler(this.onTile);
         document.addEventListener('keydown', this.onKey);
         this.render();
-        document.getElementById(`kf_village_${args.playerId}`)?.scrollIntoView({ block: 'nearest' });
+        const village = document.getElementById(`kf_village_${args.playerId}`);
+        village?.scrollIntoView({ block: 'nearest' });
+        // The picker's button is gone: the keyboard goes to the first thing to do here, not to the top of the page
+        focusInView(village?.querySelector<HTMLElement>('button.kf_res_pill') ?? village?.querySelector<HTMLElement>('.kf_tile.kf_selectable')
+            ?? document.querySelector<HTMLElement>('#generalactions .bgabutton'));
     }
 
     /** The turn is over, or restarted: nothing planned is shown any more. */
@@ -126,7 +130,7 @@ export class MoveAndUpgrade {
         this.selected = null;
         this.choosing = null;
         this.render();
-        document.getElementById(at)?.focus({ preventScroll: true });
+        focusInView(document.getElementById(at));
     }
 
     /** One button for each way to pay, and Cancel. */
@@ -136,7 +140,7 @@ export class MoveAndUpgrade {
         if (skill === undefined) {
             this.plan.toolOptions(tileId).forEach(s => pay(`1 ${this.translations.skill(s!)}`, () => { this.choosing!.skill = s; this.payOrAsk(); }));
         } else {
-            this.plan.resourceOptions(tileId).forEach(mix => pay(this.mixText(mix), () => this.upgrade({ resources: mix, skill })));
+            this.plan.resourceOptions(tileId).forEach(mix => pay(this.counts(mix).join(', '), () => this.upgrade({ resources: mix, skill })));
         }
         this.bga.statusBar.addActionButton(_('Cancel'), () => this.stepBack(), { color: 'alert', classes: 'kf_cancel' });
     }
@@ -160,9 +164,9 @@ export class MoveAndUpgrade {
         return this.translations.tileName(this.villages.tile(tileId)!.tiletype);
     }
 
-    /** "1 wood and 1 stone" */
-    private mixText(resources: ResourceType[]): string {
-        return andList(resourceCounts(resources).map(([r, n]) => `${n} ${this.translations.resource(r)}`));
+    /** "1 wood", "1 stone" */
+    private counts(resources: ResourceType[]): string[] {
+        return resourceCounts(resources).map(([r, n]) => `${n} ${this.translations.resource(r)}`);
     }
 
     /** "2 moves and 1 upgrade", or empty when there's neither. */
@@ -182,8 +186,9 @@ export class MoveAndUpgrade {
         }
         const left = this.leftText(plan.canStillMove() ? moves : 0, plan.upgradableNow().length ? plan.upgradesLeft : 0);
         if (plan.upgrades.length) {
-            const paid = plan.upgrades.map(u => fill(_('${tile} for ${cost}'), { tile: this.tileName(u.tile_id),
-                cost: andList([this.mixText(u.payment.resources), u.payment.skill ? `1 ${this.translations.skill(u.payment.skill)}` : ''].filter(x => x)) }));
+            // Costs in brackets: "Wainwright (1 stone, 1 iron) and Quarryman (1 pickaxe)"
+            const paid = plan.upgrades.map(u => fill(_('${tile} (${cost})'), { tile: this.tileName(u.tile_id),
+                cost: [...this.counts(u.payment.resources), ...(u.payment.skill ? [`1 ${this.translations.skill(u.payment.skill)}`] : [])].join(', ') }));
             return [fill(_('Not confirmed: upgrade ${tiles}'), { tiles: andList(paid) }), left ? fill(_('${left} left'), { left }) : ''].filter(x => x).join('. ');
         }
         // Short: BGA keeps the status bar in view only while it's under a fifth of the window's height (phones)
