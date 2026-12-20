@@ -186,10 +186,6 @@ class Model {
             throw new InvalidArgumentException("cannot move the same bid multiple times");
         }
         $numWorkersFromStock = count($fromStock);
-        $workerColor = WorkerColor::NONE;
-        foreach ($fromStock as $wc) {
-            $workerColor = $workerColor->plus($wc);
-        }
         /** @var list<MovedBid> */
         $moved = [];
         foreach ($moved_bid_ids as $movedBidTileId) {
@@ -201,7 +197,6 @@ class Model {
             if ($bid === $movedBidTile->highBid()) {
                 throw new InvalidArgumentException("cannot move a high bid {$movedBidTileId}");
             }
-            $workerColor = $workerColor->plus($bid->color());
             $moved[] = new MovedBid($bid, $movedBidTile);
             $movedBidTile->removeBidBy($this->activePlayerId);
         }
@@ -255,10 +250,6 @@ class Model {
         // be tolerant of including target tile; it will get combined.
         $moved_bid_ids = array_filter($moved_bid_ids, fn ($id) => $id != $market_tile_id);
 
-        $numBlue = $workerColor == WorkerColor::BLUE ? $numWorkersFromStock : 0;
-        $numRed = $workerColor == WorkerColor::RED ? $numWorkersFromStock : 0;
-        $numYellow = $workerColor == WorkerColor::YELLOW ? $numWorkersFromStock : 0;
-        $numGreen = $workerColor == WorkerColor::GREEN ? $numWorkersFromStock : 0;
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, array_fill(0, $numWorkersFromStock, $workerColor));
 
         $fullBid = $assembled["fullGroup"];
