@@ -737,7 +737,7 @@ enum TileType: string implements Translatable
             self::ALEHOUSE, self::ALEHOUSE_U => clienttranslate("Alehouse"),
             self::APPRENTICEHALL, self::APPRENTICEHALL_U => clienttranslate("Apprentice hall"),
             self::GOLDMINE, self::GOLDMINE_U => clienttranslate("Gold mine"),
-            self::KEYMINE, self::KEYMINE_U => clienttranslate("Keymine"),
+            self::KEYMINE, self::KEYMINE_U => clienttranslate("Key mine"),
             self::KEYSTONEQUARRY, self::KEYSTONEQUARRY_U => clienttranslate("Keystone quarry"),
             self::KEYWOOD, self::KEYWOOD_U => clienttranslate("Keywood"),
             self::MINER, self::MINER_U => clienttranslate("Miner"),
