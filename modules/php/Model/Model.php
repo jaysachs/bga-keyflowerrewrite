@@ -201,12 +201,7 @@ class Model {
             if ($bid === $movedBidTile->highBid()) {
                 throw new InvalidArgumentException("cannot move a high bid {$movedBidTileId}");
             }
-            if ($workerColor === WorkerColor::NONE) {
-                $workerColor = $bid->color();
-            }
-            else if ($bid->color() != $workerColor) {
-                throw new InvalidArgumentException("cannot mix colors in a bid");
-            }
+            $workerColor = $workerColor->plus($bid->color());
             $moved[] = new MovedBid($bid, $movedBidTile);
             $movedBidTile->removeBidBy($this->activePlayerId);
         }
@@ -267,6 +262,11 @@ class Model {
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, array_fill(0, $numWorkersFromStock, $workerColor));
 
         $fullBid = $assembled["fullGroup"];
+
+        if ($fullBid->color()->isConcrete()) {
+
+        }
+
         $lot->bid($this->activePlayerId, $fullBid);
 
         $this->allData()->playerPassCount = 0;
@@ -474,6 +474,8 @@ class Model {
 
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $fromStock);
         $activatingWorkerGroup = $assembled["fullGroup"];
+
+        // FIXME: add check in absence of 4b that $activatingWorkerGroup matches and is concrete
 
         $currentColor = $tile->requiredColor();
         if ($currentColor->isConcrete()) {
