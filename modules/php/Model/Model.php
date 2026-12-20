@@ -462,8 +462,6 @@ class Model {
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $fromStock);
         $activatingWorkerGroup = $assembled["fullGroup"];
 
-        // FIXME: add check in absence of 4b that $activatingWorkerGroup matches and is concrete
-
         $currentColor = $tile->requiredColor();
         if ($currentColor->isConcrete()) {
             if ($activatingWorkerGroup->color() !== $currentColor && !$hasBoat4b) {
