@@ -56,6 +56,9 @@ class ResourceSet {
         if (isset($this->resources[$res->id])) {
             throw new InvalidArgumentException("cannot add resource twice to set");
         }
+        if (!$res->type->isConcrete()) {
+            throw new InvalidArgumentException("can only add concrete resource types to set, got {$res->type->value}");
+        }
         $this->resources[$res->id] = $res;
     }
 
@@ -117,6 +120,9 @@ class ResourceSet {
         $lastId = 3000;
         $stock = new ResourceSet();
         foreach (ResourceType::cases() as $rt) {
+            if (!$rt->isConcrete()) {
+                continue;
+            }
             $c = $rt == ResourceType::GOLD ? 48 : 24;
             for ($i = 0; $i < $c; ++$i) {
                 $stock->add(new Resource(++$lastId, $rt));
@@ -127,7 +133,6 @@ class ResourceSet {
 
     /** @return list<string> */
     public function marshal(): array {
-
         return array_map(fn (Resource $r) => $r->marshal(), array_values($this->resources));
     }
 }

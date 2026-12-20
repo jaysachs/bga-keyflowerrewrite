@@ -62,8 +62,8 @@ enum ActivationReward: string {
 
     case NONE = "none";
 
-    /** @return array<string,mixed>|null */
-    public function marshal(): ?array {
+    /** @return array<string,mixed> */
+    public function marshal(): array {
         if ($this->isUpgrade()) {
             return [
                 "upgrades" => $this->upgrades(),
@@ -76,7 +76,7 @@ enum ActivationReward: string {
             ];
         }
         // no information is required for other rewards
-        return null;
+        return [];
     }
 
     public function resourceMoves(): int {

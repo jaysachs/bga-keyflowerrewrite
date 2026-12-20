@@ -103,39 +103,68 @@ class PlayerTurn extends AbstractState {
         foreach ($model->market()->lots() as $tile) {
             $ai = $this->activateableInfo($village, $moveableBids, $tile, $hasBoat4b);
             if ($ai) {
-                $activationInfo[] = $ai;
+                $activationInfo[$tile->tile_id] = $ai;
             }
         }
         foreach ($model->villages() as $v) {
             foreach ($v->tiles() as $tile) {
                 $ai = $this->activateableInfo($village, $moveableBids, $tile, $hasBoat4b);
                 if ($ai) {
-                    $activationInfo[] = $ai;
+                    $activationInfo[$tile->tile_id] = $ai;
                 }
             }
         }
+
+        $lots = $model->market()->lots();
+        $marshalLot =
+            function (MarketLot $lot) use (&$active_player_id, $hasBoat4a): array {
+                $bc = $lot->requiredColor();
+                $bid = $lot->bidBy($active_player_id);
+                return [
+                    "must_match" => !$hasBoat4a  || $bc === WorkerColor::GREEN,
+                    "tile_id" => $lot->tile_id,
+                    // FIXME: client should handle ANY/NONE
+                    "color" => $bc->isConcrete() ? $bc->marshal() : null,
+                    "min" => $lot->highBid()->size()+1,
+                    "moveable" => $lot->hasNonWinningBid($active_player_id),
+                    // TODO: determine if this is needed
+                    "current_bid" => $bid === null ? null : [
+                        "color" => $bid->color()->marshal(),
+                        "num" => $bid->size(),
+                        "workers" => $bid->marshal(),
+                    ]
+                ];
+            };
+        $bidding_info = array_combine(
+            array_map(fn ($t) => $t->tile_id, $lots),
+            array_map($marshalLot, $lots)
+        );
+
+        $vtiles = array_values($village->tiles());
+        $upgradeables = array_values(array_filter($vtiles, fn ($t) => $t->type->isUpgradable()));
+
         return [
-            "bidding_info" => array_map(
-                function (MarketLot $lot) use (&$active_player_id, $hasBoat4a): array {
-                    $bc = $lot->requiredColor();
-                    $bid = $lot->bidBy($active_player_id);
-                    return [
-                        "must_match" => !$hasBoat4a  || $bc === WorkerColor::GREEN,
-                        "tile_id" => $lot->tile_id,
-                        // FIXME: client should handle ANY/NONE
-                        "color" => $bc->isConcrete() ? $bc->marshal() : null,
-                        "min" => $lot->highBid()->size()+1,
-                        "moveable" => $lot->hasNonWinningBid($active_player_id),
-                        // TODO: determine if this is needed
-                        "current_bid" => $bid === null ? null : [
-                            "color" => $bid->color()->marshal(),
-                            "num" => $bid->size(),
-                            "workers" => $bid->marshal(),
-                        ]
-                    ];
-                },
-                $model->market()->lots()),
+            "bidding_info" => $bidding_info,
             "activation_info" => $activationInfo,
+            "tile_adjacencies" =>
+                array_combine(
+                    array_map(fn ($t) => $t->tile_id, $vtiles),
+                    array_map(
+                        fn ($t) => array_map(fn ($nt) => $nt->tile_id, $village->reachableNeighborTiles($t->rowcol)),
+                        $vtiles
+                    )
+                ),
+            "upgradeable_tiles" =>
+                array_combine(
+                    array_map(fn ($t) => $t->tile_id, $upgradeables),
+                    array_map(
+                        fn ($t) => [
+                            "resources" => array_map(fn ($rt) => $rt->marshal(), $t->type->upgradeResourceCost()),
+                            "skill" => $t->type->upgradeSkillCost()?->marshal(),
+                        ],
+                        $upgradeables
+                    )
+                )
         ];
     }
 

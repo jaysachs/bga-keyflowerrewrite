@@ -223,6 +223,62 @@ enum TileType: string implements Translatable
         };
     }
 
+    /** @return list<ResourceType> */
+    public function upgradeResourceCost(): array {
+        return match ($this) {
+            self::HOME1 => [ResourceType::STONE, ResourceType::WOOD],
+            self::HOME2 => [ResourceType::IRON, ResourceType::STONE],
+            self::HOME3 => [ResourceType::WOOD, ResourceType::IRON],
+            self::HOME4 => [ResourceType::WOOD, ResourceType::STONE],
+            self::HOME5 => [ResourceType::STONE, ResourceType::IRON],
+            self::HOME6 => [ResourceType::IRON, ResourceType::WOOD],
+
+            self::ALEHOUSE => [ResourceType::WOOD, ResourceType::IRON, ResourceType::STONE],
+            self::APPRENTICEHALL => [ResourceType::WOOD, ResourceType::STONE],
+            self::GOLDMINE => [ResourceType::IRON, ResourceType::STONE],
+            self::PEDDLAR => [ResourceType::GOLD],
+            self::STABLE => [ResourceType::WOOD, ResourceType::IRON],
+            self::WORKSHOP => [ResourceType::ANY, ResourceType::ANY],
+
+            self::BREWER => [ResourceType::IRON, ResourceType::STONE],
+            self::CARPENTER => [ResourceType::WOOD, ResourceType::WOOD, ResourceType::WOOD],
+            self::FARRIER => [ResourceType::ANY, ResourceType::ANY],
+            self::HIRINGFAIR => [ResourceType::WOOD, ResourceType::IRON],
+            self::MASON => [ResourceType::STONE, ResourceType::STONE, ResourceType::STONE],
+            self::SMELTER => [ResourceType::IRON, ResourceType::IRON, ResourceType::IRON],
+            self::STORE => [ResourceType::GOLD],
+            self::TAVERN => [ResourceType::WOOD, ResourceType::IRON, ResourceType::STONE],
+
+            self::FAIR => [ResourceType::GOLD],
+            self::FORGE => [ResourceType::IRON, ResourceType::IRON, ResourceType::IRON],
+            self::GOLDSMITH => [ResourceType::GOLD, ResourceType::GOLD],
+            self::INN => [ResourceType::ANY],
+            self::SAWMILL => [ResourceType::WOOD, ResourceType::WOOD, ResourceType::WOOD],
+            self::SCULPTOR => [ResourceType::STONE, ResourceType::STONE, ResourceType::STONE],
+            self::WAINWRIGHT => [ResourceType::ANY, ResourceType::ANY],
+            self::WELL => [ResourceType::ANY, ResourceType::ANY, ResourceType::ANY],
+            default => []
+        };
+    }
+
+    public function upgradeSkillCost(): ?SkillType {
+        return match ($this) {
+            self::KEYMINE => SkillType::ANVIL,
+            self::KEYSTONEQUARRY => SkillType::PICKAXE,
+            self::KEYWOOD => SkillType::SAW,
+            self::MINER => SkillType::ANVIL,
+            self::QUARRYMAN => SkillType::PICKAXE,
+            self::WOODCUTTER => SkillType::SAW,
+
+            self::BARN => SkillType::ANY,
+            self::BLACKSMITH => SkillType::ANVIL,
+            self::INN => SkillType::ANY,
+            self::STONEYARD => SkillType::PICKAXE,
+            self::TIMBERYARD => SkillType::SAW,
+            default => null,
+        };
+    }
+
     /**
      * This is different than "flippable"; standard boats can be flipped but not upgraded.
      * Technically, this is
@@ -231,38 +287,7 @@ enum TileType: string implements Translatable
      */
     public function isUpgradable(): bool
     {
-        return match ($this) {
-            self::FAIR,
-            self::PEDDLAR,
-            self::BREWER,
-            self::CARPENTER,
-            self::HIRINGFAIR,
-            self::MASON,
-            self::SMELTER,
-            self::STORE,
-            self::TAVERN,
-            self::INN,
-            self::WAINWRIGHT,
-            self::HOME1,
-            self::HOME2,
-            self::HOME3,
-            self::HOME4,
-            self::HOME5,
-            self::HOME6,
-            self::ALEHOUSE,
-            self::APPRENTICEHALL,
-            self::GOLDMINE,
-            self::KEYMINE,
-            self::KEYSTONEQUARRY,
-            self::KEYWOOD,
-            self::MINER,
-            self::QUARRYMAN,
-            self::STABLE,
-            self::WOODCUTTER,
-            self::WORKSHOP,
-            self::FARRIER => true,
-            default => false,
-        };
+        return count($this->upgradeResourceCost()) > 0 || $this->upgradeSkillCost() !== null;
     }
 
     /** @return non-empty-list<TileType> */
