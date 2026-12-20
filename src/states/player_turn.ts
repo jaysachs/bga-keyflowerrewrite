@@ -525,25 +525,49 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             Html.div({ id: 'kf_pick_label', classes: 'kf_pick_label', text: _('Tap the workers to use') }),
             ...choices,
             rowsEl);
-        const actions = Html.div({ classes: 'kf_pick_actions' });
-        const pick = Html.div({ classes: 'kf_pick' }, msg, modes, workers, actions);
+        const actionsEl = Html.div({ classes: 'kf_pick_actions' });
+        const pick = Html.div({ classes: 'kf_pick' }, msg, modes, workers, actionsEl);
         document.getElementById('generalactions')!.appendChild(pick);
 
         // Bid or Use first and Cancel after it, as in other BGA games.
         // It's never disabled: pressed too early, it says what's missing and keeps focus.
+
         const missing = this.missing(p, need, total);
-        const verb = use ? _('Use') : _('Bid');
-        const go = this.bga.statusBar.addActionButton(
-            missing ? verb : p.mixing ? `${verb} ${this.countsText(p)}` : `${verb} ${total} ${this.translations.color(p.color!)}`,
-            () => missing ? this.explain(msg, missing) : this.confirm(), { destination: actions });
-        // The rule, read with the button only while something is missing ("Bid 1 red" says it all)
-        if (missing) { go.setAttribute('aria-describedby', 'kf_pick_msg'); }
+        if (missing) {
+            const go = this.bga.statusBar.addActionButton(
+                use ? _('Use') : _('Bid'),
+                () => this.explain(msg, missing),
+                { destination: actionsEl });
+            // FIXME: this (attributes) should be supported natively by `addActionButton`.
+            go.setAttribute('aria-describedby', 'kf_pick_msg');
+        } else {
+            this.bga.statusBar.addActionButton(
+                this.buttonText(p),
+                use ? () => this.actActivate() : () => this.actBid(),
+                { destination: actionsEl });
+        }
         // Cancel in red and set apart on the right: BGA's guidelines reserve red for cancel, undo and exit
         // ("mandatory for UX consistency"), and grey for disabled.
-        this.bga.statusBar.addActionButton(_('Cancel'), () => this.cancelPick(), { color: 'alert', classes: 'kf_cancel', destination: actions });
+        this.bga.statusBar.addActionButton(_('Cancel'), () => this.cancelPick(), { color: 'alert', classes: 'kf_cancel', destination: actionsEl });
 
         if (focused) {
             document.querySelector<HTMLElement>(`#generalactions [data-kf-key="${focused}"]`)?.focus();
+        }
+    }
+
+    // FIXME: perhaps Pick should become a class with this, and total, and other functions.
+    private buttonText(p: Pick): string {
+        const total = this.total(p);
+        if (p.mode == 'use') {
+            return p.mixing
+                // FIXME: this is not a great approach (countsText() produces a comma-delited string of counts/colors)
+                ? this.bga.gameui.format_string(_('Use ${countsText}'), { countsText : this.countsText(p) })
+                : this.bga.gameui.format_string(_('Use ${n} ${color}'), { n: String(total), color: this.translations.color(p.color!) });
+        } else {
+            return p.mixing
+                // FIXME: this is not a great approach (countsText() produces a comma-delited string of counts/colors)
+                ? this.bga.gameui.format_string(_('Bid ${countsText}'), { countsText : this.countsText(p) })
+                : this.bga.gameui.format_string(_('Bid ${n} ${color}'), { n: String(total), color: this.translations.color(p.color!) });
         }
     }
 
@@ -652,36 +676,45 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         document.getElementById('kf_market_title')?.focus({ preventScroll: true });
     }
 
-    private async confirm(): Promise<void> {
-        const p = this.pick;
-        if (!p || (!p.color && !p.mixing)) { return; }
-        const tileId = p.tileId;
-        await this.bga.actions.performAction(...this.action(p));
-        document.querySelector<HTMLElement>(`#kf_lot_${tileId} .kf_lot_tile, #kf_tile_${tileId}`)?.focus({ preventScroll: true });
+    private setFocus(p: Pick) {
+        document.querySelector<HTMLElement>(`#kf_lot_${p.tileId} .kf_lot_tile, #kf_tile_${p.tileId}`)?.focus({ preventScroll: true });
     }
 
-    /** The action for the pick, and its arguments. */
-    private action(p: Pick): [string, Record<string, string | number | null>] {
-        if (p.mode == 'bid') {
-            return ['actBid', {
+    private async actBid(): Promise<void> {
+        const p = this.pick;
+        if (!p) { console.log("no pick?"); return; }
+        await this.bga.actions.performAction('actBid', {
                 market_tile_id: p.tileId,
-                moved_bid_ids: p.moved.join(','),
-                numWorkersFromStock: p.fromStock,
-                color: p.color!,
-            }];
-        }
+                moved_bid_ids: p.moved,
+                num_workers_from_stock: p.fromStock,
+                color: this.pick!.color!,
+            });
+        this.setFocus(p);
+    }
+
+    private async actActivate(): Promise<void> {
+        const p = this.pick;
+        if (!p) { console.log("no pick?"); return; }
         // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.args.activation_info[p.tileId]!;
-        const args: Record<string, string | number | null> = {
+        let fromStock : WorkerColor[] = [];
+        // From your stock only: the moved groups' workers come with moved_bid_ids
+        if (p.mixing) {
+            COLORS.forEach(c => {
+                fromStock.push(... Array(p.mix[c] ?? 0).fill(c));
+            });
+        } else {
+            fromStock = Array(p.fromStock).fill(p.color);
+        }
+        await this.bga.actions.performAction('actActivate', {
             tile_id: p.tileId,
-            moved_bid_ids: p.moved.join(','),
+            moved_bid_ids: p.moved,
             worker_pmt: this.costWorker(info, p),
             skill_pmt: this.costSkill(info, p),
             resource_type_reward: p.resource,
-         };
-        // From your stock only: the moved groups' workers come with moved_bid_ids
-        if (p.mixing) { COLORS.forEach(c => { if (p.mix[c]) { args[`num_${c}`] = p.mix[c]!; } }); } else { args[`num_${p.color}`] = p.fromStock; }
-        return ['actActivate', args];
+            from_stock: JSON.stringify(fromStock),
+        });
+        this.setFocus(p);
     }
 }
 
