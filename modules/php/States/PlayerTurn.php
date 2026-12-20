@@ -198,57 +198,51 @@ class PlayerTurn extends AbstractState {
         );
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);
-        $this->notify->all(
-            'tileActivated',
-            '${player_name} activated tile ${tiletype}', [
-                'tile_id' => $tile_id,
-                'tiletype' => $activationResult->tile->type->marshal(),
-                'player_id' => $active_player_id,
-                'workers' => $activationResult->activatingWorkerGroup->marshal(),
-                'from_stock' => $activationResult->fromStock->marshal(),
-                // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
-                'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
-                'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
-                'skill_pmt' => $activationResult->maskedSkillPayment()->marshal(),
-                'produced' => [
-                    'workers' => $activationResult->maskedWorkersMarshaled(),
-                    // always public
-                    'resources' => $activationResult->resources->marshal(),
-                    'skills' => $activationResult->maskedSkillsMarshaled(),
-                    // where produced resources go (either activated tile or home tile)
-                    'dest_tile_id' => $activationResult->destTile?->tile_id
-                ],
-                "_private" => [
-                    // Active player gets full information
-                    $active_player_id => [
-                        'worker_pmt' => $activationResult->worker_pmt->marshal(),
-                        'skill_pmt' => $activationResult->skill_pmt->marshal(),
-                        'produced' => [
-                            'workers' => $activationResult->workers->marshal(),
-                            'resources' => $activationResult->resources->marshal(),
-                            'skills' => $activationResult->skills->marshal(),
-                            'dest_tile_id' => $activationResult->destTile?->tile_id
-                        ],
-                    ]
+        $this->notify->all('tileActivated', clienttranslate('${player_name} activated tile ${tiletype}'), [
+            'tile_id' => $tile_id,
+            'tiletype' => $activationResult->tile->type->marshal(),
+            'player_id' => $active_player_id,
+            'workers' => $activationResult->activatingWorkerGroup->marshal(),
+            'from_stock' => $activationResult->fromStock->marshal(),
+            // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
+            'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $activationResult->movedBids),
+            'worker_pmt' => $activationResult->maskedWorkerPayment()->marshal(),
+            'skill_pmt' => $activationResult->maskedSkillPayment()->marshal(),
+            'produced' => [
+                'workers' => $activationResult->maskedWorkersMarshaled(),
+                // always public
+                'resources' => $activationResult->resources->marshal(),
+                'skills' => $activationResult->maskedSkillsMarshaled(),
+                // where produced resources go (either activated tile or home tile)
+                'dest_tile_id' => $activationResult->destTile?->tile_id
+            ],
+            '_private' => [
+                // Active player gets full information
+                $active_player_id => [
+                    'worker_pmt' => $activationResult->worker_pmt->marshal(),
+                    'skill_pmt' => $activationResult->skill_pmt->marshal(),
+                    'produced' => [
+                        'workers' => $activationResult->workers->marshal(),
+                        'resources' => $activationResult->resources->marshal(),
+                        'skills' => $activationResult->skills->marshal(),
+                        'dest_tile_id' => $activationResult->destTile?->tile_id
+                    ],
                 ]
-            ]);
+            ]
+        ]);
         return NextPlayer::class;
     }
 
     /** @param list<MovedBid> $movedBids */
     private function notifyMovedBids(int $active_player_id, array $movedBids): void {
         foreach ($movedBids as $mb) {
-            $this->game->notify->all(
-                'bidMoved',
-                '${player_name} moved bid of ${num} ${color} from ${tiletype}',
-                [
-                    'num' => $mb->bid->size(),
-                    'color' => $mb->bid->color()->marshal(),
-                    'tile_id' => $mb->sourceTile->tile_id,
-                    'tiletype' => $mb->sourceTile->type->value,
-                    'player_id' => $active_player_id,
-                ]
-            );
+            $this->game->notify->all('bidMoved', clienttranslate('${player_name} moved bid of ${num} ${color} from ${tiletype}'), [
+                'num' => $mb->bid->size(),
+                'color' => $mb->bid->color()->marshal(),
+                'tile_id' => $mb->sourceTile->tile_id,
+                'tiletype' => $mb->sourceTile->type->value,
+                'player_id' => $active_player_id,
+            ]);
         }
     }
 
@@ -263,34 +257,26 @@ class PlayerTurn extends AbstractState {
         $fullBid = $bidResult->resultingBid;
 
         $this->notifyMovedBids($active_player_id, $bidResult->movedBids);
-        $this->game->notify->all(
-            'bidMade',
-            '${player_name} bid ${num} ${color} on ${tiletype}',
-            [
-                'player_id' => $active_player_id,
-                'marketlot_id' => $market_tile_id,
-                'num' => $fullBid->size(),
-                'color' => $fullBid->color()->marshal(),
-                'tiletype' => $model->market()->marketLotById($market_tile_id)->type->value,
-                // the tiles the moved bids (bidMoved, just before) leave, so the client can show the whole bid in one step
-                'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $bidResult->movedBids),
-                'full_bid' => $fullBid->marshal(),
-                'bid_from_stock' => $bidResult->newlyBid->marshal(),
-            ]
-        );
+        $this->game->notify->all('bidMade', clienttranslate('${player_name} bid ${num} ${color} on ${tiletype}'), [
+            'player_id' => $active_player_id,
+            'marketlot_id' => $market_tile_id,
+            'num' => $fullBid->size(),
+            'color' => $fullBid->color()->marshal(),
+            'tiletype' => $model->market()->marketLotById($market_tile_id)->type->value,
+            // the tiles the moved bids (bidMoved, just before) leave, so the client can show the whole bid in one step
+            'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $bidResult->movedBids),
+            'full_bid' => $fullBid->marshal(),
+            'bid_from_stock' => $bidResult->newlyBid->marshal(),
+        ]);
         return NextPlayer::class;
     }
 
     #[PossibleAction]
     public function actPass(int $active_player_id): mixed {
         $this->createModel($active_player_id)->passTurn();
-        $this->notify->all(
-            'playerPassed',
-            '${player_name} passed their turn',
-            [
-                'player_id' => $active_player_id
-            ]
-        );
+        $this->notify->all('playerPassed', clienttranslate('${player_name} passed their turn'), [
+            'player_id' => $active_player_id
+        ]);
         return NextPlayer::class;
     }
 

@@ -51,7 +51,7 @@ enum TileType: string implements Translatable
     case KEYSTONEQUARRY = "keystonequarry";
     case KEYWOOD = "keywood";
     case MINER = "miner";
-    case PEDDLAR = "peddlar";
+    case PEDDLER = "PEDDLER";
     case QUARRYMAN = "quarryman";
     case STABLE = "stable";
     case WOODCUTTER = "woodcutter";
@@ -64,7 +64,7 @@ enum TileType: string implements Translatable
     case KEYSTONEQUARRY_U = "keystonequarry_u";
     case KEYWOOD_U = "keywood_u";
     case MINER_U = "miner_u";
-    case PEDDLAR_U = "peddlar_u";
+    case PEDDLER_U = "PEDDLER_u";
     case QUARRYMAN_U = "quarryman_u";
     case STABLE_U = "stable_u";
     case WOODCUTTER_U = "woodcutter_u";
@@ -190,7 +190,7 @@ enum TileType: string implements Translatable
             self::CARPENTER => self::CARPENTER_U,
             self::HIRINGFAIR => self::HIRINGFAIR_U,
             self::MASON => self::MASON_U,
-            self::PEDDLAR => self::PEDDLAR_U,
+            self::PEDDLER => self::PEDDLER_U,
             self::SMELTER => self::SMELTER_U,
             self::STORE => self::STORE_U,
             self::TAVERN => self::TAVERN_U,
@@ -236,7 +236,7 @@ enum TileType: string implements Translatable
             self::ALEHOUSE => [ResourceType::WOOD, ResourceType::IRON, ResourceType::STONE],
             self::APPRENTICEHALL => [ResourceType::WOOD, ResourceType::STONE],
             self::GOLDMINE => [ResourceType::IRON, ResourceType::STONE],
-            self::PEDDLAR => [ResourceType::GOLD],
+            self::PEDDLER => [ResourceType::GOLD],
             self::STABLE => [ResourceType::WOOD, ResourceType::IRON],
             self::WORKSHOP => [ResourceType::ANY, ResourceType::ANY],
 
@@ -372,7 +372,7 @@ enum TileType: string implements Translatable
             self::KEYSTONEQUARRY => ActivationReward::STONE,
             self::KEYWOOD => ActivationReward::WOOD,
             self::MINER => ActivationReward::IRON_2,
-            self::PEDDLAR => ActivationReward::WORKER_GREEN,
+            self::PEDDLER => ActivationReward::WORKER_GREEN,
             self::QUARRYMAN => ActivationReward::STONE_2,
             self::STABLE => ActivationReward::UPGRADE_2,
             self::WOODCUTTER => ActivationReward::WOOD_2,
@@ -385,7 +385,7 @@ enum TileType: string implements Translatable
             self::KEYSTONEQUARRY_U => ActivationReward::STONE_3,
             self::KEYWOOD_U => ActivationReward::WOOD_3,
             self::MINER_U => ActivationReward::IRON_GOLD,
-            self::PEDDLAR_U => ActivationReward::WORKER_GREEN_2,
+            self::PEDDLER_U => ActivationReward::WORKER_GREEN_2,
             self::QUARRYMAN_U => ActivationReward::STONE_GOLD,
             self::STABLE_U => ActivationReward::UPGRADE_4,
             self::WOODCUTTER_U => ActivationReward::WOOD_GOLD,
@@ -424,7 +424,7 @@ enum TileType: string implements Translatable
     {
         return match ($this) {
             self::FAIR, self::FAIR_U => WorkerColor::RED,
-            self::PEDDLAR, self::PEDDLAR_U => WorkerColor::YELLOW,
+            self::PEDDLER, self::PEDDLER_U => WorkerColor::YELLOW,
             self::STORE, self::STORE_U => WorkerColor::BLUE,
             self::TAVERN, self::TAVERN_U => WorkerColor::ANY,
             default => WorkerColor::NONE
@@ -471,7 +471,7 @@ enum TileType: string implements Translatable
             self::KEYSTONEQUARRY,
             self::KEYWOOD,
             self::MINER,
-            self::PEDDLAR,
+            self::PEDDLER,
             self::QUARRYMAN,
             self::STABLE,
             self::WOODCUTTER,
@@ -630,7 +630,7 @@ enum TileType: string implements Translatable
             self::KEYSTONEQUARRY => [$road, $road, $open, $road, $open, $road],
             self::KEYWOOD => [$road, $road, $open, $road, $road, $open],
             self::MINER => [$road, $open, $road, $road, $road, $open],
-            self::PEDDLAR => [$road, $road, $open, $road, $open, $road],
+            self::PEDDLER => [$road, $road, $open, $road, $open, $road],
             self::QUARRYMAN => [$road, $open, $road, $road, $open, $road],
             self::STABLE => [$road, $open, $road, $road, $road, $open],
             self::WOODCUTTER => [$road, $open, $open, $road, $road, $road],
@@ -736,12 +736,12 @@ enum TileType: string implements Translatable
             // spring
             self::ALEHOUSE, self::ALEHOUSE_U => clienttranslate("Alehouse"),
             self::APPRENTICEHALL, self::APPRENTICEHALL_U => clienttranslate("Apprentice hall"),
-            self::GOLDMINE, self::GOLDMINE_U => clienttranslate("Goldmine"),
+            self::GOLDMINE, self::GOLDMINE_U => clienttranslate("Gold mine"),
             self::KEYMINE, self::KEYMINE_U => clienttranslate("Keymine"),
             self::KEYSTONEQUARRY, self::KEYSTONEQUARRY_U => clienttranslate("Keystone quarry"),
             self::KEYWOOD, self::KEYWOOD_U => clienttranslate("Keywood"),
             self::MINER, self::MINER_U => clienttranslate("Miner"),
-            self::PEDDLAR, self::PEDDLAR_U => clienttranslate("Peddlar"),
+            self::PEDDLER, self::PEDDLER_U => clienttranslate("Peddler"),
             self::QUARRYMAN, self::QUARRYMAN_U => clienttranslate("Quarryman"),
             self::STABLE, self::STABLE_U => clienttranslate("Stable"),
             self::WOODCUTTER, self::WOODCUTTER_U => clienttranslate("Woodcutter"),
@@ -766,8 +766,8 @@ enum TileType: string implements Translatable
             self::INN, self::INN_U => clienttranslate("Inn"),
             self::SAWMILL, self::SAWMILL_U => clienttranslate("Sawmill"),
             self::SCULPTOR, self::SCULPTOR_U => clienttranslate("Sculptor"),
-            self::STONEYARD, self::STONEYARD_U => clienttranslate("Stoneyard"),
-            self::TIMBERYARD, self::TIMBERYARD_U => clienttranslate("Timberyard"),
+            self::STONEYARD, self::STONEYARD_U => clienttranslate("Stone yard"),
+            self::TIMBERYARD, self::TIMBERYARD_U => clienttranslate("Timber yard"),
             self::WAINWRIGHT, self::WAINWRIGHT_U => clienttranslate("Wainwright"),
             self::WELL, self::WELL_U => clienttranslate("Well"),
 
