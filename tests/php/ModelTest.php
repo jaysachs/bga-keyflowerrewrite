@@ -159,7 +159,7 @@ final class ModelTest extends TestBase {
 
     // activation tests
 
-    public function testActivate_boat4b_works_fromStock(): void {
+    public function testActivate_boat4b_works_multiColorsfromStock(): void {
         $lot1 = $this->addLot(TileType::ALEHOUSE);
         $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
         $worker = $this->makeWorker(WorkerColor::YELLOW);
@@ -173,6 +173,26 @@ final class ModelTest extends TestBase {
         $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE);
 
         $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
+    }
+
+    public function testActivate_boat4b_works_multiColorsfromStockAndMovedBid(): void {
+        $lot1 = $this->addLot(TileType::ALEHOUSE);
+        $lot1->bid(SELF::PID1, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
+        $lot2 = $this->addLot(TileType::KEYMINE);
+        $bidwg = $this->workerGroup(WorkerColor::BLUE);
+        $lot2->bid(SELF::PID1, $bidwg);
+        $lot2->bid(SELF::PID2, $this->workerGroup(WorkerColor::BLUE, WorkerColor::BLUE));
+
+        $reward = $this->setWorkerStock(WorkerColor::YELLOW);
+        $this->addBoat4bToVillage();
+
+        $wg = $this->workerGroup(WorkerColor::YELLOW, WorkerColor::RED);
+        $this->model->village()->addWorkerGroup($wg);
+        $awg = new WorkerGroup($wg->allItems());
+        $awg->addGroup($bidwg);
+        $result = $this->model->activate($lot1->tile_id, [$lot2->tile_id], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE);
+
+        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $awg, $wg, [new MovedBid($bidwg, $lot2)], null), $result);
     }
 
     public function testActivate_boat4b_failsIfFirstWorkers(): void {
