@@ -701,7 +701,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // From your stock only: the moved groups' workers come with moved_bid_ids
         if (p.mixing) {
             COLORS.forEach(c => {
-                fromStock.push(... Array(p.mix[c]).fill(c));
+                fromStock.push(... Array(p.mix[c] ?? 0).fill(c));
             });
         } else {
             fromStock = Array(p.fromStock).fill(p.color);
