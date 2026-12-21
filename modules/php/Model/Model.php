@@ -537,13 +537,15 @@ class Model {
 
     /** @return list<MarketLot> discarded lot IDs */
     private function discardUnbidLots(): array {
-        // FIXME: need to put tiles "in the box"
         $lots = $this->market()->removeUnbidLots();
         foreach ($lots as $lot) {
             $pa = $lot->productionActivations();
             foreach ($pa->activations() as $activation) {
                 $this->workerStock()->putAllInBag($activation);
             }
+        }
+        foreach ($lots as $lot) {
+            $this->tilesStock()->discard($lot->tile_id, $lot->type);
         }
         return $lots;
     }
