@@ -25,6 +25,7 @@ use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
+use Bga\Games\keyflowerrewrite\Model\ResourceSet;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
@@ -237,13 +238,22 @@ class Game extends \Bga\GameFramework\Table
         if ($tile == null) {
             throw new UserException("No tile {$tiletype} in village of player {$player_id}");
         }
-        $resources = $allData->resourceStock->take(ResourceType::WOOD, $wood);
-        $resources->addAll($allData->resourceStock->take(ResourceType::IRON, $iron));
-        $resources->addAll($allData->resourceStock->take(ResourceType::STONE, $stone));
-        $resources->addAll($allData->resourceStock->take(ResourceType::GOLD, $gold));
-        foreach ($resources->allItems() as $res) {
-            $tile->addResource($res);
-        }
+
+        $takeOrAdd = function (ResourceType $rt, int $amt) use ($allData, $tile) {
+            if ($amt > 0) {
+                foreach ($allData->resourceStock->take($rt, $amt)->allItems() as $res) {
+                    $tile->addResource($res);
+                }
+            }
+            else if ($amt < 0) {
+                $allData->resourceStock->addAll($tile->resources()->take(ResourceType::WOOD, -$amt));
+            }
+        };
+        $takeOrAdd(ResourceType::WOOD, $wood);
+        $takeOrAdd(ResourceType::IRON, $iron);
+        $takeOrAdd(ResourceType::STONE, $stone);
+        $takeOrAdd(ResourceType::GOLD, $gold);
+
         $model->debug_saveAllData();
     }
 
