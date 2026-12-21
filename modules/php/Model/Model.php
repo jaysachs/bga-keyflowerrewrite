@@ -537,13 +537,15 @@ class Model {
 
     /** @return list<MarketLot> discarded lot IDs */
     private function discardUnbidLots(): array {
-        // FIXME: need to put tiles "in the box"
         $lots = $this->market()->removeUnbidLots();
         foreach ($lots as $lot) {
             $pa = $lot->productionActivations();
             foreach ($pa->activations() as $activation) {
                 $this->workerStock()->putAllInBag($activation);
             }
+        }
+        foreach ($lots as $lot) {
+            $this->tilesStock()->discard($lot->tile_id, $lot->type);
         }
         return $lots;
     }
@@ -607,9 +609,8 @@ class Model {
         $awardedLots = $this->awardWonTiles();
         $collectedWorkers = $this->collectVillageWorkers();
         foreach ($discardedLots as $lot) {
-            $this->allData()->discardedTiles[$lot->tile_id] = $lot->type;
+            $this->allData()->tilesStock->discard($lot->tile_id, $lot->type);
         }
-        // FIXME: optimize this!
         $this->saveAllData();
 
         return [
@@ -813,6 +814,12 @@ class Model {
     public function numPassed(): int {
         return $this->allData()->playerPassCount;
     }
+
+    // public for debug purposes
+    public function debug_saveAllData(): void {
+        $this->saveAllData();
+    }
+
 
     private function saveAllData(): void {
         $this->ps->saveAllData($this->allData());

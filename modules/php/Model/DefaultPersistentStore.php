@@ -232,7 +232,7 @@ class DefaultPersistentStore implements PersistentStore {
                     $tileTypes[$row->id] = $type;
                     switch ($row->loc_type) {
                         case LocType::BOX:
-                            $result->discardedTiles[$row->id] = $type;
+                            $result->tilesStock->discard($row->id, $type);
                             break;
                         case LocType::VILLAGE:
                             $villageTiles[$row->pid][] = new VillageTile($row->id, $type, $row->loc_id, Direction::from($row->loc_pos));
@@ -433,7 +433,7 @@ class DefaultPersistentStore implements PersistentStore {
         foreach ($data->tilesStock->allTiles() as $pos => $tile) {
             $this->addTileVals($tile->tile_id, LocType::STOCK, $tile->type->value, 0, $pos, 0);
         }
-        foreach ($data->discardedTiles as $id => $type) {
+        foreach ($data->tilesStock->discards() as $id => $type) {
             $this->addTileVals($id, LocType::BOX, $type->value, 0, 0, 0);
         }
 

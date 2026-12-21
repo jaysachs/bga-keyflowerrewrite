@@ -19,15 +19,19 @@ namespace Bga\Games\keyflowerrewrite;
 
 use Bga\GameFramework\Actions\Debug;
 use Bga\GameFramework\Table as GameFrameworkTable;
+use Bga\GameFramework\UserException;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
+use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
+use Bga\Games\keyflowerrewrite\Model\StockTile;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Translatable;
+use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 use Bga\Games\keyflowerrewrite\States\SeasonSetup;
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
@@ -212,5 +216,63 @@ class Game extends \Bga\GameFramework\Table
     function getGameProgression(): int
     {
         return 0;
+    }
+
+    #[Debug(true)]
+    function debug_addTile(int $player_id, string $tiletype, ?int $rowcol = null, ?int $orientation = null): void {
+        $tile_type = TileType::tryFrom($tiletype);
+        if ($tile_type === null) {
+            throw new UserException("No known tile type {$tiletype}");
+        }
+        $model = $this->createModel($player_id);
+        $allData = $model->allData();
+        $tile = $allData->tilesStock->takeFromDiscards($tile_type);
+        if ($tile === null) {
+            $flipped = $tile_type->flip();
+            if ($flipped !== null) {
+                $tile = $allData->tilesStock->takeFromDiscards($flipped);
+                if ($tile !== null) {
+                    $tile = new StockTile($tile->tile_id, $tile_type);
+                }
+            } else {
+                $unflipped = $tile_type->unflip();
+                if ($unflipped !== null) {
+                    $tile = $allData->tilesStock->takeFromDiscards($unflipped);
+                    if ($tile !== null) {
+                        $tile = new StockTile($tile->tile_id, $tile_type);
+                    }
+                }
+            }
+        }
+        if ($tile === null) {
+            foreach ($allData->market->lots() as $lot) {
+                if ($lot->type == $tile_type || $lot->type->flip() === $tile_type || $lot->type === $tile_type->flip()) {
+                    $tile = new StockTile($lot->tile_id, $tile_type);
+                    $allData->market->removeLots([$lot->tile_id]);
+                    break;
+                }
+            }
+        }
+        if ($tile === null) {
+            foreach ($allData->tilesStock->allTiles() as $stockTile) {
+                if ($stockTile->type == $tile_type || $stockTile->type->flip() == $tile_type || $stockTile->type == $tile_type->flip()) {
+                    $allData->tilesStock->take($stockTile->tile_id);
+                    $tile = $stockTile;
+                    break;
+                }
+            }
+        }
+        if ($tile === null) {
+            throw new UserException("could not find {$tile_type->value} in discards or market or stocks");
+        }
+        $village = $allData->villages[$player_id];
+        $pss = $village->placeableSpacesFor($tile_type);
+        $rowcol ??= array_key_first($pss);
+        if ($rowcol === null) {
+            throw new UserException("no placements possible for {$tile_type->value}!?!?");
+        }
+        $orientation = $orientation === null ? $pss[$rowcol][0] : Direction::from($orientation);
+        $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $orientation));
+        $model->debug_saveAllData();
     }
 }
