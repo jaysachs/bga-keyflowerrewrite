@@ -25,6 +25,7 @@ use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
+use Bga\Games\keyflowerrewrite\Model\ResourceSet;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
@@ -216,6 +217,44 @@ class Game extends \Bga\GameFramework\Table
     function getGameProgression(): int
     {
         return 0;
+    }
+
+    #[Debug(true)]
+    function debug_adjustTileResources(int $player_id, string $tiletype, int $wood = 0, int $iron = 0, int $stone = 0, int $gold = 0): void {
+        $tile_type = TileType::tryFrom($tiletype);
+        if ($tile_type === null) {
+            throw new UserException("No known tile type {$tiletype}");
+        }
+        $model = $this->createModel($player_id);
+        $allData = $model->allData();
+        $village = $allData->villages[$player_id];
+        $tile = null;
+        foreach ($village->tiles() as $rowcol => $vtile) {
+            if ($vtile->type == $tile_type) {
+                $tile = $vtile;
+                break;
+            }
+        }
+        if ($tile == null) {
+            throw new UserException("No tile {$tiletype} in village of player {$player_id}");
+        }
+
+        $takeOrAdd = function (ResourceType $rt, int $amt) use ($allData, $tile) {
+            if ($amt > 0) {
+                foreach ($allData->resourceStock->take($rt, $amt)->allItems() as $res) {
+                    $tile->addResource($res);
+                }
+            }
+            else if ($amt < 0) {
+                $allData->resourceStock->addAll($tile->resources()->take($rt, -$amt));
+            }
+        };
+        $takeOrAdd(ResourceType::WOOD, $wood);
+        $takeOrAdd(ResourceType::IRON, $iron);
+        $takeOrAdd(ResourceType::STONE, $stone);
+        $takeOrAdd(ResourceType::GOLD, $gold);
+
+        $model->debug_saveAllData();
     }
 
     #[Debug(true)]
