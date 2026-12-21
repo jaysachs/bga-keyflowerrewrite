@@ -57,14 +57,11 @@ class AllGameData {
     public TilesStock $tilesStock;
 
     // TODO: would like too make readonly
-    /** @var array<int,Village> */
+    /** @var array<int,Village> pid -> Village */
     public array $villages;
 
     public Market $market;
     public Dock $dock;
-
-    /** @var array<int,TileType>  id => type */
-    public array $discardedTiles = [];
 
     public int $playerPassCount = 0;
     public bool $startPlayerAwarded = false;

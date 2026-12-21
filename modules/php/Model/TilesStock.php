@@ -34,6 +34,9 @@ class TilesStock {
     /** @var array<int,StockTile>*/
     private array $tiles = [];
 
+    /** @var array<int,TileType>*/
+    private array $discards = [];
+
     public function __construct() {}
 
     public function addTile(StockTile $tile): void {
@@ -58,20 +61,46 @@ class TilesStock {
         return $result;
     }
 
+    public function discard(int $tile_id, TileType $type): void {
+        $this->discards[$tile_id] = $type;
+    }
+
+    public function take(int $tile_id): ?StockTile {
+        $result = $this->tiles[$tile_id] ?? null;
+        unset($this->tiles[$tile_id]);
+        return $result;
+    }
+
+    public function takeFromDiscards(TileType $type): ?StockTile {
+        foreach ($this->discards as $tile_id => $tile_type) {
+            if ($type === $tile_type) {
+                unset($this->discards[$tile_id]);
+                return new StockTile($tile_id, $type);
+            }
+        }
+        return null;
+    }
+
+    /** @return array<int,TileType> */
+    public function discards(): array {
+        return $this->discards;
+    }
+
     public static function forNewGame(int $numPlayers): TilesStock {
         $lastId = 1000;
         $stock = new TilesStock();
 
         $springTypes = TileType::initialSeasonTiles(Season::SPRING);
         shuffle($springTypes);
-        array_splice($springTypes, $numPlayers + 4);
+        $unused = array_splice($springTypes, $numPlayers + 4);
+
         foreach ($springTypes as $tt) {
             $stock->addTile(new StockTile($lastId++, $tt));
         }
 
         $summerTypes = TileType::initialSeasonTiles(Season::SUMMER);
         shuffle($summerTypes);
-        array_splice($summerTypes, $numPlayers + 4);
+        array_push($unused, ...array_splice($summerTypes, $numPlayers + 4));
         foreach ($summerTypes as $tt) {
             if ($tt->isBoat()) {
                 if (random_int(0, 1)) {
@@ -86,7 +115,7 @@ class TilesStock {
 
         $fallTypes = TileType::initialSeasonTiles(Season::FALL);
         shuffle($fallTypes);
-        array_splice($fallTypes, $numPlayers + 4);
+        array_push($unused, ... array_splice($fallTypes, $numPlayers + 4));
         foreach ($fallTypes as $tt) {
             $stock->addTile(new StockTile($lastId++, $tt));
         }
@@ -94,11 +123,14 @@ class TilesStock {
         $winterTypes = TileType::initialSeasonTiles(Season::WINTER);
         shuffle($winterTypes);
         $perPlayer = $numPlayers < 5 ? 3 : 2;
-        array_splice($winterTypes, $numPlayers * $perPlayer);
+        array_push($unused, ... array_splice($winterTypes, $numPlayers * $perPlayer));
         foreach ($winterTypes as $tt) {
             $stock->addTile(new StockTile($lastId++, $tt));
         }
 
+        foreach ($unused as $type) {
+            $stock->discard($lastId++, $type);
+        }
         return $stock;
     }
 }
