@@ -51,7 +51,7 @@ enum TileType: string implements Translatable
     case KEYSTONEQUARRY = "keystonequarry";
     case KEYWOOD = "keywood";
     case MINER = "miner";
-    case PEDDLER = "PEDDLER";
+    case PEDDLER = "peddler";
     case QUARRYMAN = "quarryman";
     case STABLE = "stable";
     case WOODCUTTER = "woodcutter";
@@ -64,7 +64,7 @@ enum TileType: string implements Translatable
     case KEYSTONEQUARRY_U = "keystonequarry_u";
     case KEYWOOD_U = "keywood_u";
     case MINER_U = "miner_u";
-    case PEDDLER_U = "PEDDLER_u";
+    case PEDDLER_U = "peddler_u";
     case QUARRYMAN_U = "quarryman_u";
     case STABLE_U = "stable_u";
     case WOODCUTTER_U = "woodcutter_u";
