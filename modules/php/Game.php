@@ -246,7 +246,7 @@ class Game extends \Bga\GameFramework\Table
                 }
             }
             else if ($amt < 0) {
-                $allData->resourceStock->addAll($tile->resources()->take(ResourceType::WOOD, -$amt));
+                $allData->resourceStock->addAll($tile->resources()->take($rt, -$amt));
             }
         };
         $takeOrAdd(ResourceType::WOOD, $wood);
