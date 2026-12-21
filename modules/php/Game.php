@@ -22,6 +22,7 @@ use Bga\GameFramework\Table as GameFrameworkTable;
 use Bga\GameFramework\UserException;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
+use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
@@ -218,7 +219,7 @@ class Game extends \Bga\GameFramework\Table
     }
 
     #[Debug(true)]
-    function debug_addTile(int $player_id, string $tiletype): void {
+    function debug_addTile(int $player_id, string $tiletype, ?int $rowcol = null, ?int $orientation = null): void {
         $tile_type = TileType::tryFrom($tiletype);
         if ($tile_type === null) {
             throw new UserException("No known tile type {$tiletype}");
@@ -266,12 +267,12 @@ class Game extends \Bga\GameFramework\Table
         }
         $village = $allData->villages[$player_id];
         $pss = $village->placeableSpacesFor($tile_type);
-        $rowcol = array_key_first($pss);
+        $rowcol ??= array_key_first($pss);
         if ($rowcol === null) {
             throw new UserException("no placements possible for {$tile_type->value}!?!?");
         }
-        $direction = $pss[$rowcol][0];
-        $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $direction));
+        $orientation = $orientation === null ? $pss[$rowcol][0] : Direction::from($orientation);
+        $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $orientation));
         $model->debug_saveAllData();
     }
 }
