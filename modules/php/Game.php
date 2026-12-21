@@ -18,8 +18,10 @@ declare(strict_types=1);
 namespace Bga\Games\keyflowerrewrite;
 
 use Bga\GameFramework\Actions\Debug;
+use Bga\GameFramework\Actions\Types\JsonParam;
 use Bga\GameFramework\Table as GameFrameworkTable;
 use Bga\GameFramework\UserException;
+use Bga\Games\keyflowerrewrite\Model\AllGameData;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\Direction;
@@ -34,6 +36,9 @@ use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Translatable;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
+use Bga\Games\keyflowerrewrite\States\EndOfSeason;
+use Bga\Games\keyflowerrewrite\States\ExpandVillages;
+use Bga\Games\keyflowerrewrite\States\PlaceWonTiles;
 use Bga\Games\keyflowerrewrite\States\SeasonSetup;
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
 use Bga\Games\keyflowerrewrite\Utils\DefaultDb;
@@ -220,6 +225,36 @@ class Game extends \Bga\GameFramework\Table
     }
 
     #[Debug(true)]
+    function debug_addWonTiles(int $player_id, string $type1, string $type2, string $type3, string $type4): void {
+        $tileTypes = [];
+        foreach ([$type1, $type2, $type3, $type4] as $type) {
+            if (!$type) {
+                continue;
+            }
+            $t = TileType::tryFrom($type);
+            if ($t === null) {
+                throw new UserException("No such tile type {$type}");
+            }
+            $tileTypes[] = $t;
+        }
+        if (count($tileTypes) === 0) {
+            return;
+        }
+        $model = $this->createModel($player_id);
+        $allData = $model->allData();
+        $village = $allData->villages[$player_id];
+        foreach ($tileTypes as $type) {
+            $tile = $this->takeUnplacedTile($allData, $type);
+            $village->addWonTile($tile);
+        }
+        foreach ($allData->villages as $_v) {
+            $model->passTurn();
+        }
+        $model->debug_saveAllData();
+        $this->gamestate->jumpToState(ExpandVillages::class);
+    }
+
+    #[Debug(true)]
     function debug_adjustTileResources(int $player_id, string $tiletype, int $wood = 0, int $iron = 0, int $stone = 0, int $gold = 0): void {
         $tile_type = TileType::tryFrom($tiletype);
         if ($tile_type === null) {
@@ -257,61 +292,91 @@ class Game extends \Bga\GameFramework\Table
         $model->debug_saveAllData();
     }
 
+    private function takeUnplacedTile(AllGameData $allData, TileType $type): StockTile {
+        $tile = $this->takeTileFromDiscard($allData, $type);
+        if ($tile !== null) {
+            return $tile;
+        }
+        $tile = $this->takeTileFromMarket($allData, $type);
+        if ($tile !== null) {
+            return $tile;
+        }
+        $tile = $this->takeTileFromStock($allData, $type);
+        if ($tile !== null) {
+            return $tile;
+        }
+        throw new UserException("could not find {$type->value} in discards or market or stocks");
+    }
+
+    private function takeTileFromDiscard(AllGameData $allData, TileType $type): ?StockTile {
+        $tile = $allData->tilesStock->takeFromDiscards($type);
+        if ($tile !== null) {
+            return $tile;
+        }
+
+        $flipped = $type->flip();
+        if ($flipped !== null) {
+            $tile = $allData->tilesStock->takeFromDiscards($flipped);
+            if ($tile !== null) {
+                return new StockTile($tile->tile_id, $type);
+            }
+        }
+        else {
+            $unflipped = $type->unflip();
+            if ($unflipped !== null) {
+                $tile = $allData->tilesStock->takeFromDiscards($unflipped);
+                if ($tile !== null) {
+                    return new StockTile($tile->tile_id, $type);
+                }
+            }
+        }
+        return null;
+    }
+
+    private function takeTileFromMarket(AllGameData $allData, TileType $type): ?StockTile {
+        foreach ($allData->market->lots() as $lot) {
+            if ($lot->type == $type || $lot->type->flip() === $type || $lot->type === $type->flip()) {
+                $allData->market->removeLots([$lot->tile_id]);
+                foreach ($lot->removeAllBids() as $pid => $bid) {
+                    $allData->workerStock->putAllInBag($bid);
+                }
+                foreach ($lot->productionActivations()->activations() as $a) {
+                    $allData->workerStock->putAllInBag($a);
+                }
+                return new StockTile($lot->tile_id, $type);
+            }
+        }
+        return null;
+    }
+
+    private function takeTileFromStock(AllGameData $allData, TileType $type): ?StockTile {
+        foreach ($allData->tilesStock->allTiles() as $stockTile) {
+            if ($stockTile->type == $type || $stockTile->type->flip() == $type || $stockTile->type == $type->flip()) {
+                $allData->tilesStock->take($stockTile->tile_id);
+                return $stockTile;
+            }
+        }
+        return null;
+    }
+
     #[Debug(true)]
-    function debug_addTile(int $player_id, string $tiletype, ?int $rowcol = null, ?int $orientation = null): void {
-        $tile_type = TileType::tryFrom($tiletype);
-        if ($tile_type === null) {
+    function debug_addTileToVillage(int $player_id, string $tiletype, ?int $rowcol = null, ?int $orientation = null): void {
+        $type = TileType::tryFrom($tiletype);
+        if ($type === null) {
             throw new UserException("No known tile type {$tiletype}");
         }
         $model = $this->createModel($player_id);
         $allData = $model->allData();
-        $tile = $allData->tilesStock->takeFromDiscards($tile_type);
-        if ($tile === null) {
-            $flipped = $tile_type->flip();
-            if ($flipped !== null) {
-                $tile = $allData->tilesStock->takeFromDiscards($flipped);
-                if ($tile !== null) {
-                    $tile = new StockTile($tile->tile_id, $tile_type);
-                }
-            } else {
-                $unflipped = $tile_type->unflip();
-                if ($unflipped !== null) {
-                    $tile = $allData->tilesStock->takeFromDiscards($unflipped);
-                    if ($tile !== null) {
-                        $tile = new StockTile($tile->tile_id, $tile_type);
-                    }
-                }
-            }
-        }
-        if ($tile === null) {
-            foreach ($allData->market->lots() as $lot) {
-                if ($lot->type == $tile_type || $lot->type->flip() === $tile_type || $lot->type === $tile_type->flip()) {
-                    $tile = new StockTile($lot->tile_id, $tile_type);
-                    $allData->market->removeLots([$lot->tile_id]);
-                    break;
-                }
-            }
-        }
-        if ($tile === null) {
-            foreach ($allData->tilesStock->allTiles() as $stockTile) {
-                if ($stockTile->type == $tile_type || $stockTile->type->flip() == $tile_type || $stockTile->type == $tile_type->flip()) {
-                    $allData->tilesStock->take($stockTile->tile_id);
-                    $tile = $stockTile;
-                    break;
-                }
-            }
-        }
-        if ($tile === null) {
-            throw new UserException("could not find {$tile_type->value} in discards or market or stocks");
-        }
+        $tile = $this->takeUnplacedTile($allData, $type);
+
         $village = $allData->villages[$player_id];
-        $pss = $village->placeableSpacesFor($tile_type);
+        $pss = $village->placeableSpacesFor($type);
         $rowcol ??= array_key_first($pss);
         if ($rowcol === null) {
-            throw new UserException("no placements possible for {$tile_type->value}!?!?");
+            throw new UserException("no placements possible for {$type->value}!?!?");
         }
         $orientation = $orientation === null ? $pss[$rowcol][0] : Direction::from($orientation);
-        $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $orientation));
+        $village->placeTile(new VillageTile($tile->tile_id, $type, $rowcol, $orientation));
         $model->debug_saveAllData();
     }
 }

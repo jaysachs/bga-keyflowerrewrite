@@ -104,8 +104,11 @@ class MarketLot {
         return $this->highBid() !== $bid;
     }
 
-    public function removeAllBids(): void {
+    /** @return array<int,WorkerGroup> */
+    public function removeAllBids(): array {
+        $bids = $this->bids;
         $this->bids = [];
+        return $bids;
     }
 
     /** @return array<int,WorkerGroup> */
