@@ -19,6 +19,7 @@ namespace Bga\Games\keyflowerrewrite;
 
 use Bga\GameFramework\Actions\Debug;
 use Bga\GameFramework\Table as GameFrameworkTable;
+use Bga\GameFramework\UserException;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\DefaultPersistentStore;
 use Bga\Games\keyflowerrewrite\Model\EdgeType;
@@ -217,8 +218,11 @@ class Game extends \Bga\GameFramework\Table
     }
 
     #[Debug(true)]
-    function debug_addTile(int $player_id, string $tile_type_s): void {
-        $tile_type = TileType::from($tile_type_s);
+    function debug_addTile(int $player_id, string $tiletype): void {
+        $tile_type = TileType::tryFrom($tiletype);
+        if ($tile_type === null) {
+            throw new UserException("No known tile type {$tiletype}");
+        }
         $model = $this->createModel($player_id);
         $allData = $model->allData();
         $tile = $allData->tilesStock->takeFromDiscards($tile_type);
@@ -258,17 +262,15 @@ class Game extends \Bga\GameFramework\Table
             }
         }
         if ($tile === null) {
-            $this->error("could not find {$tile_type_s} in discards or market");
-            return;
+            throw new UserException("could not find {$tile_type->value} in discards or market");
         }
         $village = $allData->villages[$player_id];
         $pss = $village->placeableSpacesFor($tile_type);
         $rowcol = array_key_first($pss);
         if ($rowcol === null) {
-            $this->error("no placements possible for {$tile_type->value}!?!?");
-            return;
+            throw new UserException("no placements possible for {$tile_type->value}!?!?");
         }
-        $direction = $$pss[$rowcol][0];
+        $direction = $pss[$rowcol][0];
         $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $direction));
         $model->debug_saveAllData();
     }
