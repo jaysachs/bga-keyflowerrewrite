@@ -26,8 +26,10 @@ use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
+use Bga\Games\keyflowerrewrite\Model\StockTile;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Translatable;
+use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 use Bga\Games\keyflowerrewrite\States\SeasonSetup;
 use Bga\Games\keyflowerrewrite\Utils\Arrays;
@@ -212,5 +214,62 @@ class Game extends \Bga\GameFramework\Table
     function getGameProgression(): int
     {
         return 0;
+    }
+
+    #[Debug(true)]
+    function debug_addTile(int $player_id, string $tile_type_s): void {
+        $tile_type = TileType::from($tile_type_s);
+        $model = $this->createModel($player_id);
+        $allData = $model->allData();
+        $tile = $allData->tilesStock->takeFromDiscards($tile_type);
+        if ($tile === null) {
+            $flipped = $tile_type->flip();
+            if ($flipped !== null) {
+                $tile = $allData->tilesStock->takeFromDiscards($flipped);
+                if ($tile !== null) {
+                    $tile = new StockTile($tile->tile_id, $tile_type);
+                }
+            } else {
+                $unflipped = $tile_type->unflip();
+                if ($unflipped !== null) {
+                    $tile = $allData->tilesStock->takeFromDiscards($unflipped);
+                    if ($tile !== null) {
+                        $tile = new StockTile($tile->tile_id, $tile_type);
+                    }
+                }
+            }
+        }
+        if ($tile === null) {
+            foreach ($allData->market->lots() as $lot) {
+                if ($lot->type == $tile_type || $lot->type->flip() === $tile_type || $lot->type === $tile_type->flip()) {
+                    $tile = new StockTile($lot->tile_id, $tile_type);
+                    $allData->market->removeLots([$lot->tile_id]);
+                    break;
+                }
+            }
+        }
+        if ($tile === null) {
+            foreach ($allData->tilesStock->allTiles() as $stockTile) {
+                if ($stockTile->type == $tile_type || $stockTile->type->flip() == $tile_type || $stockTile->type == $tile_type->flip()) {
+                    $allData->tilesStock->take($stockTile->tile_id);
+                    $tile = $stockTile;
+                    break;
+                }
+            }
+        }
+        if ($tile === null) {
+            $this->error("could not find {$tile_type_s} in discards or market");
+            return;
+        }
+        $village = $allData->villages[$player_id];
+        $pss = $village->placeableSpacesFor($tile_type);
+        $rowcol = array_key_first($pss);
+        if ($rowcol === null) {
+            $this->error("no placements possible for {$tile_type->value}!?!?");
+            return;
+        }
+        $direction = $$pss[$rowcol][0];
+        $village->placeTile(new VillageTile($tile->tile_id, $tile_type, $rowcol, $direction));
+        $model->debug_saveAllData();
     }
 }
