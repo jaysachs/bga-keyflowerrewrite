@@ -220,7 +220,7 @@ class Game extends \Bga\GameFramework\Table
     }
 
     #[Debug(true)]
-    function debug_addResources(int $player_id, string $tiletype, int $wood = 0, int $iron = 0, int $stone = 0, int $gold = 0): void {
+    function debug_adjustTileResources(int $player_id, string $tiletype, int $wood = 0, int $iron = 0, int $stone = 0, int $gold = 0): void {
         $tile_type = TileType::tryFrom($tiletype);
         if ($tile_type === null) {
             throw new UserException("No known tile type {$tiletype}");
