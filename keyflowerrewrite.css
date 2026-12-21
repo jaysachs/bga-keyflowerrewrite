@@ -1437,8 +1437,8 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 [data-kf-tile="keywood_u"] { background-position: -1100% -400%; }
 [data-kf-tile="miner"] { background-position: -1200% -400%; }
 [data-kf-tile="miner_u"] { background-position: -1300% -400%; }
-[data-kf-tile="peddlar"] { background-position: -1400% -400%; }
-[data-kf-tile="peddlar_u"] { background-position: -1500% -400%; }
+[data-kf-tile="peddler"] { background-position: -1400% -400%; }
+[data-kf-tile="peddler_u"] { background-position: -1500% -400%; }
 [data-kf-tile="quarryman"] { background-position: 0 -500%; }
 [data-kf-tile="quarryman_u"] { background-position: -100% -500%; }
 [data-kf-tile="stable"] { background-position: -200% -500%; }

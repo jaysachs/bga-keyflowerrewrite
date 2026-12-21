@@ -162,7 +162,7 @@ class PlaceWonTiles extends AbstractState
     public function actPlaceTile(int $current_player_id, int $tile_id, int $rowcol, int $orientation): void {
         $model = $this->createModel($current_player_id);
         $placement = $model->placePendingTile($tile_id, $rowcol, Direction::from($orientation));
-        $this->notify->all('tilePlaced', '${player_name} placed ${tiletype}',
+        $this->notify->all('tilePlaced', clienttranslate('${player_name} placed ${tiletype}'),
             $this->argsPlus($model, [
                 'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
@@ -176,7 +176,7 @@ class PlaceWonTiles extends AbstractState
     public function actRotateTile(int $current_player_id, int $tile_id, int $orientation): void {
         $model = $this->createModel($current_player_id);
         $placement = $model->rotatePendingTile($tile_id, Direction::from($orientation));
-        $this->notify->all('tileRotate', '${player_name} rotated ${tiletype}',
+        $this->notify->all('tileRotate', clienttranslate('${player_name} rotated ${tiletype}'),
             $this->argsPlus($model, [
                 'tile_id' => $placement->tile_id,
                 'tiletype' => $placement->type->marshal(),
@@ -192,7 +192,7 @@ class PlaceWonTiles extends AbstractState
         $removed = $model->unplacePendingTile($tile_id);
         $tile = $removed["tile"];
         $others = $removed["others"];
-        $this->notify->all('tileReturned', '${player_name} took back ${tiletype}',
+        $this->notify->all('tileReturned', clienttranslate('${player_name} took back ${tiletype}'),
             $this->argsPlus($model, [
                 'tile_id' => $tile->tile_id,
                 'tiletype' => $tile->type->marshal(),
@@ -205,7 +205,7 @@ class PlaceWonTiles extends AbstractState
     public function actConfirm(int $current_player_id): void {
         $model = $this->createModel($current_player_id);
         $confirmedTiles = $model->confirmPlacements();
-        $this->notify->all('placementsConfirmed', '${player_name} confirmed their tile placements',
+        $this->notify->all('placementsConfirmed', clienttranslate('${player_name} confirmed their tile placements'),
             $this->argsPlus($model, [
                 'tile_ids' => array_map(fn ($t) => $t->tile_id, $confirmedTiles),
             ])
