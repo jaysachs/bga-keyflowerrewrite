@@ -200,7 +200,9 @@ class PlayerTurn extends AbstractState {
             array_map(WorkerColor::from(...), $from_stock),
             $skill_pmt ? SkillType::from($skill_pmt) : SkillType::NONE,
             $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE,
-            $requested_resource
+            $requested_resource,
+            $resourceMoves,
+            $tileUpgrades
         );
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);

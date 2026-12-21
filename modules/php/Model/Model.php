@@ -428,6 +428,8 @@ class Model {
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<WorkerColor> $fromStock
+     * @param list<ResourceMove> $resource_moves
+     * @param list<TileUpgrade> $tile_upgrades
      */
     public function activate(
         int $tile_id,
@@ -435,7 +437,9 @@ class Model {
         array $fromStock,
         SkillType $skill_pmt,
         WorkerColor $worker_pmt,
-        ?ResourceType $requested_reward_type = null): ActivationResult {
+        ?ResourceType $requested_reward_type,
+        array $resource_moves,
+        array $tile_upgrades): ActivationResult {
 
         $hasBoat4b = $this->village()->hasTileType(TileType::BOAT4B);
 
