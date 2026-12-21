@@ -219,6 +219,35 @@ class Game extends \Bga\GameFramework\Table
     }
 
     #[Debug(true)]
+    function debug_addResources(int $player_id, string $tiletype, int $wood = 0, int $iron = 0, int $stone = 0, int $gold = 0): void {
+        $tile_type = TileType::tryFrom($tiletype);
+        if ($tile_type === null) {
+            throw new UserException("No known tile type {$tiletype}");
+        }
+        $model = $this->createModel($player_id);
+        $allData = $model->allData();
+        $village = $allData->villages[$player_id];
+        $tile = null;
+        foreach ($village->tiles() as $rowcol => $vtile) {
+            if ($vtile->type == $tile_type) {
+                $tile = $vtile;
+                break;
+            }
+        }
+        if ($tile == null) {
+            throw new UserException("No tile {$tiletype} in village of player {$player_id}");
+        }
+        $resources = $allData->resourceStock->take(ResourceType::WOOD, $wood);
+        $resources->addAll($allData->resourceStock->take(ResourceType::IRON, $iron));
+        $resources->addAll($allData->resourceStock->take(ResourceType::STONE, $stone));
+        $resources->addAll($allData->resourceStock->take(ResourceType::GOLD, $gold));
+        foreach ($resources->allItems() as $res) {
+            $tile->addResource($res);
+        }
+        $model->debug_saveAllData();
+    }
+
+    #[Debug(true)]
     function debug_addTile(int $player_id, string $tiletype, ?int $rowcol = null, ?int $orientation = null): void {
         $tile_type = TileType::tryFrom($tiletype);
         if ($tile_type === null) {
