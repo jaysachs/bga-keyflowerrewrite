@@ -713,6 +713,18 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             skill_pmt: this.costSkill(info, p),
             resource_type_reward: p.resource,
             from_stock: JSON.stringify(fromStock),
+            // These are just example to test
+            resource_moves: JSON.stringify([
+                { resource: 'wood', from_tile_id: 3, to_tile_id: 4  },
+                { resource: 'wood', from_tile_id: 4, to_tile_id: 2  },
+                { resource: 'gold', from_tile_id: 3, to_tile_id: 1  },
+            ]),
+            // TODO: while there is symmetry in having there be a subobject "UpgradeCost" (or UpgradePayment)
+            //   it's not helpful and only complicates things server-side.
+            tile_upgrades: JSON.stringify([
+                { tile_id: 1, resources: [ 'iron', 'stone' ], skill: 'anvil' },
+                { tile_id: 2, resources: [ 'wood' ], skill: null },
+            ])
         });
         this.setFocus(p);
     }

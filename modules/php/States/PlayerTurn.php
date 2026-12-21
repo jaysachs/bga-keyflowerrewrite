@@ -34,9 +34,11 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\keyflowerrewrite\Game;
 use Bga\Games\keyflowerrewrite\Model\MarketLot;
 use Bga\Games\keyflowerrewrite\Model\MovedBid;
+use Bga\Games\keyflowerrewrite\Model\ResourceMove;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
+use Bga\Games\keyflowerrewrite\Model\TileUpgrade;
 use Bga\Games\keyflowerrewrite\Model\Village;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
@@ -171,6 +173,8 @@ class PlayerTurn extends AbstractState {
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<string> $from_stock worker colors played from the player's stock
+     * @param list<array{resource:string,from_tile_id:int,to_tile_id:int}> $resource_moves
+     * @param list<array{tile_id:int,resources:list<string>,skill:string|null}> $tile_upgrades
      */
     #[PossibleAction]
     public function actActivate(
@@ -180,7 +184,13 @@ class PlayerTurn extends AbstractState {
         #[JsonParam()] array $from_stock,
         ?string $skill_pmt,
         ?string $worker_pmt,
-        ?string $resource_type_reward): mixed {
+        ?string $resource_type_reward,
+        #[JsonParam()] ?array $resource_moves = null, // {resource: ResourceType, from_tile_id:number, to_tile_id:number}[],
+        #[JsonParam()] ?array $tile_upgrades = null // {tile_id: number, resources: ResourceType[], skill: SkillType| null}[]
+    ): mixed {
+
+        $resourceMoves = array_map(ResourceMove::fromJsonArray(...), $resource_moves ?? []);
+        $tileUpgrades = array_map(TileUpgrade::fromJsonArray(...), $tile_upgrades ?? []);
 
         $model = $this->createModel($active_player_id);
         $requested_resource = $resource_type_reward ? ResourceType::from($resource_type_reward): null;
