@@ -6,7 +6,7 @@ import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
 import { ResourceMove, Upgrade, upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
-import { fill, focusInView } from "../libs/utils";
+import { focusInView } from "../libs/utils";
 
 /** A use that lets you move and upgrade (Home, Stable, Farrier, Wainwright), its workers chosen but not sent. */
 export interface MoveAndUpgradeArgs {
@@ -148,7 +148,7 @@ export class MoveAndUpgrade {
     private async confirm(): Promise<void> {
         if (this.sent) { return; }
         const left = this.leftText(this.plan.canStillMove() ? this.plan.movesLeft : 0, this.plan.upgradableNow().length ? this.plan.upgradesLeft : 0);
-        if (left && !await askToConfirm(fill(_('${left} left'), { left }), _('Confirm anyway?'))) { return; }
+        if (left && !await askToConfirm(this.bga.gameui.format_string(_('${left} left'), { left }), _('Confirm anyway?'))) { return; }
         this.sent = true;
         try {
             await this.args.confirm(this.plan.steps(), this.plan.upgrades);
@@ -171,31 +171,31 @@ export class MoveAndUpgrade {
 
     /** "2 moves and 1 upgrade", or empty when there's neither. */
     private leftText(moves: number, upgrades: number): string {
-        return andList([moves == 1 ? _('1 move') : moves ? fill(_('${n} moves'), { n: moves }) : '',
-            upgrades == 1 ? _('1 upgrade') : upgrades ? fill(_('${n} upgrades'), { n: upgrades }) : ''].filter(x => x));
+        return andList([moves == 1 ? _('1 move') : moves ? this.bga.gameui.format_string(_('${n} moves'), { n: String(moves) }) : '',
+            upgrades == 1 ? _('1 upgrade') : upgrades ? this.bga.gameui.format_string(_('${n} upgrades'), { n: String(upgrades) }) : ''].filter(x => x));
     }
 
     private statusText(): string {
         const plan = this.plan, moves = plan.movesLeft, name = this.args.name;
-        if (this.choosing) { return fill(_('Upgrade ${tile}: pay with'), { tile: this.tileName(this.choosing.tileId) }); }
+        if (this.choosing) { return this.bga.gameui.format_string(_('Upgrade ${tile}: pay with'), { tile: this.tileName(this.choosing.tileId) }); }
         if (this.selected) {
             const { tileId, resource } = this.selected, so = plan.arrival(tileId, resource), what = this.translations.resource(resource);
             return so
-                ? fill(_('Moving ${resource} from ${tile}: choose a tile. Numbers are moves from there; ${n} left'), { resource: what, tile: this.tileName(so.path[0]!), n: moves + so.path.length - 1 })
-                : fill(_('Moving ${resource}: choose a tile. Numbers are moves; ${n} left'), { resource: what, n: moves });
+                ? this.bga.gameui.format_string(_('Moving ${resource} from ${tile}: choose a tile. Numbers are moves from there; ${n} left'), { resource: what, tile: this.tileName(so.path[0]!), n: String(moves + so.path.length - 1) })
+                : this.bga.gameui.format_string(_('Moving ${resource}: choose a tile. Numbers are moves; ${n} left'), { resource: what, n: String(moves) });
         }
         const left = this.leftText(plan.canStillMove() ? moves : 0, plan.upgradableNow().length ? plan.upgradesLeft : 0);
         if (plan.upgrades.length) {
             // Costs in brackets: "Wainwright (1 stone, 1 iron) and Quarryman (1 pickaxe)"
-            const paid = plan.upgrades.map(u => fill(_('${tile} (${cost})'), { tile: this.tileName(u.tile_id),
+            const paid = plan.upgrades.map(u => this.bga.gameui.format_string(_('${tile} (${cost})'), { tile: this.tileName(u.tile_id),
                 cost: [...this.counts(u.payment.resources), ...(u.payment.skill ? [`1 ${this.translations.skill(u.payment.skill)}`] : [])].join(', ') }));
-            return [fill(_('Not confirmed: upgrade ${tiles}'), { tiles: andList(paid) }), left ? fill(_('${left} left'), { left }) : ''].filter(x => x).join('. ');
+            return [this.bga.gameui.format_string(_('Not confirmed: upgrade ${tiles}'), { tiles: andList(paid) }), left ? this.bga.gameui.format_string(_('${left} left'), { left }) : ''].filter(x => x).join('. ');
         }
         // Short: BGA keeps the status bar in view only while it's under a fifth of the window's height (phones)
         if (moves > 0) {
-            return fill(plan.upgradesLeft > 1 ? _('${tile}: move resources (${left} left) and upgrade up to ${n} tiles') : _('${tile}: move resources (${left} left) and upgrade a tile'),
-                { tile: name, left: this.leftText(moves, 0), n: plan.upgradesLeft });
+            return this.bga.gameui.format_string(plan.upgradesLeft > 1 ? _('${tile}: move resources (${left} left) and upgrade up to ${n} tiles') : _('${tile}: move resources (${left} left) and upgrade a tile'),
+                { tile: name, left: this.leftText(moves, 0), n: String(plan.upgradesLeft) });
         }
-        return fill(plan.upgradableNow().length ? _('${tile}: choose an outlined tile to upgrade, or confirm') : _('${tile}: confirm your moves'), { tile: name });
+        return this.bga.gameui.format_string(plan.upgradableNow().length ? _('${tile}: choose an outlined tile to upgrade, or confirm') : _('${tile}: confirm your moves'), { tile: name });
     }
 }

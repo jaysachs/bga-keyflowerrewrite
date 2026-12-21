@@ -11,7 +11,6 @@ import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
 import { PendingUse } from "../components/activations";
 import { ResourceMove, Upgrade, UpgradeCost } from "../libs/upgrades";
-import { fill } from "../libs/utils";
 import { BaseState } from "./base";
 import { MoveAndUpgrade } from "./move_upgrade";
 import { playingPlayerId } from "../libs/players";
@@ -470,14 +469,14 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // The rule line: what the move takes, with the color's meeple. Pressing Bid or Use too early shows
         // what's missing here instead, in red (a live region, so it's read out).
         const ruleText = p.mixing ? (need == 1 ? _('At least 1 worker, any colors. Your boat 4b lets you mix colors here')
-                : fill(_('At least ${n} workers, any colors. Your boat 4b lets you mix colors here'), { n: need }))
-            : !use && already && fixedColor ? fill(_('At least ${n} more ${color}'), { n: need, color: this.translations.color(fixedColor) })
-            : fixedColor ? fill(_('At least ${n} ${color}'), { n: need, color: this.translations.color(fixedColor) })
-            : fill(_('At least ${n} of one color'), { n: need });
+                : this.bga.gameui.format_string(_('At least ${n} workers, any colors. Your boat 4b lets you mix colors here'), { n: String(need) }))
+            : !use && already && fixedColor ? this.bga.gameui.format_string(_('At least ${n} more ${color}'), { n: String(need), color: this.translations.color(fixedColor) })
+            : fixedColor ? this.bga.gameui.format_string(_('At least ${n} ${color}'), { n: String(need), color: this.translations.color(fixedColor) })
+            : this.bga.gameui.format_string(_('At least ${n} of one color'), { n: String(need) });
         const msg = Html.p({ id: 'kf_pick_msg', classes: 'kf_pick_rule', attrs: { role: 'status' } },
             ruleText, fixedColor ? Html.span({ classes: 'kf_worker', attrs: { 'data-kf-color': fixedColor, 'aria-hidden': 'true' } }) : undefined);
 
-        const modes = p.both ? Html.div({ classes: 'kf_pick_modes', attrs: { role: 'radiogroup', 'aria-label': fill(_('What to do with ${tile}'), { tile: name }) } },
+        const modes = p.both ? Html.div({ classes: 'kf_pick_modes', attrs: { role: 'radiogroup', 'aria-label': this.bga.gameui.format_string(_('What to do with ${tile}'), { tile: name }) } },
             ...(['bid', 'use'] as const).map(m => {
                 // A radio group: one Tab stop (the chosen half), the arrow keys move between the two
                 const b = Html.button({ text: m == 'bid' ? _('Bid on it') : _('Use it'), attrs: { role: 'radio', 'aria-checked': p.mode == m, tabindex: p.mode == m ? 0 : -1, 'data-kf-key': `mode:${m}` } });
@@ -630,7 +629,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private roomText(room: number): string {
-        return fill(_('Room for ${n} more: 6 workers at most on a tile'), { n: room });
+        return this.bga.gameui.format_string(_('Room for ${n} more: 6 workers at most on a tile'), { n: String(room) });
     }
 
     /** A use's extra choices: what to pay with (when it costs any worker or tool), and which resource to take. */
@@ -646,15 +645,15 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                 })));
         };
         if (info.worker_cost == 'any') {
-            row(_('Pay with'), COLORS.filter(c => this.stockOf(c) > 0).map(c => ({ key: `pay:${c}`, value: c, content: [workerIcons(c, 1)], label: fill(_('Pay with 1 ${color}'), { color: this.translations.color(c) }) })),
+            row(_('Pay with'), COLORS.filter(c => this.stockOf(c) > 0).map(c => ({ key: `pay:${c}`, value: c, content: [workerIcons(c, 1)], label: this.bga.gameui.format_string(_('Pay with 1 ${color}'), { color: this.translations.color(c) }) })),
                 p.payWith, v => { p.payWith = v as WorkerColor; if (p.color == v && p.fromStock > this.usableStock(info, v as WorkerColor, p)) { p.fromStock = this.usableStock(info, v as WorkerColor, p); } });
         }
         if (info.skill_cost == 'any') {
-            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: fill(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
+            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: this.bga.gameui.format_string(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
                 p.payWith, v => { p.payWith = v as SkillType; });
         }
         if (this.needsResource(p.tileId)) {
-            row(_('Take'), BASIC_RESOURCES.map(r => ({ key: `res:${r}`, value: r, content: [Html.span({ classes: 'kf_icon_resource', attrs: { 'data-kf-kind': r, 'aria-hidden': 'true' } }), this.translations.resource(r)], label: fill(_('Take 1 ${resource}'), { resource: this.translations.resource(r) }) })),
+            row(_('Take'), BASIC_RESOURCES.map(r => ({ key: `res:${r}`, value: r, content: [Html.span({ classes: 'kf_icon_resource', attrs: { 'data-kf-kind': r, 'aria-hidden': 'true' } }), this.translations.resource(r)], label: this.bga.gameui.format_string(_('Take 1 ${resource}'), { resource: this.translations.resource(r) }) })),
                 p.resource, v => { p.resource = v as ResourceType; });
         }
         return out;
@@ -668,18 +667,18 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             if (this.needsResource(p.tileId) && !p.resource) { return _('Choose a resource to take'); }
         }
         if (p.mixing) {
-            return total >= need ? null : total > 0 ? fill(_('Choose ${n} more'), { n: need - total })
-                : need == 1 ? _('Choose a worker') : fill(_('Choose at least ${n} workers'), { n: need });
+            return total >= need ? null : total > 0 ? this.bga.gameui.format_string(_('Choose ${n} more'), { n: String(need - total) })
+                : need == 1 ? _('Choose a worker') : this.bga.gameui.format_string(_('Choose at least ${n} workers'), { n: String(need) });
         }
         if (p.color && total >= need) { return null; }
         if (p.color && total > 0) {
-            return fill(_('Choose ${n} more ${color}'), { n: need - total, color: this.translations.color(p.color) });
+            return this.bga.gameui.format_string(_('Choose ${n} more ${color}'), { n: String(need - total), color: this.translations.color(p.color) });
         }
         const color = p.color ?? this.fixedColor(p.tileId, p.mode);
         return color
-            ? fill(_('Choose at least ${n} ${color}'), { n: need, color: this.translations.color(color) })
+            ? this.bga.gameui.format_string(_('Choose at least ${n} ${color}'), { n: String(need), color: this.translations.color(color) })
             : need == 1 ? _('Choose a worker')
-            : fill(_('Choose at least ${n} workers of one color'), { n: need });
+            : this.bga.gameui.format_string(_('Choose at least ${n} workers of one color'), { n: String(need) });
     }
 
     private explain(msg: HTMLElement, text: string): void {
