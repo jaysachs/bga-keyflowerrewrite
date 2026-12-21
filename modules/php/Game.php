@@ -262,7 +262,7 @@ class Game extends \Bga\GameFramework\Table
             }
         }
         if ($tile === null) {
-            throw new UserException("could not find {$tile_type->value} in discards or market");
+            throw new UserException("could not find {$tile_type->value} in discards or market or stocks");
         }
         $village = $allData->villages[$player_id];
         $pss = $village->placeableSpacesFor($tile_type);
