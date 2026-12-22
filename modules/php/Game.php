@@ -242,14 +242,20 @@ class Game extends \Bga\GameFramework\Table
         }
         $model = $this->createModel($player_id);
         $allData = $model->allData();
+        foreach ($allData->villages as $_v) {
+            $model->passTurn();
+        }
         $village = $allData->villages[$player_id];
         foreach ($tileTypes as $type) {
             $tile = $this->takeUnplacedTile($allData, $type);
             $village->addWonTile($tile);
         }
-        foreach ($allData->villages as $_v) {
-            $model->passTurn();
+        $model->endSeason();
+        foreach ($allData->dock->boats() as $boat) {
+            $allData->skillPile->addSet($boat->takeAllCargo());
+            $allData->workerStock->bag()->addGroup($boat->takeAllPassengers());
         }
+
         $model->debug_saveAllData();
         $this->gamestate->jumpToState(ExpandVillages::class);
     }
