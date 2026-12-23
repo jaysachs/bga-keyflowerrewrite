@@ -9,10 +9,9 @@ import { KFGameDatas, KFPlayer, MarketLot, ResourceType,SkillType, Village, Vill
 import { Child, Html } from "../libs/html";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
-import { PendingUse } from "../components/activations";
 import { ResourceMove, Upgrade, UpgradeCost } from "../libs/upgrades";
 import { BaseState } from "./base";
-import { MoveAndUpgrade } from "./move_upgrade";
+import { MOVE_AND_UPGRADE, MoveAndUpgradeArgs } from "./move_upgrade";
 import { playingPlayerId } from "../libs/players";
 
 /** What the active player may bid on one market tile (PlayerTurn args, in market order). */
@@ -101,20 +100,18 @@ interface Pick {
 export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     private pick: Pick | null = null;
-    /** The moves and upgrades of the use you've chosen, until you confirm them with it. */
-    private upgrading: MoveAndUpgrade | null = null;
     private readonly onTile = (mt: MarketLot) => this.startPick(mt.id);
     private readonly onVillageTile = (t: VillageTile) => this.startPick(t.tile_id);
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent,
         private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent,
-        private animations: MoreAnimations, private say: (text: string) => void) {
+        private animations: MoreAnimations) {
         super(bga, animationManager, { activation_info: {}, bidding_info: {}, tile_adjacencies: {}, upgradeable_tiles: {} });
         // Escape cancels the picker, as it closes dialogs; not while typing (BGA's chat), and not when a
         // dialog has already used it (it calls preventDefault)
         document.addEventListener('keydown', e => {
             const typing = (e.target as Element | null)?.closest('input, textarea, [contenteditable="true"]');
-            if (e.key == 'Escape' && this.pick && !this.upgrading && !typing && !e.defaultPrevented) { e.preventDefault(); this.cancelPick(); }
+            if (e.key == 'Escape' && this.pick && !typing && !e.defaultPrevented) { e.preventDefault(); this.cancelPick(); }
         });
     }
 
@@ -188,7 +185,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         const inMarket = !!this.market.tile(args.tile_id);
         // Your workers are on the tile now: no longer shown as not confirmed, or they're there twice
-        if (args.player_id == playingPlayerId(this.bga)) { this.showPendingUse(null); }
+        if (args.player_id == playingPlayerId(this.bga)) { this.market.setPendingUse(null); this.villages.setPendingUse(null); }
         if (inMarket) { this.market.addUse(args.tile_id, args.workers); } else { this.villages.addUse(args.tile_id, args.workers); }
         if (from) {
             await (inMarket ? this.market.flyUse(args.tile_id, from) : this.villages.flyUse(args.tile_id, from));
@@ -251,13 +248,11 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.villages.setSelectable([]);
         this.villages.setSelected(null);
         document.getElementById('page-title')?.classList.remove('kf_picking');
-        this.stopUpgrading();
         this.pick = null;
     }
 
     /** The turn's first step: tiles you can bid on or use are highlighted, and Pass. */
     private showChoices(): void {
-        this.stopUpgrading();
         this.pick = null;
         document.getElementById('page-title')?.classList.remove('kf_picking');
         this.market.setSelected(null);
@@ -702,42 +697,21 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         document.querySelector<HTMLElement>(`#kf_lot_${p.tileId} .kf_lot_tile, #kf_tile_${p.tileId}`)?.focus({ preventScroll: true });
     }
 
-    /** A use that lets you move and upgrade goes on to that, before anything is sent. */
+    /** A use that lets you move and upgrade goes on to that (a client state), before anything is sent. */
     private startUpgrading(p: Pick): boolean {
         const { tile_adjacencies: adjacencies, upgradeable_tiles: upgradable } = this.args;
-        const info = this.args.activation_info[p.tileId]!, village = this.myVillage();
-        if (!info.reward.upgrades || !village) { return false; }
-        this.market.setSelectable([]);
-        this.villages.removeHandler(this.onVillageTile);
-        document.getElementById('page-title')?.classList.remove('kf_picking');
-        // The tile you use shows its workers instead of the outline of a choice: it may not be one to upgrade
-        const tile = this.market.tile(p.tileId) ?? this.villages.tile(p.tileId)!, counts = this.colorCounts(p);
-        this.market.setSelected(null);
-        this.villages.setSelected(null);
-        this.showPendingUse({ tileId: p.tileId, workers: COLORS.flatMap(c => Array<WorkerColor>(counts[c] ?? 0).fill(c)) });
-        this.upgrading = new MoveAndUpgrade(this.bga, this.villages, this.translations, this.tileRules, this.say, {
-            playerId: village.player_id,
-            name: this.translations.tileName(tile.tiletype),
-            setup: { tiles: village.tiles.map(t => ({ tile_id: t.tile_id, resources: [...t.resources] })), adjacencies, upgradable, skills: this.skills(), moves: info.reward.resource_moves ?? 0, upgrades: info.reward.upgrades },
-            confirm: (moves, upgrades) => this.activate(p, { moves: JSON.stringify(moves), upgrades: JSON.stringify(upgrades) }),
-            restart: () => this.cancelPick(),
-        });
+        const { reward } = this.args.activation_info[p.tileId]!, village = this.myVillage();
+        if (!reward.upgrades || !village) { return false; }
+        const counts = this.colorCounts(p);
+        const args: MoveAndUpgradeArgs = {
+            player_id: village.player_id,
+            use: { tileId: p.tileId, workers: COLORS.flatMap(c => Array<WorkerColor>(counts[c] ?? 0).fill(c)) },
+            setup: { tiles: village.tiles.map(t => ({ tile_id: t.tile_id, resources: [...t.resources] })), adjacencies, upgradable, skills: this.skills(), moves: reward.resource_moves ?? 0, upgrades: reward.upgrades },
+            activate_args: this.activateArgs(p),
+        };
+        this.bga.states.setClientState(MOVE_AND_UPGRADE, { args });
         return true;
     }
-
-    private stopUpgrading(): void {
-        if (!this.upgrading) { return; }
-        this.upgrading.stop();
-        this.upgrading = null;
-        this.showPendingUse(null);
-        this.villages.addHandler(this.onVillageTile);
-    }
-
-    private showPendingUse(use: PendingUse | null): void {
-        this.market.setPendingUse(use);
-        this.villages.setPendingUse(use);
-    }
-
 
     private async actBid(): Promise<void> {
         const p = this.pick;
@@ -755,12 +729,13 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const p = this.pick;
         if (!p) { console.log("no pick?"); return; }
         if (this.startUpgrading(p)) { return; }
-        await this.activate(p);
+        await this.bga.actions.performAction('actActivate', this.activateArgs(p));
+        this.setFocus(p);
     }
 
-    /** Sends the use; after moving and upgrading, with the moves and upgrades. */
-    private async activate(p: Pick, more: Record<string, string> = {}): Promise<void> {
-        // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
+    /** A use, as actActivate takes it. */
+    private activateArgs(p: Pick): Record<string, unknown> {
+        // Workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.args.activation_info[p.tileId]!;
         let fromStock : WorkerColor[] = [];
         // From your stock only: the moved groups' workers come with moved_bid_ids
@@ -771,15 +746,13 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         } else {
             fromStock = Array(p.fromStock).fill(p.color);
         }
-        await this.bga.actions.performAction('actActivate', {
+        return {
             tile_id: p.tileId,
             moved_bid_ids: p.moved,
             worker_pmt: this.costWorker(info, p),
             skill_pmt: this.costSkill(info, p),
             resource_type_reward: p.resource,
             from_stock: JSON.stringify(fromStock),
-            ...more,
-        });
-        this.setFocus(p);
+        };
     }
 }

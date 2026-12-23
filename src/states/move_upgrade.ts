@@ -1,34 +1,40 @@
+import { AnimationManager } from "../bgalibs/bga-animations";
+import { PendingUse } from "../components/activations";
 import { askToConfirm } from "../components/dialogs";
+import { MarketComponent } from "../components/market";
 import { TileRulesComponent } from "../components/tilerules";
 import { TranslationComponent } from "../components/translation";
 import { UpgradeChange, UpgradeView, VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../kfdata";
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
-import { ResourceMove, Upgrade, upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
+import { upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
 import { focusInView } from "../libs/utils";
+import { BaseState } from "./base";
+
+/** BGA wants "client" in the name of a client state. */
+export const MOVE_AND_UPGRADE = 'ClientMoveAndUpgrade';
 
 /** A use that lets you move and upgrade (Home, Stable, Farrier, Wainwright), its workers chosen but not sent. */
 export interface MoveAndUpgradeArgs {
-    playerId: number;
-    /** The tile you're using. */
-    name: string;
+    player_id: number;
+    /** The tile you're using, and the workers chosen for it. */
+    use: PendingUse;
     setup: UpgradeSetup;
-    /** Sends the use with its moves and upgrades. */
-    confirm(moves: ResourceMove[], upgrades: Upgrade[]): Promise<void>;
-    /** Back to choosing what to do this turn. */
-    restart(): void;
+    /** What actActivate takes for the use, to send with its moves and upgrades. */
+    activate_args: Record<string, unknown>;
 }
 
 /**
  * Moving resources and upgrading, the second part of your turn when the tile you use allows it (#78), as
- * in the mockup's "Move, upgrade" step. Nothing is sent until you confirm: tap a resource and then a
- * tile to move it, or an outlined tile to upgrade it, in any order. Going back the way it came gives a
- * resource its moves back. An upgrade you can pay for in more than one way asks how.
+ * in the mockup's "Move, upgrade" step. A client state: the server is still in PlayerTurn, and nothing is
+ * sent until you confirm. Tap a resource and then a tile to move it, or an outlined tile to upgrade it, in
+ * any order. Going back the way it came gives a resource its moves back. An upgrade you can pay for in
+ * more than one way asks how.
  */
-export class MoveAndUpgrade {
+export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
 
-    private plan: UpgradePlan;
+    private plan!: UpgradePlan;
     private selected: { tileId: number, resource: ResourceType } | null = null;
     /** The tile being upgraded while you choose how to pay: a tool first, if there's a choice, then resources. */
     private choosing: { tileId: number, skill?: SkillType | null } | null = null;
@@ -41,13 +47,22 @@ export class MoveAndUpgrade {
         if (e.key == 'Escape' && !typing && !e.defaultPrevented && (this.selected || this.choosing)) { e.preventDefault(); this.stepBack(); }
     };
 
-    constructor(private bga: Bga<KFPlayer, KFGameDatas>, private villages: VillageComponent, private translations: TranslationComponent,
-        private tileRules: TileRulesComponent, private say: (text: string) => void, private args: MoveAndUpgradeArgs) {
+    constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent, private villages: VillageComponent,
+        private translations: TranslationComponent, private tileRules: TileRulesComponent, private say: (text: string) => void) {
+        super(bga, animationManager, { player_id: 0, use: { tileId: 0, workers: [] }, setup: { tiles: [], adjacencies: {}, upgradable: {}, skills: [], moves: 0, upgrades: 0 }, activate_args: {} });
+    }
+
+    override onEnteringState(args: MoveAndUpgradeArgs, isCurrentPlayerActive: boolean): void {
         this.plan = new UpgradePlan(args.setup);
-        villages.addHandler(this.onTile);
+        this.selected = null;
+        this.choosing = null;
+        this.last = null;
+        this.sent = false;
+        this.showUse(args.use);
+        this.villages.addHandler(this.onTile);
         document.addEventListener('keydown', this.onKey);
         this.render();
-        const village = document.getElementById(`kf_village_${args.playerId}`);
+        const village = document.getElementById(`kf_village_${args.player_id}`);
         village?.scrollIntoView({ block: 'nearest' });
         // The picker's button is gone: the keyboard goes to the first thing to do here, not to the top of the page
         focusInView(village?.querySelector<HTMLElement>('button.kf_res_pill') ?? village?.querySelector<HTMLElement>('.kf_tile.kf_selectable')
@@ -55,14 +70,32 @@ export class MoveAndUpgrade {
     }
 
     /** The turn is over, or restarted: nothing planned is shown any more. */
-    public stop(): void {
+    override onLeavingState(args: MoveAndUpgradeArgs, isCurrentPlayerActive: boolean): void {
         this.villages.removeHandler(this.onTile);
         document.removeEventListener('keydown', this.onKey);
         void this.villages.setUpgrade(null);
+        this.showUse(null);
+    }
+
+    /** The tile you use shows its workers instead of the outline of a choice: it may not be one to upgrade. */
+    private showUse(use: PendingUse | null): void {
+        this.market.setPendingUse(use);
+        this.villages.setPendingUse(use);
+    }
+
+    /** Back to choosing what to do this turn, with the keyboard on the tile you were using. */
+    private restart(): void {
+        this.bga.states.restoreServerGameState();
+        this.focusUsedTile();
+    }
+
+    private focusUsedTile(options?: FocusOptions): void {
+        const id = this.args.use.tileId;
+        document.querySelector<HTMLElement>(`#kf_lot_${id} .kf_lot_tile, #kf_tile_${id}`)?.focus(options);
     }
 
     private render(change: UpgradeChange = {}): void {
-        const view: UpgradeView = { player_id: this.args.playerId, plan: this.plan, upgrading_tile_id: this.choosing?.tileId ?? null, previously_changed_tile_id: this.last,
+        const view: UpgradeView = { player_id: this.args.player_id, plan: this.plan, upgrading_tile_id: this.choosing?.tileId ?? null, previously_changed_tile_id: this.last,
             selected_resource: this.selected && { tile_id: this.selected.tileId, resource: this.selected.resource },
             onResource: (tileId, resource) => this.tapResource(tileId, resource), onConfirm: () => { void this.confirm(); } };
         void this.villages.setUpgrade(view, change);
@@ -76,7 +109,7 @@ export class MoveAndUpgrade {
             document.getElementById('pagemaintitletext')?.append(' ', this.tileRules.button(upgradedType(this.villages.tile(this.plan.upgrades[0]!.tile_id)!.tiletype)));
         }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
-        this.bga.statusBar.addActionButton(_('Restart turn'), () => this.args.restart(), { color: 'alert', classes: 'kf_cancel' });
+        this.bga.statusBar.addActionButton(_('Restart turn'), () => this.restart(), { color: 'alert', classes: 'kf_cancel' });
     }
 
     // --- what you tap ---
@@ -152,7 +185,8 @@ export class MoveAndUpgrade {
         if (left && !await askToConfirm(this.bga.gameui.format_string(_('${left} left'), { left }), _('Confirm anyway?'))) { return; }
         this.sent = true;
         try {
-            await this.args.confirm(this.plan.steps(), this.plan.upgrades);
+            await this.bga.actions.performAction('actActivate', { ...this.args.activate_args, moves: JSON.stringify(this.plan.steps()), upgrades: JSON.stringify(this.plan.upgrades) });
+            this.focusUsedTile({ preventScroll: true });
         } catch (e) {
             this.sent = false;
             throw e;
@@ -177,7 +211,8 @@ export class MoveAndUpgrade {
     }
 
     private statusText(): string {
-        const plan = this.plan, moves = plan.movesLeft, name = this.args.name;
+        const plan = this.plan, moves = plan.movesLeft, use = this.args.use.tileId;
+        const name = this.translations.tileName((this.market.tile(use) ?? this.villages.tile(use))!.tiletype);
         if (this.choosing) { return this.bga.gameui.format_string(_('Upgrade ${tile}: pay with'), { tile: this.tileName(this.choosing.tileId) }); }
         if (this.selected) {
             const { tileId, resource } = this.selected, so = plan.arrival(tileId, resource), what = this.translations.resource(resource);
