@@ -39,22 +39,23 @@ export interface PlacementView {
 
 /** While you move resources and upgrade tiles (MoveAndUpgrade): this turn's plan, and what a tap does. */
 export interface UpgradeView {
-    playerId: number;
+    player_id: number;
     plan: UpgradePlan;
-    /** The resource chosen to move: the tiles it can go to can be tapped, instead of those to upgrade. */
-    selected: { tileId: number, resource: ResourceType } | null;
-    /** The tile you're choosing how to pay for. */
-    choosing: number | null;
-    /** The tile changed last, where Confirm waits for the keyboard. */
-    last: number | null;
+    /** The resource chosen to move, and its tile: the tiles it can go to can be tapped, instead of those to upgrade. */
+    selected_resource: { tile_id: number, resource: ResourceType } | null;
+    /** The tile you're choosing how to pay for (never while a resource is chosen). */
+    upgrading_tile_id: number | null;
+    /** The tile last upgraded, or moved to, where Confirm waits for the keyboard. */
+    previously_changed_tile_id: number | null;
     onResource(tileId: number, resource: ResourceType): void;
     onConfirm(): void;
 }
 
 /** What just changed in an UpgradeView, to show it happening. */
 export interface UpgradeChange {
-    moved?: { resource: ResourceType, from: number, to: number };
-    upgraded?: number;
+    resource_moved?: ResourceMove;
+    /** The tile's id. */
+    tile_upgraded?: number;
 }
 
 /**
@@ -68,7 +69,7 @@ export class VillageComponent extends BaseComponent<any> {
     private selectable = new Set<number>();
     private selected: number | null = null;
     private placement: PlacementView | null = null;
-    private upgrade: UpgradeView | null = null;
+    private upgradeView: UpgradeView | null = null;
     private pendingUse: PendingUse | null = null;
     private sideWords: SideWords;
     /** Each village tile's sides in words, as last drawn (they change only when a village is drawn again). */
@@ -138,18 +139,18 @@ export class VillageComponent extends BaseComponent<any> {
      * on each tile as buttons to move it, the ways it took, and the tiles you can tap now.
      */
     public async setUpgrade(view: UpgradeView | null, change: UpgradeChange = {}): Promise<void> {
-        const pid = view?.playerId ?? this.upgrade?.playerId;
-        this.upgrade = view;
-        this.selectable = new Set(!view || view.choosing != null ? [] : view.selected
-            ? view.plan.destinations(view.selected.tileId, view.selected.resource).keys() : view.plan.upgradableNow());
+        const pid = view?.player_id ?? this.upgradeView?.player_id;
+        this.upgradeView = view;
+        this.selectable = new Set(!view || view.upgrading_tile_id != null ? [] : view.selected_resource
+            ? view.plan.destinations(view.selected_resource.tile_id, view.selected_resource.resource).keys() : view.plan.upgradableNow());
         if (pid == null) { return; }
-        const { moved, upgraded } = change;
-        const from = moved ? this.resourceRect(moved.from, moved.resource) : undefined;
+        const { resource_moved: moved, tile_upgraded: upgraded } = change;
+        const from = moved ? this.resourceTargetRect(moved.from_tile_id, moved.resource) : undefined;
         const back = upgraded != null ? document.getElementById(`kf_tile_${upgraded}`)?.cloneNode() as HTMLElement | undefined : undefined;
         void this.redrawVillage(pid);
         const el = document.getElementById(`kf_tile_${upgraded}`);
         await Promise.all([
-            moved ? this.animations.flyPieces([{ el: Pieces.resourceEl(moved.resource), from, to: this.resourceRect(moved.to, moved.resource) }], Pieces.FLYING) : undefined,
+            moved ? this.animations.flyPieces([{ el: Pieces.resourceEl(moved.resource), from, to: this.resourceTargetRect(moved.to_tile_id, moved.resource) }], Pieces.FLYING) : undefined,
             el && back ? this.animations.turnOver(el, back) : undefined,
         ]);
     }
@@ -159,10 +160,10 @@ export class VillageComponent extends BaseComponent<any> {
      * them, from setUpgrade, and keeps showing the plan until its upgrades are confirmed too.
      */
     public async showMoves(playerId: number, moves: ResourceMove[]): Promise<void> {
-        const planned = this.upgrade?.playerId == playerId;
+        const planned = this.upgradeView?.player_id == playerId;
         if (!planned) {
             await this.animations.flyPieces(journeysOf(moves).map(j => ({ el: Pieces.resourceEl(j.resource),
-                from: this.resourceRect(j.path[0]!, j.resource), to: this.resourceRect(j.path[j.path.length - 1]!, j.resource) })), Pieces.FLYING);
+                from: this.resourceTargetRect(j.path[0]!, j.resource), to: this.resourceTargetRect(j.path[j.path.length - 1]!, j.resource) })), Pieces.FLYING);
         }
         applyMoves(this.village(playerId).tiles, moves);
         if (!planned) { void this.redrawVillage(playerId); }
@@ -170,8 +171,8 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** Confirmed upgrades (tilesUpgraded): another player's tiles turn over; yours already did, from setUpgrade. */
     public async showUpgrades(playerId: number, upgrades: Upgrade[]): Promise<void> {
-        const planned = this.upgrade?.playerId == playerId;
-        if (planned) { this.upgrade = null; this.selectable = new Set(); }
+        const planned = this.upgradeView?.player_id == playerId;
+        if (planned) { this.upgradeView = null; this.selectable = new Set(); }
         const backs = planned ? [] : upgrades.map(u => ({ id: u.tile_id, back: document.getElementById(`kf_tile_${u.tile_id}`)?.cloneNode() as HTMLElement | undefined }));
         applyUpgrades(this.village(playerId).tiles, upgrades);
         void this.redrawVillage(playerId);
@@ -182,7 +183,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** Where a kind of resource is drawn on a tile, or the tile itself if there's none. */
-    private resourceRect(tileId: number, resource: ResourceType): DOMRect | undefined {
+    private resourceTargetRect(tileId: number, resource: ResourceType): DOMRect | undefined {
         return (document.querySelector(`#kf_res_${tileId} .kf_res_pill[data-kf-kind="${resource}"] .kf_icon_resource`)
             ?? document.getElementById(`kf_tile_${tileId}`))?.getBoundingClientRect();
     }
@@ -300,7 +301,7 @@ export class VillageComponent extends BaseComponent<any> {
     private villageDiv(village: Village, player: KFPlayer): HTMLElement {
         // While placing: your placed (not confirmed) tiles, and the spots for the chosen tile if it's still to place
         const pv = this.placement?.playerId == village.player_id ? this.placement : null;
-        const uv = this.upgrade?.playerId == village.player_id ? this.upgrade : null;
+        const uv = this.upgradeView?.player_id == village.player_id ? this.upgradeView : null;
         const placed = pv ? pv.wonPlacements.filter(isPlaced) : [];
         const chosen = pv ? pv.wonPlacements.find(wtp => wtp.tile_id == pv.selected) : undefined;
         const spots = chosen && !isPlaced(chosen) ? chosen.placements : [];
@@ -335,7 +336,7 @@ export class VillageComponent extends BaseComponent<any> {
                         style: [`--kf-row-span: ${grid.rowSpan}`, `--kf-col-span: ${grid.colSpan}`],
                     },
                     ...tiles.flatMap(t => { const p = grid.at(t.rowcol); return this.tileDivs(t, p.row, p.col, t.pending ? open(t.rowcol) : [], this.sideWords.laid(t.rowcol, t, at), uv); }),
-                    uv && (uv.selected || !uv.plan.upgrades.length) ? this.routes(village.tiles, grid, uv) : undefined,
+                    uv && (uv.selected_resource || !uv.plan.upgrades.length) ? this.routes(village.tiles, grid, uv) : undefined,
                     ...placed.flatMap(wtp => this.placedDivs(wtp, grid.at(wtp.rowcol!), pv!, goingBack.has(wtp.tile_id), open(wtp.rowcol!), this.sideWords.laid(wtp.rowcol!, at.get(wtp.rowcol!)!, at))),
                     spots.length ? this.spotsDiv(chosen!, spots, grid, pv!, at) : undefined
                 )
@@ -349,7 +350,7 @@ export class VillageComponent extends BaseComponent<any> {
      */
     private tileDivs(tile: VillageTile, row: number, col: number, open: number[], sides: string, uv: UpgradeView | null = null): HTMLElement[] {
         if (uv?.plan.isUpgraded(tile.tile_id)) { tile = { ...tile, tiletype: upgradedType(tile.tiletype) }; }
-        const unconfirmed = tile.pending || uv?.plan.isUpgraded(tile.tile_id) || uv?.choosing == tile.tile_id;
+        const unconfirmed = tile.pending || uv?.plan.isUpgraded(tile.tile_id) || uv?.upgrading_tile_id == tile.tile_id;
         const can = uv && this.selectable.has(tile.tile_id);
         // The outline, right after the tile (the CSS shows it on hover and focus of the tile before it)
         const mark = Html.div({ id: `kf_mark_${tile.tile_id}`, classes: ['kf_tile_mark', unconfirmed ? 'kf_pending_mark' : can ? 'kf_can_mark' : ''], attrs: { 'aria-hidden': 'true' },
@@ -366,7 +367,7 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** For screen readers: the tile, its uses this season, what's on it, its sides, and what choosing it does. */
     private tileLabel(tile: VillageTile): string {
-        const upgraded = this.upgrade?.plan.isUpgraded(tile.tile_id);
+        const upgraded = this.upgradeView?.plan.isUpgraded(tile.tile_id);
         const name = this.translations.tileLabel(upgraded ? upgradedType(tile.tiletype) : tile.tiletype);
         return this.translations.spoken(this.upgradeAction(tile), upgraded ? _('${tile}, not confirmed').replace('${tile}', name) : name,
             activationSummary(tile.activations), this.resourceText(tile.tile_id),
@@ -375,17 +376,17 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** What tapping a tile does while you move and upgrade: "Move stone here, 2 moves", "Upgrade this tile". */
     private upgradeAction(tile: VillageTile): string {
-        const uv = this.upgrade;
+        const uv = this.upgradeView;
         if (!uv || !this.selectable.has(tile.tile_id)) { return ''; }
-        if (!uv.selected) { return _('Upgrade this tile'); }
-        const { tileId, resource } = uv.selected, n = uv.plan.destinations(tileId, resource).get(tile.tile_id)!.length - 1;
+        if (!uv.selected_resource) { return _('Upgrade this tile'); }
+        const { tile_id: tileId, resource } = uv.selected_resource, n = uv.plan.destinations(tileId, resource).get(tile.tile_id)!.length - 1;
         const text = n == 0 ? _('Move ${resource} back here, no moves') : n == 1 ? _('Move ${resource} here, 1 move') : _('Move ${resource} here, ${n} moves');
         return text.replace('${resource}', this.translations.resource(resource)).replace('${n}', String(n));
     }
 
     /** How many of each kind are on a tile, with this turn's moves and upgrades while you make them. */
     private countsOn(tileId: number): [ResourceType, number][] {
-        const now: Counts | undefined = this.upgrade && this.village(this.upgrade.playerId).tiles.some(t => t.tile_id == tileId) ? this.upgrade.plan.now(tileId) : undefined;
+        const now: Counts | undefined = this.upgradeView && this.village(this.upgradeView.player_id).tiles.some(t => t.tile_id == tileId) ? this.upgradeView.plan.now(tileId) : undefined;
         return now ? RESOURCE_ORDER.map(r => [r, now[r] ?? 0] as [ResourceType, number]).filter(([, n]) => n > 0) : resourceCounts(this.tile(tileId)?.resources);
     }
 
@@ -426,10 +427,10 @@ export class VillageComponent extends BaseComponent<any> {
         const pills = RESOURCE_ORDER.filter(r => before[r] || now[r]).map(r => {
             const n = now[r] ?? 0, name = this.translations.resource(r);
             const classes = ['kf_res_pill', n != (before[r] ?? 0) ? 'kf_res_changed' : ''];
-            if (uv.choosing != null || !uv.plan.canMove(tile.tile_id, r)) {
+            if (uv.upgrading_tile_id != null || !uv.plan.canMove(tile.tile_id, r)) {
                 return Html.span({ classes, attrs: { 'data-kf-kind': r, 'aria-hidden': 'true' } }, ...this.pillContent(r, n));
             }
-            const chosen = uv.selected?.tileId == tile.tile_id && uv.selected.resource == r;
+            const chosen = uv.selected_resource?.tile_id == tile.tile_id && uv.selected_resource.resource == r;
             const b = Html.button({ id: `kf_res_${tile.tile_id}_${r}`, classes, attrs: { type: 'button', 'data-kf-kind': r, 'aria-pressed': chosen,
                 'aria-label': _('Move 1 ${resource} from ${tile}; ${n} there').replace('${resource}', name)
                     .replace('${tile}', this.translations.tileName(tile.tiletype)).replace('${n}', String(n)) } }, ...this.pillContent(r, n));
@@ -442,16 +443,16 @@ export class VillageComponent extends BaseComponent<any> {
         });
         const el = this.pillRows(tile, row, col, pills, {});
         // Where the chosen resource can go, a tap anywhere on the tile sends it there, the other resources included
-        if (uv.selected && this.selectable.has(tile.tile_id)) { el?.classList.add('kf_res_through'); }
+        if (uv.selected_resource && this.selectable.has(tile.tile_id)) { el?.classList.add('kf_res_through'); }
         return el;
     }
 
     /** On a tile while you move and upgrade: how many moves away it is, and Confirm for the keyboard after the last change. */
     private upgradeExtras(tile: VillageTile, row: number, col: number, uv: UpgradeView): HTMLElement[] {
         const style = [`--kf-row: ${row}`, `--kf-col: ${col}`], out: HTMLElement[] = [];
-        const way = uv.selected ? uv.plan.destinations(uv.selected.tileId, uv.selected.resource).get(tile.tile_id) : undefined;
+        const way = uv.selected_resource ? uv.plan.destinations(uv.selected_resource.tile_id, uv.selected_resource.resource).get(tile.tile_id) : undefined;
         if (way) { out.push(Html.span({ classes: 'kf_move_cost', text: String(way.length - 1), attrs: { 'aria-hidden': 'true' }, style })); }
-        if (uv.last == tile.tile_id && !uv.selected && uv.choosing == null) {
+        if (uv.previously_changed_tile_id == tile.tile_id && !uv.selected_resource && uv.upgrading_tile_id == null) {
             const confirm = Html.button({ id: 'kf_confirm_upgrade', classes: ['bgabutton', 'bgabutton_blue'], text: _('Confirm') });
             confirm.addEventListener('click', () => uv.onConfirm());
             out.push(Html.div({ classes: 'kf_next_steps', style }, confirm));

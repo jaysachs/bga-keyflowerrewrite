@@ -46,15 +46,6 @@ export const upgradedType = (tiletype: TileType): TileType => `${tiletype}_u`;
 const cost = (j: Journey): number => j.path.length - 1;
 const end = (j: Journey): number => j.path[j.path.length - 1]!;
 
-/** A path without the steps it retraces: Home, Alehouse, Peddler, Alehouse is Home, Alehouse. */
-export function retraced(path: number[]): number[] {
-    const out: number[] = [];
-    for (const id of path) {
-        if (out.length > 1 && out[out.length - 2] == id) { out.pop(); } else if (out[out.length - 1] != id) { out.push(id); }
-    }
-    return out;
-}
-
 /**
  * Each way to pay for these resources with what's there, once per mix. Gold can stand in for any
  * resource (rulebook, page 1), so a mix with less gold comes first.
@@ -135,8 +126,8 @@ export class UpgradePlan {
 
     /**
      * Where a resource can go, with its whole way there. One that moved this turn continues its journey:
-     * going back along it gives those moves back, so the moves count from where it started. Only retraced
-     * steps are taken out; no shortcuts are worked out.
+     * going back along it gives those moves back, so the moves count from where it started. The shortest
+     * way from any tile it has crossed is offered, so it never retraces a step or goes round a loop.
      */
     public destinations(tileId: number, resource: ResourceType): Map<number, number[]> {
         const so = this.arrival(tileId, resource), path = so?.path ?? [tileId], budget = this.movesLeft + (so ? cost(so) : 0);
@@ -147,7 +138,7 @@ export class UpgradePlan {
         path.forEach((id, k) => {
             const sofar = path.slice(0, k + 1);
             offer(id, sofar);
-            this.ways(id, budget).forEach((way, to) => offer(to, retraced([...sofar, ...way.slice(1)])));
+            this.ways(id, budget).forEach((way, to) => offer(to, [...sofar, ...way.slice(1)]));
         });
         return found;
     }

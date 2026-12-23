@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ResourceType, VillageTile } from '../../src/kfdata';
-import { applyMoves, applyUpgrades, journeysOf, resourcePayments, retraced, UpgradePlan, UpgradeSetup } from '../../src/libs/upgrades';
+import { applyMoves, applyUpgrades, journeysOf, resourcePayments, UpgradePlan, UpgradeSetup } from '../../src/libs/upgrades';
 
 const on = (...types: ResourceType[]): ResourceType[] => types;
 
@@ -30,12 +30,6 @@ function played(s: UpgradeSetup, p: UpgradePlan) {
 }
 
 describe('moving resources', () => {
-    it('takes out the steps a path retraces', () => {
-        assert.deepEqual(retraced([1, 2, 3, 2]), [1, 2]);
-        assert.deepEqual(retraced([1, 2, 3, 2, 1]), [1]);
-        assert.deepEqual(retraced([1, 2, 3, 1]), [1, 2, 3, 1], 'round a loop, nothing is retraced');
-    });
-
     it('offers the tiles connected within the moves left, with how far each is', () => {
         assert.deepEqual(reach(new UpgradePlan(setup()), 1, 'wood'), { 2: 1, 3: 2, 4: 3 });
         assert.deepEqual(reach(new UpgradePlan(setup({ moves: 1 })), 2, 'stone'), { 1: 1, 3: 1 });
@@ -62,6 +56,17 @@ describe('moving resources', () => {
         assert.equal(p.movesLeft, 0);
         assert.equal(p.canMove(2, 'stone'), false);
         assert.equal(p.canMove(4, 'wood'), true);
+    });
+
+    it('never goes round a loop', () => {
+        // 1, 2 and 3 all connect to each other, and 3 to 4
+        const p = new UpgradePlan(setup({ adjacencies: { 1: [2, 3], 2: [1, 3], 3: [1, 2, 4], 4: [3], 5: [] } }));
+        p.move(1, 'wood', 2);
+        assert.deepEqual([...p.destinations(2, 'wood')], [[1, [1]], [3, [1, 3]], [4, [1, 3, 4]]], 'straight from 1, not by 2');
+        p.move(2, 'wood', 3);
+        assert.equal(p.movesLeft, 2);
+        p.move(3, 'wood', 1);
+        assert.ok(p.isEmpty, 'back where it started');
     });
 
     it('sends each journey one tile at a time', () => {

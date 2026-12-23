@@ -1,7 +1,7 @@
 import { askToConfirm } from "../components/dialogs";
 import { TileRulesComponent } from "../components/tilerules";
 import { TranslationComponent } from "../components/translation";
-import { UpgradeChange, VillageComponent } from "../components/village";
+import { UpgradeChange, UpgradeView, VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../kfdata";
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
@@ -62,8 +62,9 @@ export class MoveAndUpgrade {
     }
 
     private render(change: UpgradeChange = {}): void {
-        const view = { playerId: this.args.playerId, plan: this.plan, selected: this.selected, choosing: this.choosing?.tileId ?? null, last: this.last,
-            onResource: (tileId: number, resource: ResourceType) => this.tapResource(tileId, resource), onConfirm: () => { void this.confirm(); } };
+        const view: UpgradeView = { player_id: this.args.playerId, plan: this.plan, upgrading_tile_id: this.choosing?.tileId ?? null, previously_changed_tile_id: this.last,
+            selected_resource: this.selected && { tile_id: this.selected.tileId, resource: this.selected.resource },
+            onResource: (tileId, resource) => this.tapResource(tileId, resource), onConfirm: () => { void this.confirm(); } };
         void this.villages.setUpgrade(view, change);
         this.bga.statusBar.removeActionButtons();
         const text = this.statusText();
@@ -95,7 +96,7 @@ export class MoveAndUpgrade {
             this.plan.move(from, resource, tileId);
             this.selected = null;
             this.last = tileId;
-            this.render({ moved: { resource, from, to: tileId } });
+            this.render({ resource_moved: { resource, from_tile_id: from, to_tile_id: tileId } });
             // The keyboard goes with the resource, to move it on or back; Confirm comes just after
             (document.getElementById(`kf_res_${tileId}_${resource}`) ?? document.getElementById(`kf_tile_${tileId}`))?.focus({ preventScroll: true });
         } else if (this.plan.canUpgrade(tileId)) {
@@ -120,7 +121,7 @@ export class MoveAndUpgrade {
         this.plan.upgrade(tileId, payment);
         this.choosing = null;
         this.last = tileId;
-        this.render({ upgraded: tileId });
+        this.render({ tile_upgraded: tileId });
         document.getElementById(`kf_tile_${tileId}`)?.focus({ preventScroll: true });
     }
 
