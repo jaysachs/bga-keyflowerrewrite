@@ -362,20 +362,20 @@ export class VillageComponent extends BaseComponent<any> {
         }
         const resources = uv ? this.resourceButtons(tile, row, col, uv) : this.resourcesDiv(tile, row, col);
         this.sides.set(tile.tile_id, sides);
-        return [this.tileDiv(tile, row, col), mark, ...(uses ? [uses] : []), ...(resources ? [resources] : []), ...(uv ? this.upgradeExtras(tile, row, col, uv) : [])];
+        return [this.tileDiv(tile, row, col), mark, ...(uses ? [uses] : []), ...(resources ? [resources] : []), ...(uv ? this.upgradeDetails(tile, row, col, uv) : [])];
     }
 
     /** For screen readers: the tile, its uses this season, what's on it, its sides, and what choosing it does. */
     private tileLabel(tile: VillageTile): string {
         const upgraded = this.upgradeView?.plan.isUpgraded(tile.tile_id);
         const name = this.translations.tileLabel(upgraded ? upgradedType(tile.tiletype) : tile.tiletype);
-        return this.translations.spoken(this.upgradeAction(tile), upgraded ? _('${tile}, not confirmed').replace('${tile}', name) : name,
+        return this.translations.spoken(this.upgradeActionDescription(tile), upgraded ? _('${tile}, not confirmed').replace('${tile}', name) : name,
             activationSummary(tile.activations), this.resourceText(tile.tile_id),
             this.sides.get(tile.tile_id) ?? '', this.selectable.has(tile.tile_id) ? '' : this.translations.opensRules());
     }
 
     /** What tapping a tile does while you move and upgrade: "Move stone here, 2 moves", "Upgrade this tile". */
-    private upgradeAction(tile: VillageTile): string {
+    private upgradeActionDescription(tile: VillageTile): string {
         const uv = this.upgradeView;
         if (!uv || !this.selectable.has(tile.tile_id)) { return ''; }
         if (!uv.selected_resource) { return _('Upgrade this tile'); }
@@ -385,14 +385,14 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** How many of each kind are on a tile, with this turn's moves and upgrades while you make them. */
-    private countsOn(tileId: number): [ResourceType, number][] {
+    private resourceCountsOnTile(tileId: number): [ResourceType, number][] {
         const now: Counts | undefined = this.upgradeView && this.village(this.upgradeView.player_id).tiles.some(t => t.tile_id == tileId) ? this.upgradeView.plan.now(tileId) : undefined;
         return now ? RESOURCE_ORDER.map(r => [r, now[r] ?? 0] as [ResourceType, number]).filter(([, n]) => n > 0) : resourceCounts(this.tile(tileId)?.resources);
     }
 
     /** "On this tile: 2 wood, 1 stone", or empty when there's nothing on it. */
     public resourceText(tileId: number): string {
-        const counts = this.countsOn(tileId);
+        const counts = this.resourceCountsOnTile(tileId);
         return counts.length
             ? _('On this tile: ${resources}').replace('${resources}', counts.map(([r, n]) => `${n} ${this.translations.resource(r)}`).join(', '))
             : '';
@@ -448,7 +448,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** On a tile while you move and upgrade: how many moves away it is, and Confirm for the keyboard after the last change. */
-    private upgradeExtras(tile: VillageTile, row: number, col: number, uv: UpgradeView): HTMLElement[] {
+    private upgradeDetails(tile: VillageTile, row: number, col: number, uv: UpgradeView): HTMLElement[] {
         const style = [`--kf-row: ${row}`, `--kf-col: ${col}`], out: HTMLElement[] = [];
         const way = uv.selected_resource ? uv.plan.destinations(uv.selected_resource.tile_id, uv.selected_resource.resource).get(tile.tile_id) : undefined;
         if (way) { out.push(Html.span({ classes: 'kf_move_cost', text: String(way.length - 1), attrs: { 'aria-hidden': 'true' }, style })); }
