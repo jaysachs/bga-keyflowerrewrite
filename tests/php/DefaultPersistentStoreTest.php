@@ -9,7 +9,10 @@ use Bga\Games\keyflowerrewrite\Model\Direction;
 use Bga\Games\keyflowerrewrite\Model\Model;
 use Bga\Games\keyflowerrewrite\Model\PersistentStore;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
+use Bga\Games\keyflowerrewrite\Model\RowCol;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
+use Bga\Games\keyflowerrewrite\Model\StockTile;
+use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 
 class CompoundStore implements PersistentStore {
@@ -82,6 +85,65 @@ final class DefaultPersistentStoreTest extends TestBase {
 
         $newAllData = $ps->readAllData();
         $this->assertEqualsCanonicalizing($allData, $newAllData);
+    }
+
+    public function testStoreLoad_villageSpiral_distanceFromOriginInsufficient(): void {
+        $dps = new DefaultPersistentStore(self::$db, self::PIDS);
+
+        $ps = new CompoundStore(new InMemoryStore(new AllGameData(self::PIDS)), $dps);
+
+        Model::createNewGame(self::PIDS, $ps, false);
+        new Model(0, self::PIDS, $ps)->nextSeason();
+
+        /** @phpstan-ignore offsetAccess.notFound */
+        $mod = fn (int $p) => new Model($p == 0 ? 0 : self::PIDS[$p-1], self::PIDS, $ps);
+
+        $mod1 = $mod(0);
+        $allData = $mod1->allData();
+        $village1 = $mod1->villageFor(self::PIDS[0]);
+
+
+        // This is a "near loop" in which the last location is closer to the origin than the middle locations
+        //   so when sorting by distance, the last location is not last. It must be placed last, however.
+        /*
+                  4450
+                 /     \
+            4549         4551
+              |           |
+            4749         4751
+              |
+            4949
+                \
+                  5050
+        */
+        $places = [
+            RowCol::of(49, 49),
+            RowCol::of(47, 49),
+            RowCol::of(45, 49),
+            RowCol::of(44, 50),
+            RowCol::of(45, 51),
+            RowCol::of(47, 51)
+        ];
+        $tiles = [];
+        // In a 2p game, there should be at least 6 (7 in fact) non-boats in the spring market.
+        foreach ($allData->market->lots() as $lot) {
+            if (!$lot->type->isBoat()) {
+                $tiles[] = new StockTile($lot->tile_id, $lot->type);
+            }
+            if (count($tiles) == count($places)) {
+                break;
+            }
+        }
+        $allData->market->removeLots(array_map(fn ($t) => $t->tile_id, $tiles));
+        foreach ($places as $rc) {
+            /** @var StockTile $tile */
+            $tile = array_shift($tiles);
+            $pss = $village1->placeableOrientations($rc, $tile->type);
+            $village1->placeTile(new VillageTile($tile->tile_id, $tile->type, $rc, $pss[0]));
+        }
+        $ps->saveAllData($allData);
+        $ps->verify();
+        $this->assertEqualsCanonicalizing($ps->readAllData(), $dps->readAllData());
     }
 
     public function testStoreLoad_bidsAndActivate(): void {

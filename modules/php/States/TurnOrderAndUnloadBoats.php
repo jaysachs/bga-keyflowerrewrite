@@ -48,15 +48,15 @@ class TurnOrderAndUnloadBoats extends AbstractState
         while (($turnOrderTileData = $model->processNextTurnOrderTile()) !== null) {
             $winningPlayerId = $turnOrderTileData["winningPlayerId"];
             $lot = $turnOrderTileData["lot"];
-            $this->notify->all('turnOrderTileWon', '${winning_player_name} won ${tiletype}', [
+            $this->notify->all('turnOrderTileWon', clienttranslate('${player_name} won ${tiletype}'), [
                 'winning_player_id' => $winningPlayerId,
-                'winning_player_name' => $this->game->getPlayerNameById($winningPlayerId),
+                'player_id' => $winningPlayerId,
                 'tile_id' => $lot->tile_id,
                 'tiletype' => $lot->type->marshal(),
                 'winning_bid' => $turnOrderTileData["winningBid"]->marshal()
             ]);
             if ($turnOrderTileData["gotStartPlayer"]) {
-                $this->notify->all('startPlayerMoved', 'Start player passes to ${player_name}',[
+                $this->notify->all('startPlayerMoved', clienttranslate('Start player passes to ${player_name}'),[
                     'player_id' => $winningPlayerId
                 ]);
             }
@@ -74,7 +74,7 @@ class TurnOrderAndUnloadBoats extends AbstractState
         //   If no player was awarded start player, after all boats taken, move start player to next player in table order
         $startPlayerId = $model->moveStartPlayerIfNotAwarded();
         if ($startPlayerId !== null) {
-            $this->notify->all('startPlayerMoved', 'Start player passes to ${player_name}',[
+            $this->notify->all('startPlayerMoved', clienttranslate('Start player passes to ${player_name}'),[
                 'player_id' => $startPlayerId
             ]);
         }

@@ -47,7 +47,7 @@ class EndOfSeason extends AbstractState
         $model = $this->createModel(0);
         $endSeasonData = $model->endSeason();
         $losingBids = $endSeasonData["losingBids"];
-        $this->notify->all('losingBidsReturned', "Losing bids returned", [
+        $this->notify->all('losingBidsReturned', clienttranslate("Losing bids returned"), [
             'losing_bids' => array_map(fn ($lotId, $pids) => [
                 'lot_id' => $lotId,
                 // players who had losing bids on that tile
@@ -55,13 +55,13 @@ class EndOfSeason extends AbstractState
             ], array_keys($losingBids), $losingBids),
         ]);
 
-        $this->notify->all('discardingUnbidLots', "Un-bid-for market tiles discarded", [
+        $this->notify->all('discardingUnbidLots', clienttranslate("Un-bid-for market tiles discarded"), [
             // tile_ids of disarded lots. activations on them should go to bag.
             'discarded_lot_ids' => array_map(fn ($lot) => $lot->tile_id, $endSeasonData["discardedLots"])
         ]);
 
         $awardedLots = $endSeasonData["awardedLots"];
-        $this->notify->all('wonTilesAwarded', "Won market tiles awarded to players",[
+        $this->notify->all('wonTilesAwarded', clienttranslate("Won market tiles awarded to players"),[
             'awarded_tiles' => array_map(fn ($lotId, $playerId) => [
                 'lot_id' => $lotId,
                 'player_id' => $playerId
@@ -69,7 +69,7 @@ class EndOfSeason extends AbstractState
         ]);
 
         $collectedWorkers = $endSeasonData["collectedWorkers"];
-        $this->notify->all('collectActivatedWorkers', "Workers return from village tiles",[
+        $this->notify->all('collectActivatedWorkers', clienttranslate("Workers return from village tiles"),[
             'tiles_with_workers' => array_map(fn ($pid, $tileIds) => [
                 'player_id' => $pid,
                 // tile ids of village tiles that had workers to collect and put in stock

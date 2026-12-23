@@ -69,7 +69,7 @@ class SelectBoat extends AbstractState {
         $data = $model->selectBoat($tile_id);
 
         $boat = $data["boat"];
-        $this->notify->all('boatSelected', 'Player ${player_name} selected boat ${tiletype}', [
+        $this->notify->all('boatSelected', clienttranslate('${player_name} selected boat ${tiletype}'), [
             'player_id' => $active_player_id,
             'boat_id' => $boat->id,
             'tiletype' => $boat->type->marshal(),

@@ -51,7 +51,7 @@ class SeasonSetup extends AbstractState
         $this->game->gamestate->changeActivePlayer($startPlayerId);
 
         // notify, specifically the dock and market changes
-        $this->game->notify->all('newSeason', 'Change of season to ${season}', [
+        $this->game->notify->all('newSeason', clienttranslate('Season changes to ${season}'), [
             'season' => $seasonChangeData['season']->marshal(),
             'startPlayerId' => $startPlayerId,
             'dock' => $model->dock()->marshal(),

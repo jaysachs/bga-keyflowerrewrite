@@ -113,7 +113,7 @@ const buildDescriptions = (): Record<TileType, TileDescription> => ({
         scoring: _("Grants 3 ${points} when upgraded."),
         upgrade: _("Can be upgraded for 1 ${anvil} to produce 1 ${gold} and 1 ${iron}.")
     },
-    peddlar: {
+    peddler: {
         summary: _("Brings 1 ${green} but 1 ${yellow} has to be discarded in exchange."),
         upgrade: _("Can be upgraded for 1 ${gold} to enable bringing 2 ${green}.")
     },
@@ -164,7 +164,7 @@ const buildDescriptions = (): Record<TileType, TileDescription> => ({
         summary: _("Produces 1 ${gold} and 1 ${iron}."),
         scoring: _("Grants 3 ${points}.")
     },
-    peddlar_u: {
+    peddler_u: {
         summary: _("Brings 2 ${green} but 1 ${yellow} has to be discarded in exchange.")
     },
     quarryman_u: {

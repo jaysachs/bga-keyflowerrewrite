@@ -39,8 +39,7 @@ class ScoringAllocation extends AbstractState
             game: $game,
             id: 28,
             type: StateType::MULTIPLE_ACTIVE_PLAYER,
-            description: clienttranslate('Players are allocate workers, skills and resources for end game scoring'),
-            descriptionMyTurn: clienttranslate('Players are allocate workers, skills and resources for end game scoring'),
+            description: clienttranslate('Players are allocating workers, skills and resources for end game scoring'),
             updateGameProgression: false,
         );
     }
