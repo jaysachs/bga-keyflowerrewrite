@@ -9,7 +9,7 @@ import { KFGameDatas, KFPlayer, MarketLot, ResourceType,SkillType, Village, Vill
 import { Child, Html } from "../libs/html";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
-import { ResourceMove, Upgrade, UpgradeCost } from "../libs/upgrades";
+import { UpgradeCost } from "../libs/upgrades";
 import { BaseState } from "./base";
 import { MOVE_AND_UPGRADE, MoveAndUpgradeArgs } from "./move_upgrade";
 import { playingPlayerId } from "../libs/players";
@@ -214,23 +214,6 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             ], Pieces.FLYING);
             village.workers = [...village.workers, ...produced.workers];
             village.skills = [...(village.skills ?? []), ...produced.skills];
-            this.panels.updatePrivateRow();
-        }
-    }
-
-    /** The resources moved with a use like Farrier's, one tile at a time (#78). It follows tileActivated. */
-    async notif_resourcesMoved(args: { player_id: number, moves: ResourceMove[] }) {
-        await this.villages.showMoves(args.player_id, args.moves);
-    }
-
-    /** The tiles upgraded with it, and what was paid: resources on the tile, and a tool (yours leaves your stock). */
-    async notif_tilesUpgraded(args: { player_id: number, upgrades: Upgrade[] }) {
-        await this.villages.showUpgrades(args.player_id, args.upgrades);
-        const village = this.bga.gameui.gamedatas.villages[args.player_id];
-        if (village?.skills) {
-            const left = [...village.skills];
-            args.upgrades.forEach(u => { const i = left.findIndex(s => s == u.payment.skill); if (i >= 0) { left.splice(i, 1); } });
-            village.skills = left;
             this.panels.updatePrivateRow();
         }
     }

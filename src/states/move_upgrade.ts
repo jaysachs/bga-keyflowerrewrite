@@ -2,13 +2,14 @@ import { AnimationManager } from "../bgalibs/bga-animations";
 import { PendingUse } from "../components/activations";
 import { askToConfirm } from "../components/dialogs";
 import { MarketComponent } from "../components/market";
+import { PanelsComponent } from "../components/panels";
 import { TileRulesComponent } from "../components/tilerules";
 import { TranslationComponent } from "../components/translation";
 import { UpgradeChange, UpgradeView, VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../kfdata";
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
-import { upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
+import { ResourceMove, Upgrade, upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
 import { focusInView } from "../libs/utils";
 import { BaseState } from "./base";
 
@@ -48,7 +49,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
     };
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent, private villages: VillageComponent,
-        private translations: TranslationComponent, private tileRules: TileRulesComponent, private say: (text: string) => void) {
+        private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent, private say: (text: string) => void) {
         super(bga, animationManager, { player_id: 0, use: { tileId: 0, workers: [] }, setup: { tiles: [], adjacencies: {}, upgradable: {}, skills: [], moves: 0, upgrades: 0 }, activate_args: {} });
     }
 
@@ -75,6 +76,25 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
         document.removeEventListener('keydown', this.onKey);
         void this.villages.setUpgrade(null);
         this.showUse(null);
+    }
+
+    // --- once confirmed: everyone gets these, in this state or not (in another window of yours too) ---
+
+    /** The resources moved with a use like Farrier's, one tile at a time (#78). It follows tileActivated. */
+    async notif_resourcesMoved(args: { player_id: number, moves: ResourceMove[] }) {
+        await this.villages.showMoves(args.player_id, args.moves);
+    }
+
+    /** The tiles upgraded with it, and what was paid: resources on the tile, and a tool (yours leaves your stock). */
+    async notif_tilesUpgraded(args: { player_id: number, upgrades: Upgrade[] }) {
+        await this.villages.showUpgrades(args.player_id, args.upgrades);
+        const village = this.bga.gameui.gamedatas.villages[args.player_id];
+        if (village?.skills) {
+            const left = [...village.skills];
+            args.upgrades.forEach(u => { const i = left.findIndex(s => s == u.payment.skill); if (i >= 0) { left.splice(i, 1); } });
+            village.skills = left;
+            this.panels.updatePrivateRow();
+        }
     }
 
     /** The tile you use shows its workers instead of the outline of a choice: it may not be one to upgrade. */
