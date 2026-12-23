@@ -103,8 +103,19 @@ final class DefaultPersistentStoreTest extends TestBase {
         $village1 = $mod1->villageFor(self::PIDS[0]);
 
 
-        // This is a "spiral" in which the last location is closer to the origin than the middle locations
+        // This is a "near loop" in which the last location is closer to the origin than the middle locations
         //   so when sorting by distance, the last location is not last. It must be placed last, however.
+        /*
+                  4450
+                 /     \
+            4549         4551
+              |           |
+            4749         4751
+              |
+            4949
+                \
+                  5050
+        */
         $places = [
             RowCol::of(49, 49),
             RowCol::of(47, 49),
