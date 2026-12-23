@@ -30,6 +30,7 @@ namespace Bga\Games\keyflowerrewrite\Model;
 use Bga\Games\keyflowerrewrite\Utils\Db;
 use InvalidArgumentException;
 use Override;
+use UnexpectedValueException;
 
 enum PieceType: string {
     case WORKER = "worker";
@@ -341,13 +342,22 @@ class DefaultPersistentStore implements PersistentStore {
                   fn ($t1, $t2) => RowCol::distance($t1->rowcol, Village::$origin) - RowCol::distance($t2->rowcol, Village::$origin));
             $village = $result->villages[$pid];
             while (count($tiles) > 0) {
+                $placed = false;
                 for ($candidate = 0; $candidate < count($tiles); ++$candidate) {
                     $tile = $tiles[$candidate];
                     if ($village->canBePlaced($tile->rowcol, $tile->type, $tile->orientation())) {
                         $village->placeTile($tile);
                         array_splice($tiles, $candidate, 1);
+                        $placed = true;
                         break;
                     }
+                }
+                if (! $placed) {
+                    // This should "never" happen unless there is a bug like
+                    //   1) a non-deterministic placement bug
+                    //   2) a change in placement rules so a previously allowed placement becomes illegal
+                    $count = count($tiles);
+                    throw new UnexpectedValueException("No tiles were able to be placed! pid:{$pid} remaining:{$count}");
                 }
             }
         }
