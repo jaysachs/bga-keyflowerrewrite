@@ -32,6 +32,7 @@ use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\Season;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\StockTile;
+use Bga\Games\keyflowerrewrite\Model\TilesStock;
 use Bga\Games\keyflowerrewrite\Model\TileType;
 use Bga\Games\keyflowerrewrite\Model\Translatable;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
@@ -349,6 +350,7 @@ class Game extends \Bga\GameFramework\Table
                 foreach ($lot->productionActivations()->activations() as $a) {
                     $allData->workerStock->putAllInBag($a);
                 }
+                // may need to flip the tile, so use requested type
                 return new StockTile($lot->tile_id, $type);
             }
         }
@@ -359,7 +361,8 @@ class Game extends \Bga\GameFramework\Table
         foreach ($allData->tilesStock->allTiles() as $stockTile) {
             if ($stockTile->type == $type || $stockTile->type->flip() == $type || $stockTile->type == $type->flip()) {
                 $allData->tilesStock->take($stockTile->tile_id);
-                return $stockTile;
+                // may need to flip the tile, so use requested type
+                return new StockTile($stockTile->tile_id, $stockTile->type);
             }
         }
         return null;
