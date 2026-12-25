@@ -116,7 +116,7 @@ export class PanelsComponent {
         const panelEl = this.bga.playerPanels.getElement(me);
         let row = panelEl.querySelector<HTMLElement>('.kf_private');
         if (!row) {
-            row = Html.div({ classes: 'kf_private', attrs: { role: 'group', 'aria-label': _('Your workers, tools and winter tiles') } });
+            row = Html.div({ classes: 'kf_private', attrs: { role: 'group', 'aria-label': _('Your workers, skills and winter tiles') } });
             panelEl.append(row);
         }
         const winter = village.winter_tiles ?? [];
