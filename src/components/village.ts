@@ -16,7 +16,7 @@ import { VillageGrid } from "../libs/villagedata";
 import { focusInView } from "../libs/utils";
 import { LaidTile } from "../libs/sides";
 import { SideWords } from "./sidewords";
-import { applyMoves, applyUpgrades, Counts, journeysOf, ResourceMove, Upgrade, upgradedType, UpgradePlan } from "../libs/upgrades";
+import { applyConfirmedMoves, applyConfirmedUpgrades, ResourceCounts, ResourceMove, routesOf, upgradedType, UpgradePlan, UpgradeRequest } from "../libs/upgrades";
 
 /**
  * While you place your won tiles (PlaceWonTilesState): your won tiles as the server last sent them,
@@ -162,19 +162,19 @@ export class VillageComponent extends BaseComponent<any> {
     public async showMoves(playerId: number, moves: ResourceMove[]): Promise<void> {
         const planned = this.upgradeView?.player_id == playerId;
         if (!planned) {
-            await this.animations.flyPieces(journeysOf(moves).map(j => ({ el: Pieces.resourceEl(j.resource),
-                from: this.resourceTargetRect(j.path[0]!, j.resource), to: this.resourceTargetRect(j.path[j.path.length - 1]!, j.resource) })), Pieces.FLYING);
+            await this.animations.flyPieces(routesOf(moves).map(r => ({ el: Pieces.resourceEl(r.resource),
+                from: this.resourceTargetRect(r.start, r.resource), to: this.resourceTargetRect(r.end, r.resource) })), Pieces.FLYING);
         }
-        applyMoves(this.village(playerId).tiles, moves);
+        applyConfirmedMoves(this.village(playerId).tiles, moves);
         if (!planned) { void this.redrawVillage(playerId); }
     }
 
     /** Confirmed upgrades (tilesUpgraded): another player's tiles turn over; yours already did, from setUpgrade. */
-    public async showUpgrades(playerId: number, upgrades: Upgrade[]): Promise<void> {
+    public async showUpgrades(playerId: number, upgrades: UpgradeRequest[]): Promise<void> {
         const planned = this.upgradeView?.player_id == playerId;
         if (planned) { this.upgradeView = null; this.selectable = new Set(); }
         const backs = planned ? [] : upgrades.map(u => ({ id: u.tile_id, back: document.getElementById(`kf_tile_${u.tile_id}`)?.cloneNode() as HTMLElement | undefined }));
-        applyUpgrades(this.village(playerId).tiles, upgrades);
+        applyConfirmedUpgrades(this.village(playerId).tiles, upgrades);
         void this.redrawVillage(playerId);
         await Promise.all(backs.map(({ id, back }) => {
             const el = document.getElementById(`kf_tile_${id}`);
@@ -386,7 +386,7 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** How many of each kind are on a tile, with this turn's moves and upgrades while you make them. */
     private resourceCountsOnTile(tileId: number): [ResourceType, number][] {
-        const now: Counts | undefined = this.upgradeView && this.village(this.upgradeView.player_id).tiles.some(t => t.tile_id == tileId) ? this.upgradeView.plan.now(tileId) : undefined;
+        const now: ResourceCounts | undefined = this.upgradeView && this.village(this.upgradeView.player_id).tiles.some(t => t.tile_id == tileId) ? this.upgradeView.plan.now(tileId) : undefined;
         return now ? RESOURCE_ORDER.map(r => [r, now[r] ?? 0] as [ResourceType, number]).filter(([, n]) => n > 0) : resourceCounts(this.tile(tileId)?.resources);
     }
 
@@ -462,7 +462,7 @@ export class VillageComponent extends BaseComponent<any> {
 
     /** The ways this turn's resources took, tile by tile, with a dot where each one is now. */
     private routes(tiles: VillageTile[], grid: VillageGrid, uv: UpgradeView): SVGSVGElement | undefined {
-        if (!uv.plan.journeys.length) { return undefined; }
+        if (!uv.plan.routes.length) { return undefined; }
         // In a tile's own measures (the CSS's column and row steps), stretched over the map
         const centre = (id: number) => { const p = grid.at(tiles.find(t => t.tile_id == id)!.rowcol); return `${(p.col * 0.75 + 0.5) * 128} ${(p.row * 0.5 + 0.5) * 112}`; };
         const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
@@ -474,8 +474,8 @@ export class VillageComponent extends BaseComponent<any> {
             Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
             svg.append(el);
         };
-        uv.plan.journeys.forEach(j => {
-            const d = `M${j.path.map(centre).join('L')}`, [cx, cy] = centre(j.path[j.path.length - 1]!).split(' ');
+        uv.plan.routes.forEach(r => {
+            const d = `M${r.path.map(centre).join('L')}`, [cx, cy] = centre(r.end).split(' ');
             add('path', { d, class: 'kf_route_under' });
             add('path', { d, class: 'kf_route_line' });
             add('circle', { cx: cx!, cy: cy!, r: '6' });

@@ -9,7 +9,7 @@ import { UpgradeChange, UpgradeView, VillageComponent } from "../components/vill
 import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../kfdata";
 import { andList } from "../libs/placement";
 import { resourceCounts } from "../libs/resources";
-import { ResourceMove, Upgrade, upgradedType, UpgradePayment, UpgradePlan, UpgradeSetup } from "../libs/upgrades";
+import { ResourceMove, upgradedType, UpgradePayment, UpgradePlan, UpgradeRequest, UpgradeSetup } from "../libs/upgrades";
 import { focusInView } from "../libs/utils";
 import { BaseState } from "./base";
 
@@ -86,7 +86,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
     }
 
     /** The tiles upgraded with it, and what was paid: resources on the tile, and a tool (yours leaves your stock). */
-    async notif_tilesUpgraded(args: { player_id: number, upgrades: Upgrade[] }) {
+    async notif_tilesUpgraded(args: { player_id: number, upgrades: UpgradeRequest[] }) {
         await this.villages.showUpgrades(args.player_id, args.upgrades);
         const village = this.bga.gameui.gamedatas.villages[args.player_id];
         if (village?.skills) {

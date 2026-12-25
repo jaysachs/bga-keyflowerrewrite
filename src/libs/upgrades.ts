@@ -20,7 +20,7 @@ export interface UpgradePayment {
 }
 
 /** An upgrade, as the server takes it. */
-export interface Upgrade {
+export interface UpgradeRequest {
     tile_id: number;
     payment: UpgradePayment;
 }
@@ -33,26 +33,34 @@ export interface ResourceMove {
 }
 
 /** A resource's way this turn, from where it started, through every tile it crosses. */
-export interface Journey {
-    resource: ResourceType;
-    path: number[];
+export class ResourceRoute {
+    public constructor(public readonly resource: ResourceType, public readonly path: readonly number[]) {}
+
+    public get start(): number { return this.path[0]!; }
+    /** Where the resource is now. */
+    public get end(): number { return this.path[this.path.length - 1]!; }
+    /** How many moves it takes. */
+    public get cost(): number { return this.path.length - 1; }
+
+    /** Its moves for the server, one tile at a time. */
+    public moves(): ResourceMove[] {
+        return this.path.slice(1).map((to, i) => ({ resource: this.resource, from_tile_id: this.path[i]!, to_tile_id: to }));
+    }
 }
 
-export type Counts = Partial<Record<ResourceType, number>>;
+/** How many of each resource. */
+export type ResourceCounts = Partial<Record<ResourceType, number>>;
 
 /** A tile's upgraded side, as the server names it (TileType::flip): home1's is home1_u. */
 export const upgradedType = (tiletype: TileType): TileType => `${tiletype}_u`;
-
-const cost = (j: Journey): number => j.path.length - 1;
-const end = (j: Journey): number => j.path[j.path.length - 1]!;
 
 /**
  * Each way to pay for these resources with what's there, once per mix. Gold can stand in for any
  * resource (rulebook, page 1), so a mix with less gold comes first.
  */
-export function resourcePayments(needed: UpgradeCost['resources'], here: Counts): ResourceType[][] {
+export function resourcePayments(needed: (ResourceType | 'any')[], here: ResourceCounts): ResourceType[][] {
     const found = new Map<string, ResourceType[]>();
-    const walk = (i: number, left: Counts, paid: ResourceType[]) => {
+    const walk = (i: number, left: ResourceCounts, paid: ResourceType[]) => {
         if (i == needed.length) {
             const mix = RESOURCE_ORDER.flatMap(r => paid.filter(p => p == r));
             found.set(mix.join(), mix);
@@ -86,37 +94,37 @@ export interface UpgradeSetup {
 
 /** This turn's moves and upgrades, not confirmed. */
 export class UpgradePlan {
-    public readonly journeys: Journey[] = [];
-    public readonly upgrades: Upgrade[] = [];
+    public readonly routes: ResourceRoute[] = [];
+    public readonly upgrades: UpgradeRequest[] = [];
 
     public constructor(private readonly setup: UpgradeSetup) {}
 
-    public get movesLeft(): number { return this.setup.moves - this.journeys.reduce((n, j) => n + cost(j), 0); }
+    public get movesLeft(): number { return this.setup.moves - this.routes.reduce((n, r) => n + r.cost, 0); }
     public get upgradesLeft(): number { return this.setup.upgrades - this.upgrades.length; }
-    public get isEmpty(): boolean { return !this.journeys.length && !this.upgrades.length; }
+    public get isEmpty(): boolean { return !this.routes.length && !this.upgrades.length; }
 
     /** What was on a tile when the turn started. */
-    public before(tileId: number): Counts {
-        const counts: Counts = {};
+    public before(tileId: number): ResourceCounts {
+        const counts: ResourceCounts = {};
         this.setup.tiles.find(t => t.tile_id == tileId)?.resources?.forEach(r => { counts[r] = (counts[r] ?? 0) + 1; });
         return counts;
     }
 
     /** What's on a tile with this turn's moves and upgrades. */
-    public now(tileId: number): Counts {
+    public now(tileId: number): ResourceCounts {
         const counts = this.before(tileId);
         const add = (r: ResourceType, n: number) => { counts[r] = (counts[r] ?? 0) + n; };
-        this.journeys.forEach(j => {
-            if (j.path[0] == tileId) { add(j.resource, -1); }
-            if (end(j) == tileId) { add(j.resource, 1); }
+        this.routes.forEach(route => {
+            if (route.start == tileId) { add(route.resource, -1); }
+            if (route.end == tileId) { add(route.resource, 1); }
         });
         this.upgrades.filter(u => u.tile_id == tileId).forEach(u => u.payment.resources.forEach(r => add(r, -1)));
         return counts;
     }
 
-    /** The journey that brought a resource like this one here, the last if there are several. */
-    public arrival(tileId: number, resource: ResourceType): Journey | undefined {
-        return [...this.journeys].reverse().find(j => j.resource == resource && end(j) == tileId);
+    /** The route that brought a resource like this one here, the last if there are several. */
+    public arrival(tileId: number, resource: ResourceType): ResourceRoute | undefined {
+        return [...this.routes].reverse().find(r => r.resource == resource && r.end == tileId);
     }
 
     /** Whether a resource here can go somewhere: on with the moves left, or back the way it came. */
@@ -125,12 +133,12 @@ export class UpgradePlan {
     }
 
     /**
-     * Where a resource can go, with its whole way there. One that moved this turn continues its journey:
+     * Where a resource can go, with its whole way there. One that moved this turn continues its route:
      * going back along it gives those moves back, so the moves count from where it started. The shortest
      * way from any tile it has crossed is offered, so it never retraces a step or goes round a loop.
      */
     public destinations(tileId: number, resource: ResourceType): Map<number, number[]> {
-        const so = this.arrival(tileId, resource), path = so?.path ?? [tileId], budget = this.movesLeft + (so ? cost(so) : 0);
+        const so = this.arrival(tileId, resource), path = so?.path ?? [tileId], budget = this.movesLeft + (so?.cost ?? 0);
         const found = new Map<number, number[]>();
         const offer = (to: number, way: number[]) => {
             if (to != tileId && way.length - 1 <= budget && way.length < (found.get(to)?.length ?? Infinity)) { found.set(to, way); }
@@ -154,12 +162,12 @@ export class UpgradePlan {
         return ways;
     }
 
-    /** Moves a resource to one of its destinations; back where it started, its journey is gone. */
+    /** Moves a resource to one of its destinations; back where it started, its route is gone. */
     public move(tileId: number, resource: ResourceType, to: number): void {
         const path = this.destinations(tileId, resource).get(to), so = this.arrival(tileId, resource);
         if (!path) { throw new Error(`no way from ${tileId} to ${to} for ${resource}`); }
-        if (so) { this.journeys.splice(this.journeys.indexOf(so), 1); }
-        if (path.length > 1) { this.journeys.push({ resource, path }); }
+        if (so) { this.routes.splice(this.routes.indexOf(so), 1); }
+        if (path.length > 1) { this.routes.push(new ResourceRoute(resource, path)); }
     }
 
     /** The tools you could pay an upgrade with: none needed ([null]), or the kinds that would do. */
@@ -206,23 +214,23 @@ export class UpgradePlan {
      * uses what's still on its tile at the end, so that order never leaves one short.
      */
     public steps(): ResourceMove[] {
-        return this.journeys.flatMap(j => j.path.slice(1).map((to, i) => ({ resource: j.resource, from_tile_id: j.path[i]!, to_tile_id: to })));
+        return this.routes.flatMap(r => r.moves());
     }
 }
 
-/** Moves as the server reports them, back into journeys: a move that takes on the last one's resource continues it. */
-export function journeysOf(moves: ResourceMove[]): Journey[] {
-    const out: Journey[] = [];
+/** Moves as the server reports them, back into routes: a move that takes on the last one's resource continues it. */
+export function routesOf(moves: ResourceMove[]): ResourceRoute[] {
+    const out: ResourceRoute[] = [];
     for (const m of moves) {
         const last = out[out.length - 1];
-        if (last && last.resource == m.resource && end(last) == m.from_tile_id) { last.path.push(m.to_tile_id); }
-        else { out.push({ resource: m.resource, path: [m.from_tile_id, m.to_tile_id] }); }
+        if (last && last.resource == m.resource && last.end == m.from_tile_id) { out[out.length - 1] = new ResourceRoute(m.resource, [...last.path, m.to_tile_id]); }
+        else { out.push(new ResourceRoute(m.resource, [m.from_tile_id, m.to_tile_id])); }
     }
     return out;
 }
 
 /** Takes a resource off a tile; false, and an error in the console, if it isn't there. */
-function take(tiles: VillageTile[], tileId: number, resource: ResourceType): boolean {
+function takeResourceOffTile(tiles: VillageTile[], tileId: number, resource: ResourceType): boolean {
     const t = tiles.find(x => x.tile_id == tileId), i = t?.resources.indexOf(resource) ?? -1;
     if (!t || i < 0) { console.error(`upgrades: no ${resource} on tile ${tileId}`); return false; }
     t.resources = t.resources.filter((_r, k) => k != i);
@@ -230,17 +238,17 @@ function take(tiles: VillageTile[], tileId: number, resource: ResourceType): boo
 }
 
 /** Makes confirmed moves in a village's tiles (the game data the village is drawn from). */
-export function applyMoves(tiles: VillageTile[], moves: ResourceMove[]): void {
+export function applyConfirmedMoves(tiles: VillageTile[], moves: ResourceMove[]): void {
     moves.forEach(m => {
         const to = tiles.find(t => t.tile_id == m.to_tile_id);
-        if (to && take(tiles, m.from_tile_id, m.resource)) { to.resources = [...to.resources, m.resource]; }
+        if (to && takeResourceOffTile(tiles, m.from_tile_id, m.resource)) { to.resources = [...to.resources, m.resource]; }
     });
 }
 
 /** Makes confirmed upgrades in a village's tiles: what was paid leaves them, and they turn over. */
-export function applyUpgrades(tiles: VillageTile[], upgrades: Upgrade[]): void {
+export function applyConfirmedUpgrades(tiles: VillageTile[], upgrades: UpgradeRequest[]): void {
     upgrades.forEach(u => {
-        u.payment.resources.forEach(r => take(tiles, u.tile_id, r));
+        u.payment.resources.forEach(r => takeResourceOffTile(tiles, u.tile_id, r));
         const t = tiles.find(x => x.tile_id == u.tile_id);
         if (t) { t.tiletype = upgradedType(t.tiletype); }
     });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ResourceType, VillageTile } from '../../src/kfdata';
-import { applyMoves, applyUpgrades, journeysOf, resourcePayments, UpgradePlan, UpgradeSetup } from '../../src/libs/upgrades';
+import { applyConfirmedMoves, applyConfirmedUpgrades, resourcePayments, routesOf, UpgradePlan, UpgradeSetup } from '../../src/libs/upgrades';
 
 const on = (...types: ResourceType[]): ResourceType[] => types;
 
@@ -69,7 +69,7 @@ describe('moving resources', () => {
         assert.ok(p.isEmpty, 'back where it started');
     });
 
-    it('sends each journey one tile at a time', () => {
+    it('sends each route one tile at a time', () => {
         const s = setup(), p = new UpgradePlan(s);
         p.move(2, 'stone', 1);
         p.move(1, 'wood', 3);
@@ -140,19 +140,19 @@ describe('paying for an upgrade', () => {
 describe('confirmed moves and upgrades', () => {
     const village = (): VillageTile[] => setup().tiles.map(t => ({ tile_id: t.tile_id, tiletype: `t${t.tile_id}`, rowcol: 0, orientation: 1, activations: [], resources: t.resources! }));
 
-    it('joins moves into journeys again', () => {
+    it('joins moves into routes again', () => {
         const p = new UpgradePlan(setup());
         p.move(1, 'wood', 3);
         p.move(2, 'stone', 1);
-        assert.deepEqual(journeysOf(p.steps()), p.journeys);
+        assert.deepEqual(routesOf(p.steps()), p.routes);
     });
 
     it('changes what is on the tiles, and turns the upgraded one over', () => {
         const p = new UpgradePlan(setup()), tiles = village();
         p.move(2, 'stone', 1);
         p.upgrade(1, { resources: ['wood', 'stone'], skill: null });
-        applyMoves(tiles, p.steps());
-        applyUpgrades(tiles, p.upgrades);
+        applyConfirmedMoves(tiles, p.steps());
+        applyConfirmedUpgrades(tiles, p.upgrades);
         assert.deepEqual(tiles.slice(0, 2).map(t => [t.tiletype, t.resources]), [['t1_u', []], ['t2', ['stone']]]);
     });
 });
