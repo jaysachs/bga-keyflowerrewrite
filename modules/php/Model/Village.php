@@ -213,10 +213,15 @@ class Village {
         $result = [];
         $tile = $this->tiles[$rc];
         $ori = $tile->orientation();
+        $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
         foreach (Direction::cases() as $dir)  {
             $nrc = RowCol::neighbor($rc, $dir);
             $neighbor = $this->tiles[$nrc] ?? null;
             if ($neighbor === null) {
+                continue;
+            }
+            if ($hasBoat2a) {
+                $result[] = $neighbor;
                 continue;
             }
             $neighbordir = $dir;
@@ -258,6 +263,9 @@ class Village {
         $hasNeighbor = false;
         foreach ($this->neighborTiles($rc) as $dirval => $neighbor) {
             $hasNeighbor = true;
+            if ($this->hasTileType(TileType::BOAT2A)) {
+                return true;
+            }
             $neighbordir = Direction::from($dirval);
             /*
                  what direction points to neighbordir opposite rotation
