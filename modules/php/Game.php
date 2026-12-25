@@ -362,7 +362,7 @@ class Game extends \Bga\GameFramework\Table
             if ($stockTile->type == $type || $stockTile->type->flip() == $type || $stockTile->type == $type->flip()) {
                 $allData->tilesStock->take($stockTile->tile_id);
                 // may need to flip the tile, so use requested type
-                return new StockTile($stockTile->tile_id, $stockTile->type);
+                return new StockTile($stockTile->tile_id, $type);
             }
         }
         return null;
