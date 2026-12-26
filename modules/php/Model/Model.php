@@ -462,6 +462,22 @@ class Model {
         if ($rewardType == ActivationReward::NONE) {
             throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
         }
+        if ($rewardType->isUpgrade()) {
+            if ($requested_reward_type !== null) {
+                throw new InvalidArgumentException("cannot supply reward type request with upgrade");
+            }
+            if (count($tile_upgrades) > $rewardType->upgrades()) {
+                throw new InvalidArgumentException("cannot upgrade more than " . $rewardType->upgrades() . " tiles");
+            }
+            if (count($resource_moves) > $rewardType->resourceMoves()) {
+                throw new InvalidArgumentException("cannot move more than " . $rewardType->resourceMoves() . " resources");
+            }
+        }
+        else {
+            if (count($resource_moves) > 0 || count($tile_upgrades) > 0) {
+                throw new InvalidArgumentException("cannot move resources or upgrade tiles when activating {$tile->type->value}");
+            }
+        }
 
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $fromStock);
         $activatingWorkerGroup = $assembled["fullGroup"];
@@ -471,7 +487,8 @@ class Model {
             if ($activatingWorkerGroup->color() !== $currentColor && !$hasBoat4b) {
                 throw new InvalidArgumentException("activations must match tile color {$currentColor->value} != {$activatingWorkerGroup->color()->value}");
             }
-        } else {
+        }
+        else {
             if (!$activatingWorkerGroup->color()->isConcrete()) {
                 throw new InvalidArgumentException("activations on empty tile must have a single color");
             }
