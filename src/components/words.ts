@@ -107,8 +107,8 @@ export class WordsComponent {
             case 'points': return this.points(true);
             case 'worker': return _('worker');
             case 'workers': return _('workers');
-            case 'skill': return _('tool');
-            case 'skills': return _('tools');
+            case 'skill': return _('skill');
+            case 'skills': return _('skills');
             case 'resource': return _('resource');
             case 'resources': return _('resources');
             default: return name;
