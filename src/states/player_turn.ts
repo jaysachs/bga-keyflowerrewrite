@@ -340,7 +340,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * Whether a use may mix colors: with boat 4b, on a tile that has a color already, from its bids or its
      * first use. On a tile nobody has bid on or used, the first workers are all one color, as for everyone.
      */
-    private mayMix(info: ActivationInfo): boolean {
+    private mayMixActivatingWorkerColors(info: ActivationInfo): boolean {
         return !info.must_match && !!info.color && info.color != 'any';
     }
 
@@ -355,7 +355,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (!info || !this.canPay(info)) { return []; }
         const has = (c: WorkerColor) => this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((n, m) => n + m.num, 0);
         // Mixing (boat 4b): every color you have counts towards the minimum together
-        if (this.mayMix(info)) { return COLORS.filter(c => has(c) > 0); }
+        if (this.mayMixActivatingWorkerColors(info)) { return COLORS.filter(c => has(c) > 0); }
         const fixedColor = this.fixedColor(tileId, 'use');
         const colors = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c => has(c) >= info.min);
@@ -363,7 +363,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     private usable(tileId: number): boolean {
         const info = this.args.activation_info[tileId], colors = this.useColorsFor(tileId);
-        if (info && this.mayMix(info)) {
+        if (info && this.mayMixActivatingWorkerColors(info)) {
             return colors.reduce((n, c) => n + this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((k, m) => k + m.num, 0), 0) >= info.min;
         }
         return colors.length > 0;
@@ -403,7 +403,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private setMode(p: Pick, mode: 'bid' | 'use'): void {
         const colors = mode == 'bid' ? this.colorsFor(p.tileId) : this.useColorsFor(p.tileId);
         const info = this.args.activation_info[p.tileId];
-        const mixing = mode == 'use' && !!info && this.mayMix(info);
+        const mixing = mode == 'use' && !!info && this.mayMixActivatingWorkerColors(info);
         Object.assign(p, { mode, mixing, color: !mixing && colors.length == 1 ? colors[0]! : null, fromStock: 0, moved: [], payWith: null, resource: null, mix: {} });
     }
 
