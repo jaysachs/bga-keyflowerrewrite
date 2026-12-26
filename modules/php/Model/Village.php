@@ -178,6 +178,15 @@ class Village {
         return false;
     }
 
+    public function tileByType(TileType $tileType): ?VillageTile {
+        foreach ($this->tiles as $vtile) {
+            if ($vtile->type == $tileType) {
+                return $vtile;
+            }
+        }
+        return null;
+    }
+
     /**
      * @return list<int> rowcol of spaces in which new tiles might be placed.
      */

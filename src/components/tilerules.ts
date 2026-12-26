@@ -1,23 +1,18 @@
 import { TileType } from "../kfdata";
-import { ANNOUNCER_ID, logWords } from "../libs/announcer";
+import { logWords } from "../libs/announcer";
 import { Html } from "../libs/html";
+import { modalDialog } from "./dialogs";
 import { TranslationComponent } from "./translation";
 import { WordsComponent } from "./words";
 
 /**
- * Makes a BGA dialog, just shown, usable with a screen reader and the keyboard: BGA's popin isn't
- * announced as a dialog, lets you out to the page behind it, ignores Escape, and its close icon has no
- * name. It becomes a modal dialog named by its title. Focus moves to its text, so both are read;
- * Tab stays in it and the page behind can't be reached. Escape or Close closes it, and focus goes back
- * where it was.
+ * Makes a BGA dialog of rules, just shown, usable with a screen reader and the keyboard: a modal one
+ * (modalDialog), with a name for its close icon. Focus moves to its text, so it's read with the title;
+ * Escape or Close closes it.
  */
 export function accessibleDialog(dialog: PopinDialog, id: string): void {
-    const opener = document.activeElement as HTMLElement | null;
     const box = document.getElementById(`popin_${id}`);
     if (!box) { return; }
-    box.setAttribute('role', 'dialog');
-    box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-labelledby', `popin_${id}_title`);
     // Around the text, a short name: VoiceOver says the nearest named group around what gets the focus, which
     // was BGA's frame, "Table #1025910", before any of the rules
     const contents = document.getElementById(`popin_${id}_contents`);
@@ -28,27 +23,13 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
     text?.setAttribute('role', 'group');
     text?.setAttribute('aria-label', Array.from(text.querySelectorAll('p, h3, li')).map(el => logWords(el.innerHTML)).join(' '));
     if (text) { text.tabIndex = -1; }
-    const close = document.getElementById(`popin_${id}_close`);
-    close?.setAttribute('role', 'button');
-    close?.setAttribute('aria-label', _('Close'));
-    // Everything behind it, apart from the announcer (moves are still said)
-    const behind = Array.from(document.body.children).filter((el): el is HTMLElement =>
-        el instanceof HTMLElement && el != box && !el.inert && el.id != ANNOUNCER_ID);
-    behind.forEach(el => { el.inert = true; });
-    const done = () => {
-        behind.forEach(el => { el.inert = false; });
-        dialog.destroy();
-        // The tile may have been drawn again meanwhile (another player's move)
-        const back = opener?.isConnected ? opener : opener?.id ? document.getElementById(opener.id) : null;
-        back?.focus({ preventScroll: true });
-    };
-    dialog.replaceCloseCallback(done);
-    box.addEventListener('keydown', e => {
-        // Escape anywhere in it; Space on Close too (it's a link, which only Enter activates)
-        if (e.key == 'Escape' || (e.key == ' ' && e.target == close)) { e.preventDefault(); done(); }
-        // Close is the only control, so Tab goes to it and stays (BGA's page is around the game's, so inert alone lets Tab out)
-        if (e.key == 'Tab') { e.preventDefault(); close?.focus(); }
-    });
+    const x = document.getElementById(`popin_${id}_close`);
+    x?.setAttribute('role', 'button');
+    x?.setAttribute('aria-label', _('Close'));
+    const close = modalDialog(dialog, box, 'dialog', x ? [x] : [], () => close());
+    dialog.replaceCloseCallback(close);
+    // Space too: it's a link, which only Enter activates
+    x?.addEventListener('keydown', e => { if (e.key == ' ') { e.preventDefault(); close(); } });
     text?.focus({ preventScroll: true });
 }
 

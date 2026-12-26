@@ -3,7 +3,7 @@ import { BaseComponent } from "../libs/basecomponent";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
-import { activationRows, activationSummary } from "./activations";
+import { activationRows, activationSummary, PendingUse } from "./activations";
 import { TranslationComponent } from "./translation";
 import { playingPlayerId, seatOrder } from "../libs/players";
 
@@ -43,6 +43,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
     private selectable = new Set<number>();
     private selected: number | null = null;
     private pending: PendingBid | null = null;
+    private pendingUse: PendingUse | null = null;
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent,
         private animations: MoreAnimations) {
@@ -186,6 +187,13 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         ids.forEach(id => this.redraw(id));
     }
 
+    /** Shows the workers of a use you haven't confirmed on its tile (none, with null). */
+    public setPendingUse(use: PendingUse | null): void {
+        const ids = new Set([this.pendingUse?.tileId, use?.tileId].filter(id => id != null));
+        this.pendingUse = use;
+        ids.forEach(id => this.redraw(id));
+    }
+
     /** Draws a lot again; if the keyboard was on its tile, it stays there (a bid made elsewhere redraws it too). */
     private redraw(tileId: number): void {
         const mt = this.tile(tileId);
@@ -251,7 +259,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
                 },
             },
             Html.div({ id: `kf_tile_${mt.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': mt.tiletype }, title: this.translations.tileName(mt.tiletype) }),
-            activationRows(mt.activations),
+            activationRows(mt.activations, [], this.pendingUse?.tileId == mt.id ? this.pendingUse.workers : []),
             // The line around the tile: on hover and keyboard focus, and thicker once chosen (the CSS shows it)
             hexMark(this.selected == mt.id),
         );

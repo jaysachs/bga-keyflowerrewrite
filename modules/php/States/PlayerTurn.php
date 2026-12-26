@@ -80,7 +80,7 @@ class PlayerTurn extends AbstractState {
             // note that client handles ANY/NONE here fine.
             "skill_cost" => $tile->type->activationSkillCost()->marshal(),
             "worker_cost" => $tile->type->activationWorkerCost()->marshal(),
-            "reward" => $tile->type->activationReward()->marshal(),
+            "reward" => $tile->type->activationReward()->marshal($village->hasTileType(TileType::BOAT2B)),
         ];
     }
 

@@ -47,6 +47,28 @@ export class MoreAnimations {
         });
     }
 
+    /**
+     * Turns a tile over, already drawn with its new side: the old side (`back`, a copy of the element as it
+     * was) turns away, then the new one turns in, lifting a little. Keeps the element's own rotation.
+     * Resolves at once when animations are off.
+     */
+    async turnOver(el: HTMLElement, back: HTMLElement): Promise<void> {
+        if (!this.animationsActive()) {
+            return;
+        }
+        const own = getComputedStyle(el).transform, rest = own == 'none' ? '' : own;
+        const side = (degrees: number, scale: number) => ({ transform: `perspective(500px) rotateY(${degrees}deg) scale(${scale}) ${rest}` });
+        back.removeAttribute('id');
+        back.setAttribute('aria-hidden', 'true');
+        Object.assign(back.style, { zIndex: '1', pointerEvents: 'none' });
+        el.before(back);
+        const away = back.animate([side(0, 1), side(90, 1.08)], { duration: 200, easing: 'ease-in', fill: 'both' });
+        const into = el.animate([side(-90, 1.08), side(0, 1)], { duration: 200, delay: 200, easing: 'ease-out', fill: 'backwards' });
+        await away.finished.catch(() => { /* cancelled: nothing to wait for */ });
+        back.remove();
+        await into.finished.catch(() => { /* cancelled, e.g. the tile was redrawn */ });
+    }
+
     /** 250 ms for 60 degrees, a little longer for more (a tile that fits fewer ways can turn half round at once). */
     private turnDuration(angle: number): number {
         return 200 + 50 * angle / 60;

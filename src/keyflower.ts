@@ -20,6 +20,7 @@ import { BaseGame } from "./libs/basegame";
 import { Html } from "./libs/html";
 import { ACTIVE_PLAYERS_CHANGED, activePlayersChanged } from "./states/base";
 import { Announcer, isArchive, logWords } from "./libs/announcer";
+import { MOVE_AND_UPGRADE, MoveAndUpgradeState } from "./states/move_upgrade";
 import { PlayerTurnState } from "./states/player_turn";
 import { EndOfSeasonState, PlaceWonTilesState, SelectBoatState, TurnOrderAndUnloadBoatsState } from "./states/end_of_season";
 import { SeasonSetupState } from "./states/season_setup";
@@ -155,6 +156,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
     private registerStates(): void {
         this.bga.states.register('PlayerTurn', new PlayerTurnState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent, this.moreAnimations));
+        this.bga.states.register(MOVE_AND_UPGRADE, new MoveAndUpgradeState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent, text => this.announcer.say(text)));
         this.bga.states.register('SeasonSetup', new SeasonSetupState(this.bga, this.animationManager, this.marketComponent, this.dockComponent, this.panelsComponent));
         this.bga.states.register('EndOfSeason', new EndOfSeasonState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.moreAnimations));
         this.bga.states.register('TurnOrderAndUnloadBoats', new TurnOrderAndUnloadBoatsState(this.bga, this.animationManager, this.marketComponent, this.panelsComponent, this.moreAnimations));
