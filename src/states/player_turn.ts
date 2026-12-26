@@ -9,7 +9,9 @@ import { KFGameDatas, KFPlayer, MarketLot, ResourceType,SkillType, Village, Vill
 import { Child, Html } from "../libs/html";
 import { MoreAnimations } from "../libs/more-animations";
 import { panelRect } from "../libs/panel-rect";
+import { UpgradeCost } from "../libs/upgrades";
 import { BaseState } from "./base";
+import { MOVE_AND_UPGRADE, MoveAndUpgradeArgs } from "./move_upgrade";
 import { playingPlayerId } from "../libs/players";
 
 /** What the active player may bid on one market tile (PlayerTurn args, in market order). */
@@ -25,11 +27,6 @@ interface BidInfo {
     current_bid: { color: WorkerColor; num: number; workers: Worker[] } | null;
     /** Whether bids on this tile must match the current color (reflects boat4a) */
     must_match: boolean;
-}
-
-interface TileUpgradeCost {
-  resources: ResourceType[]; // includes "any"
-  skill: SkillType | null ; // includes "any"; FIXME: should be an array for symmetry?
 }
 
 interface ActivationReward {
@@ -64,7 +61,7 @@ interface PlayerTurnArgs {
     tile_adjacencies: Record<number,number[]>;
 
     // the tiles in your village that are not yet upgraded mapped to the cost to upgrade
-    upgradeable_tiles: Record<number,TileUpgradeCost>;
+    upgradeable_tiles: Record<number,UpgradeCost>;
 }
 
 const BASIC_RESOURCES: ResourceType[] = ['iron', 'stone', 'wood'];
@@ -171,7 +168,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
      * where they were (an outbid bid they leave, or the player's panel). `moved_from` lists the tiles the
      * moved bids leave, as in bidMade. Then what it produced leaves the tile: resources fly to the
      * destination tile (the tile itself, or Home for a market tile), workers and tools to your panel. Only
-     * you see those: what another player draws is theirs to know.
+     * you see those: what another player draws is theirs to know. Its moves and upgrades come next
+     * (resourcesMoved, tilesUpgraded).
      */
     async notif_tileActivated(args: {
         tile_id: number, player_id: number, workers: WorkerColor[], from_stock: WorkerColor[], moved_from: number[],
@@ -186,6 +184,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
         args.moved_from.forEach(id => this.market.removeBid(id, args.player_id));
         const inMarket = !!this.market.tile(args.tile_id);
+        // Your workers are on the tile now: no longer shown as not confirmed, or they're there twice
+        if (args.player_id == playingPlayerId(this.bga)) { this.market.setPendingUse(null); this.villages.setPendingUse(null); }
         if (inMarket) { this.market.addUse(args.tile_id, args.workers); } else { this.villages.addUse(args.tile_id, args.workers); }
         if (from) {
             await (inMarket ? this.market.flyUse(args.tile_id, from) : this.villages.flyUse(args.tile_id, from));
@@ -447,14 +447,14 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         // The rule line: what the move takes, with the color's meeple. Pressing Bid or Use too early shows
         // what's missing here instead, in red (a live region, so it's read out).
         const ruleText = p.mixing ? (need == 1 ? _('At least 1 worker, any colors. Your boat 4b lets you mix colors here')
-                : fill(_('At least ${n} workers, any colors. Your boat 4b lets you mix colors here'), { n: need }))
-            : !use && already && fixedColor ? fill(_('At least ${n} more ${color}'), { n: need, color: this.translations.color(fixedColor) })
-            : fixedColor ? fill(_('At least ${n} ${color}'), { n: need, color: this.translations.color(fixedColor) })
-            : fill(_('At least ${n} of one color'), { n: need });
+                : this.bga.gameui.format_string(_('At least ${n} workers, any colors. Your boat 4b lets you mix colors here'), { n: String(need) }))
+            : !use && already && fixedColor ? this.bga.gameui.format_string(_('At least ${n} more ${color}'), { n: String(need), color: this.translations.color(fixedColor) })
+            : fixedColor ? this.bga.gameui.format_string(_('At least ${n} ${color}'), { n: String(need), color: this.translations.color(fixedColor) })
+            : this.bga.gameui.format_string(_('At least ${n} of one color'), { n: String(need) });
         const msg = Html.p({ id: 'kf_pick_msg', classes: 'kf_pick_rule', attrs: { role: 'status' } },
             ruleText, fixedColor ? Html.span({ classes: 'kf_worker', attrs: { 'data-kf-color': fixedColor, 'aria-hidden': 'true' } }) : undefined);
 
-        const modes = p.both ? Html.div({ classes: 'kf_pick_modes', attrs: { role: 'radiogroup', 'aria-label': fill(_('What to do with ${tile}'), { tile: name }) } },
+        const modes = p.both ? Html.div({ classes: 'kf_pick_modes', attrs: { role: 'radiogroup', 'aria-label': this.bga.gameui.format_string(_('What to do with ${tile}'), { tile: name }) } },
             ...(['bid', 'use'] as const).map(m => {
                 // A radio group: one Tab stop (the chosen half), the arrow keys move between the two
                 const b = Html.button({ text: m == 'bid' ? _('Bid on it') : _('Use it'), attrs: { role: 'radio', 'aria-checked': p.mode == m, tabindex: p.mode == m ? 0 : -1, 'data-kf-key': `mode:${m}` } });
@@ -607,7 +607,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     }
 
     private roomText(room: number): string {
-        return fill(_('Room for ${n} more: 6 workers at most on a tile'), { n: room });
+        return this.bga.gameui.format_string(_('Room for ${n} more: 6 workers at most on a tile'), { n: String(room) });
     }
 
     /** A use's extra choices: what to pay with (when it costs any worker or tool), and which resource to take. */
@@ -623,15 +623,15 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                 })));
         };
         if (info.worker_cost == 'any') {
-            row(_('Pay with'), COLORS.filter(c => this.stockOf(c) > 0).map(c => ({ key: `pay:${c}`, value: c, content: [workerIcons(c, 1)], label: fill(_('Pay with 1 ${color}'), { color: this.translations.color(c) }) })),
+            row(_('Pay with'), COLORS.filter(c => this.stockOf(c) > 0).map(c => ({ key: `pay:${c}`, value: c, content: [workerIcons(c, 1)], label: this.bga.gameui.format_string(_('Pay with 1 ${color}'), { color: this.translations.color(c) }) })),
                 p.payWith, v => { p.payWith = v as WorkerColor; if (p.color == v && p.fromStock > this.usableStock(info, v as WorkerColor, p)) { p.fromStock = this.usableStock(info, v as WorkerColor, p); } });
         }
         if (info.skill_cost == 'any') {
-            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: fill(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
+            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: this.bga.gameui.format_string(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
                 p.payWith, v => { p.payWith = v as SkillType; });
         }
         if (this.needsResource(p.tileId)) {
-            row(_('Take'), BASIC_RESOURCES.map(r => ({ key: `res:${r}`, value: r, content: [Html.span({ classes: 'kf_icon_resource', attrs: { 'data-kf-kind': r, 'aria-hidden': 'true' } }), this.translations.resource(r)], label: fill(_('Take 1 ${resource}'), { resource: this.translations.resource(r) }) })),
+            row(_('Take'), BASIC_RESOURCES.map(r => ({ key: `res:${r}`, value: r, content: [Html.span({ classes: 'kf_icon_resource', attrs: { 'data-kf-kind': r, 'aria-hidden': 'true' } }), this.translations.resource(r)], label: this.bga.gameui.format_string(_('Take 1 ${resource}'), { resource: this.translations.resource(r) }) })),
                 p.resource, v => { p.resource = v as ResourceType; });
         }
         return out;
@@ -645,18 +645,18 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
             if (this.needsResource(p.tileId) && !p.resource) { return _('Choose a resource to take'); }
         }
         if (p.mixing) {
-            return total >= need ? null : total > 0 ? fill(_('Choose ${n} more'), { n: need - total })
-                : need == 1 ? _('Choose a worker') : fill(_('Choose at least ${n} workers'), { n: need });
+            return total >= need ? null : total > 0 ? this.bga.gameui.format_string(_('Choose ${n} more'), { n: String(need - total) })
+                : need == 1 ? _('Choose a worker') : this.bga.gameui.format_string(_('Choose at least ${n} workers'), { n: String(need) });
         }
         if (p.color && total >= need) { return null; }
         if (p.color && total > 0) {
-            return fill(_('Choose ${n} more ${color}'), { n: need - total, color: this.translations.color(p.color) });
+            return this.bga.gameui.format_string(_('Choose ${n} more ${color}'), { n: String(need - total), color: this.translations.color(p.color) });
         }
         const color = p.color ?? this.fixedColor(p.tileId, p.mode);
         return color
-            ? fill(_('Choose at least ${n} ${color}'), { n: need, color: this.translations.color(color) })
+            ? this.bga.gameui.format_string(_('Choose at least ${n} ${color}'), { n: String(need), color: this.translations.color(color) })
             : need == 1 ? _('Choose a worker')
-            : fill(_('Choose at least ${n} workers of one color'), { n: need });
+            : this.bga.gameui.format_string(_('Choose at least ${n} workers of one color'), { n: String(need) });
     }
 
     private explain(msg: HTMLElement, text: string): void {
@@ -680,6 +680,22 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         document.querySelector<HTMLElement>(`#kf_lot_${p.tileId} .kf_lot_tile, #kf_tile_${p.tileId}`)?.focus({ preventScroll: true });
     }
 
+    /** A use that lets you move and upgrade goes on to that (a client state), before anything is sent. */
+    private startUpgrading(p: Pick): boolean {
+        const { tile_adjacencies: adjacencies, upgradeable_tiles: upgradable } = this.args;
+        const { reward } = this.args.activation_info[p.tileId]!, village = this.myVillage();
+        if (!reward.upgrades || !village) { return false; }
+        const counts = this.colorCounts(p);
+        const args: MoveAndUpgradeArgs = {
+            player_id: village.player_id,
+            use: { tileId: p.tileId, workers: COLORS.flatMap(c => Array<WorkerColor>(counts[c] ?? 0).fill(c)) },
+            setup: { tiles: village.tiles.map(t => ({ tile_id: t.tile_id, resources: [...t.resources] })), adjacencies, upgradable, skills: this.skills(), moves: reward.resource_moves ?? 0, upgrades: reward.upgrades },
+            activate_args: this.activateArgs(p),
+        };
+        this.bga.states.setClientState(MOVE_AND_UPGRADE, { args });
+        return true;
+    }
+
     private async actBid(): Promise<void> {
         const p = this.pick;
         if (!p) { console.log("no pick?"); return; }
@@ -695,7 +711,14 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private async actActivate(): Promise<void> {
         const p = this.pick;
         if (!p) { console.log("no pick?"); return; }
-        // A use: workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
+        if (this.startUpgrading(p)) { return; }
+        await this.bga.actions.performAction('actActivate', this.activateArgs(p));
+        this.setFocus(p);
+    }
+
+    /** A use, as actActivate takes it. */
+    private activateArgs(p: Pick): Record<string, unknown> {
+        // Workers per color (the server takes several colors for boat 4b), what pays the cost, and the resource taken.
         const info = this.args.activation_info[p.tileId]!;
         let fromStock : WorkerColor[] = [];
         // From your stock only: the moved groups' workers come with moved_bid_ids
@@ -706,19 +729,13 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         } else {
             fromStock = Array(p.fromStock).fill(p.color);
         }
-        await this.bga.actions.performAction('actActivate', {
+        return {
             tile_id: p.tileId,
             moved_bid_ids: p.moved,
             worker_pmt: this.costWorker(info, p),
             skill_pmt: this.costSkill(info, p),
             resource_type_reward: p.resource,
             from_stock: JSON.stringify(fromStock),
-        });
-        this.setFocus(p);
+        };
     }
-}
-
-/** Fills ${name} placeholders in a translated string. */
-function fill(text: string, args: Record<string, string | number>): string {
-    return text.replace(/\$\{(\w+)\}/g, (m, k: string) => k in args ? String(args[k]) : m);
 }
