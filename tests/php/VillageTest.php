@@ -238,10 +238,17 @@ final class VillageTest extends TestBase {
     }
 
 
+    public function testCanActivate_unactivated_stock_noBids_boat4b(): void {
+        $tile = $this->makeLot(TileType::ALEHOUSE);
+        $tile->bid(self::PLAYER_ID, WorkerGroup::of($this->makeWorker(WorkerColor::BLUE)));
+        $this->village->placeTile($this->makeTile(TileType::HOME1));
+        $this->village->placeTile($this->makeTile(TileType::BOAT4B, 52, 50));
+        $this->village->workers()->add($this->makeWorker(WorkerColor::RED));
 
-    // TODO: tests for boat4b
+        $this->assertTrue($this->village->canActivate($tile, []), "worker in stock, with boat4b, can activate an tile already activated with a different color bid");
+    }
 
-
+    // TODO: more tests for boat4b?
 
 
     /** @param list<VillageTile> $tiles */

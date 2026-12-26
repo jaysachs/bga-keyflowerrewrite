@@ -439,7 +439,11 @@ class Village {
                     continue;
                 }
             }
-            $matchingStockCount = $stock->satisfying($requiredColor)->size();
+            $stockColor = $requiredColor;
+            if ($hasBoat4b) {
+                $stockColor = ($requiredColor === WorkerColor::ANY) ? WorkerColor::MULTI : WorkerColor::ANY;
+            }
+            $matchingStockCount = $stock->sizeOfLargestSatisfyingGroup($stockColor);
             // check for "any" worker after grabbing matching
             if ($workerPmtColor === WorkerColor::ANY) {
                 if ($matchingStockCount === $stock->size()) {

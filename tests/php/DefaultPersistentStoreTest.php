@@ -174,9 +174,9 @@ final class DefaultPersistentStoreTest extends TestBase {
             $wrks = $model->villageFor($pid)->workers();
             foreach (WorkerColor::concreteCases() as $c) {
                 if ($c === WorkerColor::GREEN) { continue; }
-                $ofColor = $wrks->satisfying($c);
-                if ($ofColor->size() < 4) {
-                    $x = $bag->takeNWorkersOfColor(4 - $ofColor->size(), $c);
+                $ofColorSize = $wrks->sizeOfLargestSatisfyingGroup($c);
+                if ($ofColorSize < 4) {
+                    $x = $bag->takeNWorkersOfColor(4 - $ofColorSize, $c);
                     foreach ($x->allItems() as $x1) {
                         $model->villageFor($pid)->addWorker($x1);
                     }
