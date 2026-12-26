@@ -149,8 +149,8 @@ class WorkerGroup {
     }
 
     /** @return list<string|null> */
-    public function marshal(): array
+    public function marshal(bool $masked = false): array
     {
-        return array_map(fn ($w) => $w->marshal(), array_values($this->workers));
+        return array_map(fn ($w) => $w->marshal($masked), array_values($this->workers));
     }
 }

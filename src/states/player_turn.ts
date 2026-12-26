@@ -336,6 +336,14 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         return w ? this.stockOf(w) > 0 : k ? this.skills().some(s => s == k) : true;
     }
 
+    /**
+     * Whether a use may mix colors: with boat 4b, on a tile that has a color already, from its bids or its
+     * first use. On a tile nobody has bid on or used, the first workers are all one color, as for everyone.
+     */
+    private mayMixActivatingWorkerColors(info: ActivationInfo): boolean {
+        return !info.must_match && !!info.color && info.color != 'any';
+    }
+
     /** Workers of a color you can place on a use: your stock, less one if it pays the cost. */
     private usableStock(info: ActivationInfo, color: WorkerColor, p?: Pick | null): number {
         return this.stockOf(color) - (this.costWorker(info, p) == color ? 1 : 0);
@@ -347,7 +355,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         if (!info || !this.canPay(info)) { return []; }
         const has = (c: WorkerColor) => this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((n, m) => n + m.num, 0);
         // Mixing (boat 4b): every color you have counts towards the minimum together
-        if (!info.must_match) { return COLORS.filter(c => has(c) > 0); }
+        if (this.mayMixActivatingWorkerColors(info)) { return COLORS.filter(c => has(c) > 0); }
         const fixedColor = this.fixedColor(tileId, 'use');
         const colors = fixedColor ? [fixedColor] : COLORS;
         return colors.filter(c => has(c) >= info.min);
@@ -355,7 +363,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
 
     private usable(tileId: number): boolean {
         const info = this.args.activation_info[tileId], colors = this.useColorsFor(tileId);
-        if (info && !info.must_match) {
+        if (info && this.mayMixActivatingWorkerColors(info)) {
             return colors.reduce((n, c) => n + this.usableStock(info, c) + this.movable(tileId, c, 'use').reduce((k, m) => k + m.num, 0), 0) >= info.min;
         }
         return colors.length > 0;
@@ -394,7 +402,8 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     /** Switches between bidding and using; the choice starts over, with the only color preselected. */
     private setMode(p: Pick, mode: 'bid' | 'use'): void {
         const colors = mode == 'bid' ? this.colorsFor(p.tileId) : this.useColorsFor(p.tileId);
-        const mixing = mode == 'use' && this.args.activation_info[p.tileId]?.must_match === false;
+        const info = this.args.activation_info[p.tileId];
+        const mixing = mode == 'use' && !!info && this.mayMixActivatingWorkerColors(info);
         Object.assign(p, { mode, mixing, color: !mixing && colors.length == 1 ? colors[0]! : null, fromStock: 0, moved: [], payWith: null, resource: null, mix: {} });
     }
 
@@ -627,7 +636,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
                 p.payWith, v => { p.payWith = v as WorkerColor; if (p.color == v && p.fromStock > this.usableStock(info, v as WorkerColor, p)) { p.fromStock = this.usableStock(info, v as WorkerColor, p); } });
         }
         if (info.skill_cost == 'any') {
-            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: this.bga.gameui.format_string(_('Pay with 1 ${tool}'), { tool: this.translations.skill(k) }) })),
+            row(_('Pay with'), SKILLS.filter(k => this.skills().some(s => s == k)).map(k => ({ key: `pay:${k}`, value: k, content: [Html.span({ classes: 'kf_icon_skill', attrs: { 'data-kf-kind': k } }), this.translations.skill(k)], label: this.bga.gameui.format_string(_('Pay with 1 ${skill}'), { skill: this.translations.skill(k) }) })),
                 p.payWith, v => { p.payWith = v as SkillType; });
         }
         if (this.needsResource(p.tileId)) {

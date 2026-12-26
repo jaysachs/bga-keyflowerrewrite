@@ -738,6 +738,40 @@ class Model {
         ];
     }
 
+    /** @return array{player_id:int,workers:WorkerGroup,boat:VillageTile}|null */
+    public function unloadBoat1a(): ?array {
+        foreach ($this->villages() as $pid => $village) {
+            $boat = $village->tileByType(TileType::BOAT1A);
+            if ($boat !== null) {
+                $workers = $this->workerStock()->takeFromBag(2);
+                $village->workers()->addGroup($workers);
+                return [
+                    "player_id" => $pid,
+                    "workers" => $workers,
+                    "boat" => $boat
+                ];
+            }
+        }
+        return null;
+    }
+
+    /** @return array{player_id:int,workers:WorkerGroup,boat:VillageTile}|null */
+    public function unloadBoat1b(): ?array {
+        foreach ($this->villages() as $pid => $village) {
+            $boat = $village->tileByType(TileType::BOAT1B);
+            if ($boat !== null) {
+                $workers = $this->workerStock()->takeGreens(1);
+                $village->workers()->addGroup($workers);
+                return [
+                    "player_id" => $pid,
+                    "workers" => $workers,
+                    "boat" => $boat
+                ];
+            }
+        }
+        return null;
+    }
+
     public function moveStartPlayerIfNotAwarded(): ?int
     {
         $needBoats = $this->getPlayersNeedingBoats();
