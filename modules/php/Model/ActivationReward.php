@@ -63,11 +63,12 @@ enum ActivationReward: string {
     case NONE = "none";
 
     /** @return array<string,mixed> */
-    public function marshal(): array {
+    public function marshal(bool $hasBoat2b): array {
         if ($this->isUpgrade()) {
+            $multiplier = $hasBoat2b ? 2 : 1;
             return [
-                "upgrades" => $this->upgrades(),
-                "resource_moves" => $this->resourceMoves()
+                "upgrades" => $multiplier * $this->upgrades(),
+                "resource_moves" => $multiplier * $this->resourceMoves()
             ];
         }
         if ($this == self::RESOURCE_1) {
