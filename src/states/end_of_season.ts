@@ -158,24 +158,23 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
         this.bga.statusBar.removeActionButtons();
     }
 
-    private async handleBoatDelivery(takeBoat: boolean, args: { player_id: number, boat_id: number, passengers: WorkerColor[], cargo: SkillType[]|null }) {
+    /** A boat taken: its passengers and tools fly to the player, and it stays, empty, with them under it. */
+    async notif_boatSelected(args: { player_id: number, boat_id: number, passengers: WorkerColor[], cargo: SkillType[] }) {
         const to = workersRect(args.player_id, args.passengers);
         const flights = this.dock.cargoElements(args.boat_id).map(el => this.animations.flyAway(el, to));
         giveToStock(this.bga, args.player_id, args.passengers ?? [], args.cargo ?? []);
-        if (takeBoat) {
-            this.dock.takeBoat(args.boat_id, args.player_id);
-        }
+        this.dock.takeBoat(args.boat_id, args.player_id);
         await Promise.all(flights);
         this.panels.updatePrivateRow();
     }
 
-    /** A boat taken: its passengers and tools fly to the player, and it stays, empty, with them under it. */
-    async notif_boatSelected(args: { player_id: number, boat_id: number, passengers: WorkerColor[], cargo: SkillType[] }) {
-        await this.handleBoatDelivery(true, args);
-    }
-
-    async notif_boatUnloaded(args: { player_id: number, boat_id: number, passengers: WorkerColor[], cargo: SkillType[] | null }) {
-        await this.handleBoatDelivery(false, args);
+    async notif_boatUnloaded(args: { player_id: number, boat_id: number, passengers: WorkerColor[] }) {
+        const to = workersRect(args.player_id, args.passengers);
+        // FIXME: need to place passengers on the boat
+        const flights = this.dock.cargoElements(args.boat_id).map(el => this.animations.flyAway(el, to));
+        giveToStock(this.bga, args.player_id, args.passengers ?? []);
+        await Promise.all(flights);
+        this.panels.updatePrivateRow();
     }
 }
 
