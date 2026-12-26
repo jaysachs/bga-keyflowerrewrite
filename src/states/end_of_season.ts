@@ -167,6 +167,15 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
         await Promise.all(flights);
         this.panels.updatePrivateRow();
     }
+
+    async notif_boatUnloaded(args: { player_id: number, boat_id: number, passengers: WorkerColor[] }) {
+        const to = workersRect(args.player_id, args.passengers);
+        // FIXME: need to place passengers on the boat
+        const flights = this.dock.cargoElements(args.boat_id).map(el => this.animations.flyAway(el, to));
+        giveToStock(this.bga, args.player_id, args.passengers ?? []);
+        await Promise.all(flights);
+        this.panels.updatePrivateRow();
+    }
 }
 
 /**

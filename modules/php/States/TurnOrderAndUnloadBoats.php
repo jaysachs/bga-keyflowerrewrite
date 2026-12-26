@@ -29,6 +29,7 @@ namespace Bga\Games\keyflowerrewrite\States;
 
 use Bga\GameFramework\StateType;
 use Bga\Games\keyflowerrewrite\Game;
+use Bga\Games\keyflowerrewrite\Model\TileType;
 
 class TurnOrderAndUnloadBoats extends AbstractState
 {
@@ -70,8 +71,38 @@ class TurnOrderAndUnloadBoats extends AbstractState
             return SelectBoat::class;
         }
 
-        // if we're done selecting boats and awarding turn order tiles, follow rules End Of Season:5.a.iv:
-        //   If no player was awarded start player, after all boats taken, move start player to next player in table order
+        // Done selecting boats and awarding turn order tiles, follow rules End Of Season:5.a.iv:
+
+        // First handle boats 1a/1b. If a player has boat1a or boat1b, they get extra stuff.
+        $boat1aStuff = $model->unloadBoat1a();
+        if ($boat1aStuff !== null) {
+            $boat = $boat1aStuff["boat"];
+            $this->notify->all('boatUnloaded', clienttranslate('${player_name} unloaded boat ${tiletype}'), [
+                'player_id' => $boat1aStuff["player_id"],
+                'boat_id' => $boat->tile_id,
+                'tiletype' => $boat->type->marshal(),
+                'passengers' => $boat1aStuff["workers"]->marshal(true),
+                '_private' => [
+                    $boat1aStuff["player_id"] => [
+                        'passengers' => $boat1aStuff["workers"]->marshal(),
+                    ]
+                ]
+            ]);
+        }
+
+        $boat1bStuff = $model->unloadBoat1b();
+        if ($boat1bStuff !== null) {
+            $boat = $boat1bStuff["boat"];
+            $this->notify->all('boatUnloaded', clienttranslate('${player_name} unloaded boat ${tiletype}'), [
+                'player_id' => $boat1bStuff["player_id"],
+                'boat_id' => $boat->tile_id,
+                'tiletype' => $boat->type->marshal(),
+                'passengers' => $boat1bStuff["workers"]->marshal()
+            ]);
+        }
+
+        // Finally, if no player was awarded start player, after all boats taken,
+        //   move start player to next player in table order
         $startPlayerId = $model->moveStartPlayerIfNotAwarded();
         if ($startPlayerId !== null) {
             $this->notify->all('startPlayerMoved', clienttranslate('Start player passes to ${player_name}'),[
