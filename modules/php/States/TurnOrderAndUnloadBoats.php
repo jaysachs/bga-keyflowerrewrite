@@ -78,7 +78,7 @@ class TurnOrderAndUnloadBoats extends AbstractState
         if ($boat1aStuff !== null) {
             $boat = $boat1aStuff["boat"];
             $this->notify->all('boatUnloaded', clienttranslate('${player_name} unloaded boat ${tiletype}'), [
-                'player_id' => $active_player_id,
+                'player_id' => $boat1aStuff["player_id"],
                 'boat_id' => $boat->tile_id,
                 'tiletype' => $boat->type->marshal(),
                 'passengers' => $boat1aStuff["workers"]->marshal(true),
@@ -94,7 +94,7 @@ class TurnOrderAndUnloadBoats extends AbstractState
         if ($boat1bStuff !== null) {
             $boat = $boat1bStuff["boat"];
             $this->notify->all('boatUnloaded', clienttranslate('${player_name} unloaded boat ${tiletype}'), [
-                'player_id' => $active_player_id,
+                'player_id' => $boat1bStuff["player_id"],
                 'boat_id' => $boat->tile_id,
                 'tiletype' => $boat->type->marshal(),
                 'passengers' => $boat1bStuff["workers"]->marshal()

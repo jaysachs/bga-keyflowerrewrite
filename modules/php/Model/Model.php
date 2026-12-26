@@ -743,9 +743,11 @@ class Model {
         foreach ($this->villages() as $pid => $village) {
             $boat = $village->tileByType(TileType::BOAT1A);
             if ($boat !== null) {
+                $workers = $this->workerStock()->takeFromBag(2);
+                $village->workers()->addGroup($workers);
                 return [
                     "player_id" => $pid,
-                    "workers" => $this->workerStock()->takeFromBag(2),
+                    "workers" => $workers,
                     "boat" => $boat
                 ];
             }
@@ -758,9 +760,11 @@ class Model {
         foreach ($this->villages() as $pid => $village) {
             $boat = $village->tileByType(TileType::BOAT1B);
             if ($boat !== null) {
+                $workers = $this->workerStock()->takeGreens(1);
+                $village->workers()->addGroup($workers);
                 return [
                     "player_id" => $pid,
-                    "workers" => $this->workerStock()->takeGreens(1),
+                    "workers" => $workers,
                     "boat" => $boat
                 ];
             }
