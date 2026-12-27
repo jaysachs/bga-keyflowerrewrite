@@ -139,11 +139,12 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         });
     }
 
-    /** What's on a tile now, for its card: a boat's cargo, or a market or village tile's uses and resources. */
+    /** What's on a tile now, for its card: a boat's workers and skills, or a market or village tile's uses and resources. */
     private tileState(id: number): TileState {
-        const me = playingPlayerId(this.bga);
+        const me = playingPlayerId(this.bga), boat = this.dockComponent.boat(id);
         return {
-            cargo: this.dockComponent.cargoText(id),
+            passengers: boat?.passengers,
+            cargo: boat?.cargo,
             uses: (this.marketComponent.tile(id) ?? this.villageComponent.tile(id))?.activations ?? [],
             resources: this.villageComponent.resourceCountsOnTile(id),
             bidColor: this.marketComponent.bidColor(id),

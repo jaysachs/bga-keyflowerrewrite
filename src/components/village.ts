@@ -562,7 +562,7 @@ export class VillageComponent extends BaseComponent<any> {
         const chosen = pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
         const el = Html.div({ id: `kf_tile_${wtp.tile_id}`, classes: ['kf_tile', 'kf_placed', 'kf_selectable'],
-            attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
+            attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-tile-id': wtp.tile_id, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
         Object.entries({ role: 'button', tabindex: '0',
             'aria-label': this.translations.spoken(_('${tile}, placed, not confirmed').replace('${tile}', this.translations.tileLabel(wtp.tiletype)), chosen ? this.translations.chosen() : '', sides) }).forEach(([k, v]) => el.setAttribute(k, v));
@@ -718,6 +718,7 @@ export class VillageComponent extends BaseComponent<any> {
             classes: 'kf_tile',
             attrs: {
                 'data-kf-tile': tile.tiletype,
+                'data-kf-tile-id': tile.tile_id,
                 'data-kf-rowcol': String(tile.rowcol),
                 'data-kf-orientation': String(tile.orientation),
             },

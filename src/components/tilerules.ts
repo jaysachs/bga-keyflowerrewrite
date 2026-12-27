@@ -1,10 +1,10 @@
-import { Activations, ResourceType, TileType, WorkerColor } from "../kfdata";
+import { Activations, ResourceType, SkillType, TileType, WorkerColor } from "../kfdata";
 import { logWords } from "../libs/announcer";
 import { Child, Html } from "../libs/html";
 import { activationRows, activationSummary, nextUse } from "./activations";
 import { modalDialog } from "./dialogs";
 import { TranslationComponent } from "./translation";
-import { WordsComponent } from "./words";
+import { COLORS, countsOf, SKILLS, WordsComponent } from "./words";
 
 /**
  * Makes a BGA dialog of rules, just shown, usable with a screen reader and the keyboard: a modal one
@@ -34,11 +34,12 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
     text?.focus({ preventScroll: true });
 }
 
-/** What's on a tile now, for its card: its uses this season, its resources, and a boat's cargo. */
+/** What's on a tile now, for its card: its uses this season, its resources, and a boat's passengers and cargo. */
 export interface TileState {
     uses?: Activations;
     resources?: [ResourceType, number][];
-    cargo?: string;
+    passengers?: WorkerColor[] | undefined;
+    cargo?: SkillType[] | undefined;
     /** The color its bids give a market tile. */
     bidColor?: WorkerColor | null;
     /** Whether you may use it with any colors (your boat 4b). */
@@ -75,7 +76,7 @@ export class TileRulesComponent {
 
     /**
      * What's on the tile now, one line each: how it's been used this season, what the next use takes, and
-     * its resources, or a boat's cargo. Each in words too. Undefined when there's nothing to say.
+     * its resources, or a boat's workers and skills. Each in words too. Undefined when there's nothing to say.
      */
     private stateList(tileId: number | undefined): HTMLElement | undefined {
         const s = tileId ? this.state(tileId) : {};
@@ -87,20 +88,23 @@ export class TileRulesComponent {
             // The color in words too, beside the workers (for screen readers, the whole sentence instead)
             const word = colors.size == 1 ? Html.span({ text: this.translations.color([...colors][0]!), attrs: { 'aria-hidden': 'true' } }) : undefined;
             lines.push(line(_('Used'), activationRows(s.uses), word, Html.span({ classes: 'kf_sr_only', text: activationSummary(s.uses, c => this.translations.color(c)).replace(`${_('Used')} `, '') })));
-            lines.push(line(_('Next use'), ...(next ? this.words.format(this.nextText(next)) : [_('None: 6 workers at most')])));
+            lines.push(line(_('Next use'), ...(next ? this.nextText(next) : [_('None: 6 workers at most')])));
         }
-        if (s.resources?.length) {
-            lines.push(line(_('On it'), ...s.resources.flatMap(([r, n], i) => [i ? ' ' : '',
-                Html.span({ classes: 'kf_nowrap' }, `${n} `, this.words.resource(r), i < s.resources!.length - 1 ? ',' : '')])));
+        const on: Child[][] = [
+            ...(s.resources ?? []).map(([r, n]) => [`${n} `, this.words.resource(r)]),
+            ...countsOf(s.passengers ?? [], COLORS).map(([c, n]) => [`${n} `, this.words.color(c)]),
+            ...countsOf(s.cargo ?? [], SKILLS).map(([k, n]) => [this.words.skillCount(n, k)]),
+        ];
+        if (on.length) {
+            lines.push(line(_('On it'), ...on.flatMap((item, i) => [i ? ' ' : '', Html.span({ classes: 'kf_nowrap' }, ...item, i < on.length - 1 ? ',' : '')])));
         }
-        if (s.cargo) { lines.push(line(_('On it'), s.cargo)); }
         return lines.length ? Html.ul({ classes: 'kf_tile_state' }, ...lines) : undefined;
     }
 
-    /** "3 to 4 red", with the color as a name the words component draws (`${red}`). */
-    private nextText(next: { min: number, max: number, color: string | null }): string {
-        const n = next.min == next.max ? String(next.min) : this.bga.gameui.format_string(_('${min} to ${max}'), { min: String(next.min), max: String(next.max) });
-        return next.color ? `${n} \${${next.color}}` : this.bga.gameui.format_string(_('${n} workers, any colors'), { n });
+    /** "3–4 red" with the red meeple, or "3–4" with the white one for any colors. */
+    private nextText(next: { min: number, max: number, color: WorkerColor | null }): Child[] {
+        return [Html.span({ classes: 'kf_nowrap' }, next.min == next.max ? `${next.min} ` : `${next.min}–${next.max} `,
+            next.color ? this.words.color(next.color) : this.words.anyWorkers())];
     }
 
     /**
@@ -168,7 +172,7 @@ export class TileRulesComponent {
     }
 }
 
-/** The id of a tile drawn in the market, a village or the boats (`kf_tile_1204`). */
+/** The id of a tile drawn in the market, a village or the boats; a picture of a kind of tile has none. */
 export function tileIdOf(tile: HTMLElement): number | undefined {
-    return Number(tile.id.match(/^kf_tile_(\d+)$/)?.[1]) || undefined;
+    return Number(tile.dataset['kfTileId']) || undefined;
 }

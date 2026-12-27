@@ -264,7 +264,7 @@ export class MarketComponent extends BaseComponent<MarketLot> {
                     'aria-pressed': this.selected == mt.id ? true : null,
                 },
             },
-            Html.div({ id: `kf_tile_${mt.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': mt.tiletype } }),
+            Html.div({ id: `kf_tile_${mt.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': mt.tiletype, 'data-kf-tile-id': mt.id } }),
             activationRows(mt.activations, [], this.pendingUse?.tileId == mt.id ? this.pendingUse.workers : []),
             // The line around the tile: on hover and keyboard focus, and thicker once chosen (the CSS shows it)
             hexMark(this.selected == mt.id),
