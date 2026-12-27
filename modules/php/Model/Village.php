@@ -441,7 +441,7 @@ class Village {
             }
             $stockColor = $requiredColor;
             if ($hasBoat4b) {
-                $stockColor = ($requiredColor === WorkerColor::ANY) ? WorkerColor::MULTI : WorkerColor::ANY;
+                $stockColor = ($requiredColor === WorkerColor::ANY) ? WorkerColor::ANY : WorkerColor::MULTI;
             }
             $matchingStockCount = $stock->sizeOfLargestSatisfyingGroup($stockColor);
             // check for "any" worker after grabbing matching
