@@ -21,25 +21,22 @@ specific tile.
 
 The rulebook is unhelpful on what to name these concepts. It refers to
 the same thing as a "supply" and a "stock", or just "[things] behind a
-player screen".
+player screen". General definitions of "supply" and "stock" do not map
+well the distinctions we need for the game.
 
-Proposal: a "global" set is a *supply*, and a set "belonging to a
-player" is a *stock*. Thus:
-* The hidden set of skills is the *skill supply*. Skills behind a
+**Proposal**: a "global" set is a *pool*, and a set elsewhere (e.g
+"belonging to a player") is a *stock*. Thus:
+* The hidden set of skills is the *skill pool*. Skills behind a
   player's screen are a *skill stock*.
-* The hidden set of workers in the bag are the *worker supply* (or
+* The hidden set of workers in the bag are the *worker pool* (or
   just *bag* as that is unambiguous); the open set of green workers is
-  the *green worker supply*. The hidden set of workers behind a player
+  the *green worker pool*. The hidden set of workers behind a player
   screen is the *worker stock*.
-* The open set of resources is the *resource supply*. What about
-  resources on a tile? We could term them "stock" or "stockpile", but
-  neither of those conveys their specificity to a tile
-  location. "depot" describe where the resources are, not the
-  resources themselves, and "inventory" doesn't seem to fit
-  particularly well. We could call those resource "piles", which
-  avoids overloading the plural "resources" with a specific
-  meaning. "pile" has no other meaning within the confines of the
-  game.
+* The open set of resources is the *resource pool*. For resources on a
+  tile, we will use *pile*. We could term them "stock", but that does
+  not convey their specificity to a tile location. "depot" describe
+  where the resources are, not the resources themselves, and
+  "inventory" doesn't seem to fit particularly well.
 
 ### Tiles and locations
 
