@@ -1,5 +1,6 @@
 import { ResourceType, Season, SkillType, WorkerColor } from "../kfdata";
 import { Child, Html } from "../libs/html";
+import { andList } from "../libs/placement";
 import { TextFormatter } from "../libs/textformatter";
 import { TranslationComponent } from "./translation";
 
@@ -59,6 +60,18 @@ export class WordsComponent {
     public color(color: WorkerColor): HTMLElement {
         return this.withIcon(['kf_color'], this.translations.color(color),
             Html.span({ classes: ['kf_icon', 'kf_worker'], attrs: { 'data-kf-color': color, 'aria-hidden': 'true' } }));
+    }
+
+    /** Workers by color, as HTML: "1 red and 2 blue", each with its meeple; "2 workers" when their colors aren't yours to know. */
+    public workers(workers: (WorkerColor | 'any')[]): string {
+        const hidden = workers.filter(w => w == 'any').length;
+        const counts = COLORS.map(c => [c as WorkerColor, workers.filter(w => w == c).length] as const).filter(([, n]) => n > 0)
+            .map(([c, n]) => Html.span({ classes: 'kf_nowrap' }, `${n} `, this.color(c)));
+        if (hidden) {
+            counts.push(Html.span({ classes: 'kf_nowrap' }, this.withIcon([], hidden == 1 ? _('1 worker') : _('${n} workers').replace('${n}', String(hidden)),
+                Html.span({ classes: ['kf_icon', 'kf_worker'], attrs: { 'data-kf-color': 'any', 'aria-hidden': 'true' } }))));
+        }
+        return andList(counts.map(el => el.outerHTML));
     }
 
     /** A season: its icon (Daniel's drawings), then "Spring". */

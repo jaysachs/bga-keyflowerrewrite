@@ -36,6 +36,8 @@ html {
     --kf-meeple-yellow: url("img/drawings/meeple-yellow.svg");
     --kf-meeple-blue: url("img/drawings/meeple-blue.svg");
     --kf-meeple-green: url("img/drawings/meeple-green.svg");
+    /* A worker of any color, or one whose color isn't yours to know: white, as the tiles print it */
+    --kf-meeple-any: url("img/drawings/meeple-any.svg");
     /* The start player meeple (Daniel's drawing): purple, with a raised arm */
     --kf-meeple-purple: url("img/drawings/start-player.svg");
     /* Victory points as the tiles show them: a gold coin (Daniel's drawing), in place of BGA's star */
@@ -305,6 +307,17 @@ html {
 [data-kf-boat="whitewind_u"] .kf_boat_workers > :nth-child(3) { display: block; left: 39.5%; top: 47.8%; }
 [data-kf-boat="whitewind_u"] .kf_boat_workers > :nth-child(4) { display: block; left: 52.9%; top: 47.8%; }
 [data-kf-boat="whitewind_u"] .kf_boat_tools > :nth-child(1) { display: block; left: 46.3%; top: 63.2%; }
+
+/* The workers printed on boats 1a and 1b, for the ones they give at the end of a season to fly from (village.ts) */
+.kf_boat_passenger {
+    position: absolute;
+    width: 13.5%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+}
+[data-kf-tile="boat1a"] > .kf_boat_passenger:nth-child(1) { left: 47%; top: 32.5%; }
+[data-kf-tile="boat1a"] > .kf_boat_passenger:nth-child(2) { left: 61%; top: 32.5%; }
+[data-kf-tile="boat1b"] > .kf_boat_passenger { left: 51.4%; top: 28.5%; }
 
 .kf_boat .kf_worker {
     width: 13.5%;
@@ -1291,6 +1304,7 @@ button.kf_res_pill[aria-pressed="true"] {
 .kf_worker[data-kf-color="yellow"] { --kf-meeple: var(--kf-meeple-yellow); }
 .kf_worker[data-kf-color="blue"] { --kf-meeple: var(--kf-meeple-blue); }
 .kf_worker[data-kf-color="green"] { --kf-meeple: var(--kf-meeple-green); }
+.kf_worker[data-kf-color="any"] { --kf-meeple: var(--kf-meeple-any); }
 
 /* A season in the log and the status bar: its icon (Daniel's drawings), then its name, sized to the text */
 .kf_season_icon {
@@ -2106,7 +2120,7 @@ button.kf_res_pill[aria-pressed="true"] {
     text-align: left;
 }
 
-.kf_rules .kf_nowrap {
+.kf_nowrap {
     white-space: nowrap;
 }
 

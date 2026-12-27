@@ -646,6 +646,18 @@ export class VillageComponent extends BaseComponent<any> {
         return document.getElementById(`kf_uses_${tileId}`) ?? undefined;
     }
 
+    /**
+     * Where the first `n` workers printed on a boat in a village are now, however the tile is turned, for the
+     * workers it gives to fly from. Measured with empty elements that the CSS places, as on the dock's boats.
+     */
+    public passengerRects(tileId: number, n: number): DOMRect[] {
+        const spots = Array.from({ length: n }, () => Html.span({ classes: 'kf_boat_passenger' }));
+        document.getElementById(`kf_tile_${tileId}`)?.append(...spots);
+        const rects = spots.map(s => s.getBoundingClientRect());
+        spots.forEach(s => s.remove());
+        return rects;
+    }
+
     /** The workers used on a village tile this season, all uses together. */
     public usedWorkers(tileId: number): WorkerColor[] {
         return (this.tile(tileId)?.activations ?? []).flat();
@@ -668,6 +680,11 @@ export class VillageComponent extends BaseComponent<any> {
     /** The village tile with this id, in anyone's village. */
     public tile(tileId: number): VillageTile | undefined {
         return Object.values(this.bga.gameui.gamedatas.villages).flatMap(v => v.tiles).find(t => t.tile_id == tileId);
+    }
+
+    /** A tile's name, for a message about it. */
+    public tileName(tile: VillageTile): string {
+        return this.translations.tileName(tile.tiletype);
     }
 
     /** Adds a use of a village tile (tileActivated): its workers as a new row over the tile. */
