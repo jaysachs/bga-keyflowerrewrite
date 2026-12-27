@@ -141,6 +141,24 @@ class Village {
         $this->wonTiles = array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id);
     }
 
+    /** @param array<int,VillageTile> $tiles */
+    public function placeTiles(array $tiles): void {
+        foreach ($tiles as $tile) {
+            if (isset($this->tiles[$tile->rowcol])) {
+                // throw
+            }
+            $this->tiles[$tile->rowcol] = $tile;
+        }
+        // filter wonTiles?
+
+        // Now check for correct placement
+        foreach ($tiles as $tile) {
+            if (!$this->placeableAt($tile->rowcol, $tile->type, $tile->orientation())) {
+                throw new InvalidArgumentException("tile {$tile->type->value} not allowed at {$tile->rowcol} orientation {$tile->orientation()->value}");
+            }
+        }
+    }
+
     public function setHasStartPlayer(bool $hasStart): void {
         $this->hasStartPlayer = $hasStart;
     }
