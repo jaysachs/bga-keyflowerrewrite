@@ -1030,10 +1030,19 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     display: none;
 }
 
-/* In a village the rows are a layer of their own over the tile, so they don't turn with it */
+/*
+ * In a village the uses are a layer of their own over the tile, so they don't turn with it. They're side
+ * by side in one line, first to last, each on its own background: rows would be under the resources.
+ */
 .kf_village_map .kf_uses {
-    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) * 0.2);
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) * 0.08);
     top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h) + var(--kf-tile-h) * 0.42);
+    width: calc(var(--kf-tile-w) * 0.84);
+    height: var(--kf-use-size);
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
 }
 
 .kf_use {
@@ -1052,6 +1061,29 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
     width: min(var(--kf-use-size), calc(var(--kf-tile-w) * 0.62 / var(--n)));
     height: min(var(--kf-use-size), calc(var(--kf-tile-w) * 0.62 / var(--n)));
     filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55));
+}
+
+.kf_village_map .kf_use {
+    /* What the line leaves for workers, after the gaps between uses and 1px at each end of a use */
+    --kf-line: calc(var(--kf-tile-w) * 0.84 - var(--uses) * 6px + 4px);
+    /* The workers of a use overlap by 38%, so each use reads as a group; on a full tile they get smaller */
+    --kf-worker: min(var(--kf-use-size), calc(var(--kf-line) / (var(--uses) + 0.62 * (var(--total) - var(--uses)))));
+    padding: 1px;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); /* as .kf_res_pill */
+}
+
+.kf_village_map .kf_use .kf_worker {
+    flex: none;
+    width: var(--kf-worker);
+    height: var(--kf-worker);
+    /* A thin white edge, seen only where workers overlap: the background is the same white */
+    filter: drop-shadow(0.7px 0 0 #fff) drop-shadow(-0.7px 0 0 #fff) drop-shadow(0 0.7px 0 #fff) drop-shadow(0 -0.7px 0 #fff);
+}
+
+.kf_village_map .kf_use .kf_worker + .kf_worker {
+    margin-left: calc(var(--kf-worker) * -0.38);
 }
 
 /*
@@ -1095,6 +1127,38 @@ body:has(.kf_return:hover, .kf_return:focus-visible) .kf_village_map .kf_tile_ma
 .kf_res_pill .kf_icon_resource {
     width: 16px;
     height: 16px;
+}
+
+/*
+ * Two rows of pills (three or four kinds) on a tile with workers would cover them, so
+ * they start just below them, centred, and end by 92% down. The pills shrink only as far as that needs:
+ * 15px tall at game size, phones included (11px text), full size on larger tiles.
+ * The workers are always right before the pills (village.ts), so this needs no class.
+ */
+.kf_village_map .kf_uses + .kf_tile_res:has(.kf_res_row + .kf_res_row) {
+    --kf-use-size: calc(var(--kf-tile-w) * 17 / 128 + 4px); /* as .kf_uses */
+    --kf-pill-h: clamp(15px, calc((var(--kf-tile-h) * 0.5 - var(--kf-use-size) - 5px) / 2), 20px);
+    --kf-pill-icon: min(16px, calc(var(--kf-pill-h) - 2px));
+    left: calc(var(--kf-col) * var(--kf-col-step) * var(--kf-tile-w) + var(--kf-tile-w) * 0.5);
+    top: calc(var(--kf-row) * var(--kf-row-step) * var(--kf-tile-h) + var(--kf-tile-h) * 0.42 + var(--kf-use-size) + 3px);
+    transform: translateX(-50%);
+    gap: 2px;
+}
+
+.kf_village_map .kf_uses + .kf_tile_res:has(.kf_res_row + .kf_res_row) .kf_res_row {
+    gap: 2px;
+}
+
+.kf_village_map .kf_uses + .kf_tile_res:has(.kf_res_row + .kf_res_row) .kf_res_pill {
+    padding: calc((var(--kf-pill-h) - var(--kf-pill-icon)) / 2) calc(var(--kf-pill-h) * 0.4 - 2px)
+        calc((var(--kf-pill-h) - var(--kf-pill-icon)) / 2) calc(var(--kf-pill-h) * 0.4 - 3px);
+    font-size: min(12px, calc(var(--kf-pill-h) - 4px));
+    line-height: var(--kf-pill-icon);
+}
+
+.kf_village_map .kf_uses + .kf_tile_res:has(.kf_res_row + .kf_res_row) .kf_icon_resource {
+    width: var(--kf-pill-icon);
+    height: var(--kf-pill-icon);
 }
 
 /*
