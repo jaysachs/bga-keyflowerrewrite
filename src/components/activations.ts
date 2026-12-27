@@ -26,14 +26,28 @@ export interface PendingUse {
     workers: WorkerColor[];
 }
 
-/** "Used 1 red, then 2 red", a sentence in a tile's label; empty when unused. */
-export function activationSummary(activations: Activations | undefined): string {
+/** "Used 1 red, then 2 red", a sentence in a tile's label, with the colors' names from `color`; empty when unused. */
+export function activationSummary(activations: Activations | undefined, color: (color: WorkerColor) => string): string {
     if (!activations?.length) { return ''; }
     return _('Used') + ' ' + activations.map(use => {
-        const byColor = new Map<string, number>();
+        const byColor = new Map<WorkerColor, number>();
         use.forEach(w => byColor.set(w, (byColor.get(w) ?? 0) + 1));
-        return Array.from(byColor, ([c, n]) => `${n} ${c}`).join(' + ');
+        return Array.from(byColor, ([c, n]) => `${n} ${color(c)}`).join(' + ');
     }).join(', ' + _('then') + ' ');
+}
+
+/** The most workers a tile takes in a season (the server's ProductionActivations). */
+const MAX_WORKERS = 6;
+
+/**
+ * What the next use of a used tile takes: at least one more worker than the last one, up to what's left
+ * of the 6, in the tile's color: its bids' (market tiles), or else its first use's. No color with your
+ * boat 4b, any colors. Null when no use fits any more.
+ */
+export function nextUse(activations: Activations, anyColors: boolean, bidColor: WorkerColor | null = null): { min: number, max: number, color: WorkerColor | null } | null {
+    const min = (activations.at(-1)?.length ?? 0) + 1, max = MAX_WORKERS - activations.flat().length;
+    const colors = new Set(bidColor ? [bidColor] : activations[0] ?? []);
+    return min > max ? null : { min, max, color: !anyColors && colors.size == 1 ? [...colors][0]! : null };
 }
 
 function sorted(workers: WorkerColor[]): WorkerColor[] {

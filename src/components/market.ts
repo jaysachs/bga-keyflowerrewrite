@@ -206,6 +206,12 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         }
     }
 
+    /** The color a tile's bids give it, from the lowest one as on the server; null without bids. */
+    public bidColor(tileId: number): WorkerColor | null {
+        const bids = (this.tile(tileId)?.bids ?? []).filter(b => b.workers.length > 0);
+        return bids.length ? bids.reduce((low, b) => b.workers.length < low.workers.length ? b : low).workers[0]! : null;
+    }
+
     /** Bids, highest first. Equal bids keep the order they were made in, as on the server. */
     private sortedBids(mt: MarketLot): MarketLot['bids'] {
         return mt.bids
@@ -252,13 +258,13 @@ export class MarketComponent extends BaseComponent<MarketLot> {
         const tileButton = Html.button({
                 classes: ['kf_lot_tile', canClick ? 'kf_selectable' : '', this.selected == mt.id ? 'kf_selected' : ''],
                 attrs: {
-                    'aria-label': this.translations.spoken(this.translations.tileLabel(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations),
+                    'aria-label': this.translations.spoken(this.translations.tileLabel(mt.tiletype), this.bidSummary(this.sortedBids(mt)), activationSummary(mt.activations, c => this.translations.color(c)),
                         // Not choosable now, a tap shows the tile's rules instead (keyflower.ts)
                         canClick ? '' : this.translations.opensRules()),
                     'aria-pressed': this.selected == mt.id ? true : null,
                 },
             },
-            Html.div({ id: `kf_tile_${mt.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': mt.tiletype }, title: this.translations.tileName(mt.tiletype) }),
+            Html.div({ id: `kf_tile_${mt.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': mt.tiletype } }),
             activationRows(mt.activations, [], this.pendingUse?.tileId == mt.id ? this.pendingUse.workers : []),
             // The line around the tile: on hover and keyboard focus, and thicker once chosen (the CSS shows it)
             hexMark(this.selected == mt.id),

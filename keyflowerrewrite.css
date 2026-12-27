@@ -2110,17 +2110,88 @@ button.kf_res_pill[aria-pressed="true"] {
     white-space: nowrap;
 }
 
-/* Under the rules: what's on this village tile */
-.kf_rules_note {
-    margin: 12px 0 0;
-    font-size: 14px;
-    text-align: left;
-}
-
 .kf_rules li + li {
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid rgb(0 0 0 / 0.08);
+}
+
+/* Under the rules, what's on this tile now (the dialog and the hover card): its uses, the next one, its
+   resources, each a label and its value, lined up */
+.kf_tile_state {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    margin: 12px 0 0;
+    padding: 10px 0 0;
+    border-top: 2px solid rgb(0 0 0 / 0.15);
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.kf_tile_state li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+}
+
+.kf_state_label {
+    font-weight: bold;
+}
+
+.kf_state_value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.3em;
+}
+
+/* The uses as on a village tile: side by side, the workers of a use overlapping */
+.kf_tile_state .kf_uses {
+    position: static;
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    width: auto;
+}
+
+.kf_tile_state .kf_use {
+    width: auto;
+    padding: 1px 2px;
+    border: 1px solid rgb(0 0 0 / 0.18);
+    border-radius: 4px;
+}
+
+.kf_tile_state .kf_use .kf_worker {
+    width: 18px;
+    height: 18px;
+    filter: drop-shadow(0.7px 0 0 #fff) drop-shadow(-0.7px 0 0 #fff);
+}
+
+.kf_tile_state .kf_use .kf_worker + .kf_worker {
+    margin-left: -6px;
+}
+
+/* A tile's card, beside it while the mouse rests on it. Clicks go through it, so it never blocks a tile */
+.kf_tile_card {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    width: 300px;
+    padding: 12px 16px 14px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+}
+
+.kf_tile_card h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
 }
 
 /* Resources from the old game's sprite: iron, stone, wood, gold, points, 24px each */
