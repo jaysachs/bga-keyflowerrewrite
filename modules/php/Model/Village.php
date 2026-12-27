@@ -145,7 +145,7 @@ class Village {
     public function placeTiles(array $tiles): void {
         foreach ($tiles as $tile) {
             if (isset($this->tiles[$tile->rowcol])) {
-                // throw
+                throw new InvalidArgumentException("Tile already exists at {$tile->rowcol}");
             }
             $this->tiles[$tile->rowcol] = $tile;
         }
