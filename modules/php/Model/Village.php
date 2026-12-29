@@ -187,9 +187,17 @@ class Village {
         return $tile;
     }
 
+    /**
+     * Returns whether the tile type exists placed in the village *or* is also in won tiles.
+     */
     public function hasTileType(TileType $tileType): bool {
         foreach ($this->tiles as $vtile) {
             if ($vtile->type == $tileType) {
+                return true;
+            }
+        }
+        foreach ($this->wonTiles as $wtile) {
+            if ($wtile->type === $tileType) {
                 return true;
             }
         }
