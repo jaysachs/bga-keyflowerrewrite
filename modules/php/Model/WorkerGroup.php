@@ -89,8 +89,20 @@ class WorkerGroup {
         return $result;
     }
 
-    public function satisfying(WorkerColor $color): WorkerGroup {
-        return WorkerGroup::of(... array_filter($this->workers, fn ($w) => $w->color->satisfies($color)));
+    public function sizeOfLargestSatisfyingGroup(WorkerColor $color): int {
+        if ($color->isConcrete()) {
+            return count(array_filter($this->workers, fn ($w) => $w->color->satisfies($color)));
+        }
+        if ($color === WorkerColor::MULTI) {
+            return count($this->workers);
+        }
+        // largest single-color group
+        return max(
+            count(array_filter($this->workers, fn ($w) => $w->color == WorkerColor::RED)),
+            count(array_filter($this->workers, fn ($w) => $w->color == WorkerColor::BLUE)),
+            count(array_filter($this->workers, fn ($w) => $w->color == WorkerColor::YELLOW)),
+            count(array_filter($this->workers, fn ($w) => $w->color == WorkerColor::GREEN))
+        );
     }
 
     public function hasSatisfying(WorkerColor $color): bool {
