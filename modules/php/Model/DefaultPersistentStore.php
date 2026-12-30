@@ -365,9 +365,6 @@ class DefaultPersistentStore implements PersistentStore {
         foreach ($tileResources as $pid => $trs) {
             foreach ($trs as $tile_id => $resources) {
                 $vt = $result->villages[$pid]->tileById($tile_id);
-                if ($vt === null) {
-                    throw new InvalidArgumentException("tile {$tile_id} for resource not found");
-                }
                 foreach ($resources as $res) {
                     $vt->addResource($res);
                 }
@@ -391,7 +388,7 @@ class DefaultPersistentStore implements PersistentStore {
             $v = $result->market->lotByTileId($tid);
             if ($v === null) {
                 foreach ($result->villages as $village) {
-                    $v = $village->tileById($tid);
+                    $v = $village->maybeTileById($tid);
                     if ($v !== null) {
                         break;
                     }

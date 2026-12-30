@@ -163,7 +163,8 @@ final class DefaultPersistentStoreTest extends TestBase {
         foreach ($model->market()->lots() as $lot) {
             if ($lot->type->activationSkillCost() == SkillType::NONE
                 && $lot->type->activationWorkerCost() == WorkerColor::NONE
-                && $lot->type->activationReward() != ActivationReward::NONE) {
+                && $lot->type->activationReward() != ActivationReward::NONE
+                && $lot->type->activationReward()->upgrades() == 0) {
                 $lotsToActivate[] = $lot;
             }
         }

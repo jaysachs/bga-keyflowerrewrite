@@ -163,7 +163,7 @@ class PlayerTurn extends AbstractState {
                     array_map(
                         fn ($t) => [
                             "resources" => array_map(fn ($rt) => $rt->marshal(), $t->type->upgradeResourceCost()),
-                            "skill" => $t->type->upgradeSkillCost()?->marshal(),
+                            "skill" => $t->type->upgradeSkillCost()->marshal(),
                         ],
                         $upgradeables
                     )
@@ -202,7 +202,7 @@ class PlayerTurn extends AbstractState {
         $this->notifyMovedBids($active_player_id, $upgradeResult->movedBids);
         $this->notify->all('tileActivated', clienttranslate('${player_name} activated tile ${tiletype}'), [
             'tile_id' => $tile_id,
-            'tiletype' => $upgradeResult->tile->type->marshal(),
+            'tiletype' => $upgradeResult->activatedTile->type->marshal(),
             'player_id' => $active_player_id,
             'workers' => $upgradeResult->activatingWorkerGroup->marshal(),
             'from_stock' => $upgradeResult->fromStock->marshal(),

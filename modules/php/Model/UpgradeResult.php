@@ -29,10 +29,11 @@ namespace Bga\Games\keyflowerrewrite\Model;
 
 class UpgradeResult {
     /**
-     * @param VillageTile|MarketLot $tile
+     * @param VillageTile|MarketLot $activatedTile
      * @param list<MovedBid> $movedBids
      */
-    public function __construct(public readonly mixed $tile,
+    public function __construct(
+        public readonly mixed $activatedTile,
         public readonly WorkerGroup $activatingWorkerGroup,
         public readonly WorkerGroup $fromStock,
         public readonly array $movedBids,

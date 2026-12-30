@@ -261,7 +261,7 @@ enum TileType: string implements Translatable
         };
     }
 
-    public function upgradeSkillCost(): ?SkillType {
+    public function upgradeSkillCost(): SkillType {
         return match ($this) {
             self::KEYMINE => SkillType::ANVIL,
             self::KEYSTONEQUARRY => SkillType::PICKAXE,
@@ -275,7 +275,7 @@ enum TileType: string implements Translatable
             self::INN => SkillType::ANY,
             self::STONEYARD => SkillType::PICKAXE,
             self::TIMBERYARD => SkillType::SAW,
-            default => null,
+            default => SkillType::NONE,
         };
     }
 
@@ -287,7 +287,7 @@ enum TileType: string implements Translatable
      */
     public function isUpgradable(): bool
     {
-        return count($this->upgradeResourceCost()) > 0 || $this->upgradeSkillCost() !== null;
+        return count($this->upgradeResourceCost()) > 0 || $this->upgradeSkillCost() !== SkillType::NONE;
     }
 
     /** @return non-empty-list<TileType> */

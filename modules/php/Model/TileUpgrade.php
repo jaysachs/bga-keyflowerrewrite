@@ -29,11 +29,11 @@ namespace Bga\Games\keyflowerrewrite\Model;
 
 class TileUpgrade {
     /**
-     * @param list<ResourceType> $resources
+     * @param list<ResourceType> $resourceTypes
      */
     public function __construct(
         public readonly int $tile_id,
-        public readonly array $resources,
+        public readonly array $resourceTypes,
         public readonly ?SkillType $skill
     ) { }
 

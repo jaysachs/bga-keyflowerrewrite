@@ -149,13 +149,30 @@ class Village {
         return $this->hasStartPlayer;
     }
 
-    public function tileById(int $tile_id): ?VillageTile {
+    public function hasTileId(int $tile_id): ?VillageTile {
         foreach ($this->tiles as $vtile) {
             if ($vtile->tile_id == $tile_id) {
                 return $vtile;
             }
         }
         return null;
+    }
+
+    public function maybeTileById(int $tile_id): ?VillageTile {
+        foreach ($this->tiles as $vtile) {
+            if ($vtile->tile_id == $tile_id) {
+                return $vtile;
+            }
+        }
+        return null;
+    }
+
+    public function tileById(int $tile_id): VillageTile {
+        $tile = $this->maybeTileById($tile_id);
+        if ($tile === null) {
+            throw new InvalidArgumentException("No tile with id {$tile_id} in village");
+        }
+        return $tile;
     }
 
     public function homeTile(): VillageTile {
@@ -217,6 +234,30 @@ class Village {
         return $result;
     }
 
+    public function areConnected(int $fromRc, int $destRc): bool {
+        foreach (Direction::cases() as $dir)  {
+            if ($destRc === RowCol::neighbor($fromRc, $dir)) {
+                $fromTile = $this->tiles[$fromRc];
+                $destTile = $this->tiles[$destRc];
+            }
+        }
+        return false;
+    }
+
+    private function isReachable(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir): bool {
+        $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
+        $incomingEdge = $neighbor->type->edge($incomingDir);
+        if ($incomingEdge !== EdgeType::ROAD) {
+            return false;
+        }
+        $outgoingDir = $neighbordir->deorientedTo($tile->orientation());
+        $outgoingEdge = $tile->type->edge($outgoingDir);
+        if ($outgoingEdge === EdgeType::ROAD) {
+            return true;
+        }
+        return false;
+    }
+
     /** @return list<VillageTile> */
     public function reachableNeighborTiles(int $rc): array {
         $result = [];
@@ -228,15 +269,7 @@ class Village {
             if ($neighbor === null) {
                 continue;
             }
-            $neighbordir = $dir;
-            $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
-            $incomingEdge = $neighbor->type->edge($incomingDir);
-            if ($incomingEdge !== EdgeType::ROAD) {
-                continue;
-            }
-            $outgoingDir = $neighbordir->deorientedTo($ori);
-            $outgoingEdge = $tile->type->edge($outgoingDir);
-            if ($outgoingEdge === EdgeType::ROAD) {
+            if ($this->isReachable($tile, $neighbor, $dir)) {
                 $result[/* $dir->value */] = $neighbor;
             }
         }
@@ -245,9 +278,6 @@ class Village {
 
     function canHaveOrientation(int $tile_id, Direction $orientation): bool {
         $tile = $this->tileById($tile_id);
-        if ($tile === null) {
-            throw new InvalidArgumentException("no tile {$tile_id}");
-        }
         return $this->placeableAt($tile->rowcol, $tile->type, $orientation);
     }
 
@@ -334,9 +364,6 @@ class Village {
     /** @return array{tile:StockTile,others:list<StockTile>} */
     public function removePendingTile(int $tile_id): array {
         $tile = $this->tileById($tile_id);
-        if ($tile === null) {
-            throw new InvalidArgumentException("no tile {$tile_id}");
-        }
         if (!$tile->isPending()) {
             throw new InvalidArgumentException("tile {$tile_id} is not pending");
         }
