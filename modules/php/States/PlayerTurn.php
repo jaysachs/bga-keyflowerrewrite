@@ -175,7 +175,7 @@ class PlayerTurn extends AbstractState {
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<string> $from_stock worker colors played from the player's stock
      * @param list<array{resource:string,from_tile_id:int,to_tile_id:int}> $resource_moves
-     * @param list<array{tile_id:int,resources:list<string>,skill:string|null}> $tile_upgrades
+     * @param list<array{tile_id:int,payment:array{resources:list<string>,skill:string|null}}> $tile_upgrades
      */
     #[PossibleAction]
     public function actActivateUpgrade(

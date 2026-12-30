@@ -56,8 +56,8 @@ class TileUpgrade {
         return $result;
     }
 
-    /** @param array{tile_id:int,resources:list<string>,skill:string|null} $arr */
+    /** @param array{tile_id:int,payment:array{resources:list<string>,skill:string|null}} $arr */
     public static function fromJsonArray(array $arr): TileUpgrade {
-        return new TileUpgrade($arr["tile_id"], array_map(ResourceType::from(...), $arr["resources"]), SkillType::from($arr["skill"] ?? SkillType::NONE->value));
+        return new TileUpgrade($arr["tile_id"], array_map(ResourceType::from(...), $arr["payment"]["resources"]), SkillType::from($arr["payment"]["skill"] ?? SkillType::NONE->value));
     }
 }

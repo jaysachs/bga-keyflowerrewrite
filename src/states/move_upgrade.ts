@@ -208,7 +208,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
             await this.bga.actions.performAction('actActivateUpgrade',
                 { ...this.args.activate_args,
                   resource_moves: JSON.stringify(this.plan.steps()),
-                  tile_upgrades: JSON.stringify(this.plan.upgrades.map(u => { return { tile_id: u.tile_id, resources: u.payment.resources, skill: u.payment.skill } })) });
+                  tile_upgrades: JSON.stringify(this.plan.upgrades) });
             this.focusUsedTile({ preventScroll: true });
         } catch (e) {
             this.sent = false;
