@@ -33,7 +33,7 @@ use Override;
 class VillageTile {
     public function __construct(
         public readonly int $tile_id,
-        public readonly TileType $type,
+        public TileType $type,
         public readonly int $rowcol,
         Direction $orientation,
         private bool $pending = false)
