@@ -43,6 +43,18 @@ class VillageTile {
         $this->resources = new ResourceSet();
     }
 
+    public function shortName(): string {
+        return "{$this->tile_id}:{$this->type->value}";
+    }
+
+    public function upgrade(): void {
+        $newtype = $this->type->flip();
+        if ($newtype === null) {
+            throw new InvalidArgumentException("Cannot upgrade tile {$this->shortName()}");
+        }
+        $this->type = $newtype;
+    }
+
     private Direction $orientation;
     private ResourceSet $resources;
     private ProductionActivations $productionActivations;
