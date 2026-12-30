@@ -37,6 +37,25 @@ class TileUpgrade {
         public readonly ?SkillType $skill
     ) { }
 
+    /** @return list<ResourceType> */
+    public function resourcesSortedWithGoldLast(): array {
+        $result = $this->resourceTypes;
+        // sort gold to end
+        usort($result, function (ResourceType $r1, ResourceType $r2): int {
+            if ($r1 === ResourceType::GOLD) {
+                if ($r2 === ResourceType::GOLD) {
+                    return 0;
+                }
+                return 1;
+            }
+            if ($r2 === ResourceType::GOLD) {
+                return -1;
+            }
+            return 0;
+        });
+        return $result;
+    }
+
     /** @param array{tile_id:int,resources:list<string>,skill:string|null} $arr */
     public static function fromJsonArray(array $arr): TileUpgrade {
         return new TileUpgrade($arr["tile_id"], array_map(ResourceType::from(...), $arr["resources"]), SkillType::from($arr["skill"] ?? SkillType::NONE->value));

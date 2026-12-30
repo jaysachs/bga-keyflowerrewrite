@@ -531,6 +531,87 @@ class Model {
             $payment->skill->type ?? SkillType::NONE);
     }
 
+    private function processResourceMove(Village $village, ResourceMove $move): MovedResource {
+        if (!$move->resourceType->isConcrete()) {
+            throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
+        }
+        $fromTile = $village->tileById($move->from_tile_id);
+        $toTile = $village->tileById($move->to_tile_id);
+        if (!$village->areConnected($fromTile->rowcol, $toTile->rowcol)) {
+            throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
+        }
+        $res = $fromTile->resources()->take($move->resourceType);
+        if ($res->isEmpty()) {
+            throw new InvalidArgumentException("No resource of type {$move->resourceType->value} to move from tile {$fromTile->shortName()}");
+        }
+        $toTile->resources()->addAll($res);
+
+        // NOTE: capture tile types here in case the source and/or destination tile gets upgraded
+        return new MovedResource($move->resourceType, $fromTile->tile_id, $fromTile->type, $toTile->tile_id, $toTile->type);
+    }
+
+    private function processUpgrade(Village $village, TileUpgrade $upgrade, bool $hasBoat3a): UpgradedTile {
+            $upgradingTile = $village->tileById($upgrade->tile_id);
+            if (!$upgradingTile->type->isUpgradable()) {
+                throw new InvalidArgumentException("tile {$upgradingTile->shortName()} is not upgradeable");
+            }
+
+            $skillCost = $upgradingTile->type->upgradeSkillCost();
+            $skillSupplied = $upgrade->skill ?? SkillType::NONE;
+            if ($skillCost === SkillType::NONE) {
+                if ($upgrade->skill !== SkillType::NONE) {
+                    throw new InvalidArgumentException("Cannot provide skill when upgrading {$upgradingTile->shortName()}");
+                }
+            }
+            else if ($skillSupplied === SkillType::NONE) {
+                throw new InvalidArgumentException("Must provide skill when upgrading {$upgradingTile->shortName()}");
+            }
+            else {
+                $skill = $village->skills()->takeOneOfType($skillSupplied);
+                if ($skill === null) {
+                    throw new InvalidArgumentException("No appropriate skill {$skillSupplied->value} in village");
+                }
+                $this->allData()->skillPile->add($skill);
+            }
+
+            $resCost = $upgradingTile->type->upgradeResourceCost();
+            $n1 = count($resCost);
+            $n2 = count($upgrade->resourceTypes);
+            if ($n1 !== $n2) {
+                throw new InvalidArgumentException("Expected {$n1} resources but got {$n2} when upgrading {$upgradingTile->shortName()}");
+            }
+
+            $consumed = ResourceSet::of();
+            foreach ($upgrade->resourcesSortedWithGoldLast() as $resourceType) {
+                if (!$resourceType->isConcrete()) {
+                    throw new InvalidArgumentException("Must supply concrete resources as upgrade payments");
+                }
+                $i = $hasBoat3a ? 0 : array_search($resourceType, $resCost);
+                if ($i === false) {
+                    $i = array_search(ResourceType::ANY, $resCost);
+                }
+                if ($i === false) {
+                    if ($resourceType === ResourceType::GOLD) {
+                        $i = 0;
+                    }
+                }
+                if ($i === false) {
+                    throw new InvalidArgumentException("Supplied resource {$resourceType->value} for upgrade but not part of cost");
+                }
+                array_splice($resCost, $i, 1);
+                $res = $upgradingTile->resources()->take($resourceType);
+                if ($res->isEmpty()) {
+                    throw new InvalidArgumentException("No appropriate resource {$resourceType->value} on tile {$upgradingTile->shortName()} to upgrade");
+                }
+                // NOTE: there is only one since we took just one
+                $consumed->addAll($res);
+            }
+            $this->allData()->resourceStock->addAll($consumed);
+            $upgradingTile->upgrade();
+
+            return new UpgradedTile($upgradingTile, $upgrade->resourceTypes, $skillSupplied);
+     }
+
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<WorkerColor> $fromStock
@@ -565,83 +646,9 @@ class Model {
             throw new InvalidArgumentException("upgrades {$n} larger than {$rewardType->upgrades()} provided by tile {$activatedTile->shortName()}");
         }
 
-        $movedResources = [];
-        foreach ($resource_moves as $move) {
-            if (!$move->resourceType->isConcrete()) {
-                throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
-            }
-            $fromTile = $village->tileById($move->from_tile_id);
-            $toTile = $village->tileById($move->to_tile_id);
-            if (!$village->areConnected($fromTile->rowcol, $toTile->rowcol)) {
-                throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
-            }
-            $res = $fromTile->resources()->take($move->resourceType);
-            if ($res->isEmpty()) {
-                throw new InvalidArgumentException("No resource of type {$move->resourceType->value} to move from tile {$fromTile->shortName()}");
-            }
-            $toTile->resources()->addAll($res);
-            // NOTE: capture tile types here in case the source and/or destination tile gets upgraded
-            $movedResources[] = new MovedResource($move->resourceType, $fromTile->tile_id, $fromTile->type, $toTile->tile_id, $toTile->type);
-        }
+        $movedResources = array_map(fn (ResourceMove $move) => $this->processResourceMove($village, $move), $resource_moves);
 
-        $upgradedTiles = [];
-
-        foreach ($tile_upgrades as $upgrade) {
-            $upgradingTile = $village->tileById($upgrade->tile_id);
-            if (!$upgradingTile->type->isUpgradable()) {
-                throw new InvalidArgumentException("tile {$upgradingTile->shortName()} is not upgradeable");
-            }
-
-            $skillCost = $upgradingTile->type->upgradeSkillCost();
-            $skillSupplied = $upgrade->skill ?? SkillType::NONE;
-            if ($skillCost === SkillType::NONE) {
-                if ($upgrade->skill !== SkillType::NONE) {
-                    throw new InvalidArgumentException("Cannot provide skill when upgrading {$upgradingTile->shortName()}");
-                }
-            }
-            else if ($skillSupplied === SkillType::NONE) {
-                throw new InvalidArgumentException("Must provide skill when upgrading {$upgradingTile->shortName()}");
-            }
-            else {
-                $skill = $village->skills()->takeOneOfType($skillSupplied);
-                if ($skill === null) {
-                    throw new InvalidArgumentException("No appropriate skill {$skillSupplied->value} in village");
-                }
-                $this->allData()->skillPile->add($skill);
-            }
-
-            $resCost = $upgradingTile->type->upgradeResourceCost();
-            $n1 = count($resCost);
-            $n2 = count($upgrade->resourceTypes);
-            if ($n1 !== $n2) {
-                throw new InvalidArgumentException("Expected {$n1} resources but got {$n2} when upgrading {$upgradingTile->shortName()}");
-            }
-            // FIXME: handle gold as a wildcard resource
-            // FIXME: handle boat3a
-            $resources = ResourceSet::of();
-            foreach ($upgrade->resourceTypes as $resourceType) {
-                if (!$resourceType->isConcrete()) {
-                    throw new InvalidArgumentException("Must supply concrete resources as upgrade payments");
-                }
-                $i = $hasBoat3a ? 0 : array_search($resourceType, $resCost);
-                if ($i === false) {
-                    $i = array_search(ResourceType::ANY, $resCost);
-                }
-                if ($i === false) {
-                    throw new InvalidArgumentException("Supplied resource {$resourceType->value} for upgrade but not part of cost");
-                }
-                array_splice($resCost, $i, 1);
-                $res = $upgradingTile->resources()->take($resourceType);
-                if ($res->isEmpty()) {
-                    throw new InvalidArgumentException("No appropriate resource {$resourceType->value} on tile {$upgradingTile->shortName()} to upgrade");
-                }
-                $resources->addAll($res);
-            }
-            $this->allData()->resourceStock->addAll($resources);
-            $upgradingTile->upgrade();
-
-            $upgradedTiles[] = new UpgradedTile($upgradingTile, $upgrade->resourceTypes, $skillSupplied);
-        }
+        $upgradedTiles = array_map(fn (TileUpgrade $upgrade) => $this->processUpgrade($village, $upgrade, $hasBoat3a), $tile_upgrades);
 
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
