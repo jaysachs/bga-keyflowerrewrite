@@ -36,4 +36,15 @@ class UpgradedTile {
         public readonly array $resourceTypes,
         public readonly SkillType $skill
     ) { }
+
+    /** @return array<string,mixed> */
+    public function marshal(): array {
+        return [
+            'tile_id' => $this->tile->tile_id,
+            'payment' => [
+                'resources' => array_map(fn ($r) => $r->marshal(), $this->resourceTypes),
+                'skill' => $this->skill->marshal(),
+            ]
+        ];
+    }
 }

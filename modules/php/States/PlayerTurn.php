@@ -237,13 +237,7 @@ class PlayerTurn extends AbstractState {
         }
         $this->notify->all('tilesUpgraded', '', [
             'player_id' => $active_player_id,
-            'upgrades' => array_map(fn ($up) => [
-                'tile_id' => $up->tile->tile_id,
-                'payment' => [
-                    'resources' => array_map(fn ($r) => $r->marshal(), $up->resourceTypes),
-                    'skill' => $up->skill->marshal(),
-                ]
-            ], $upgradeResult->upgradedTiles),
+            'upgrades' => array_map(fn ($up) => $up->marshal(), $upgradeResult->upgradedTiles),
         ]);
         return NextPlayer::class;
     }

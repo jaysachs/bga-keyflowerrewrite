@@ -205,7 +205,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
         if (left && !await askToConfirm(this.bga.gameui.format_string(_('${left} left'), { left }), _('Confirm anyway?'))) { return; }
         this.sent = true;
         try {
-            await this.bga.actions.performAction('actActivateUpgrade', { ...this.args.activate_args, moves: JSON.stringify(this.plan.steps()), upgrades: JSON.stringify(this.plan.upgrades) });
+            await this.bga.actions.performAction('actActivateUpgrade', { ...this.args.activate_args, resource_moves: JSON.stringify(this.plan.steps()), tile_upgrades: JSON.stringify(this.plan.upgrades) });
             this.focusUsedTile({ preventScroll: true });
         } catch (e) {
             this.sent = false;
