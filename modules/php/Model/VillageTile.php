@@ -44,7 +44,7 @@ class VillageTile {
     }
 
     public function shortName(): string {
-        return "{$this->tile_id}:{$this->type->value}";
+        return "{$this->tile_id}:{$this->type->value}@{$this->rowcol}/{$this->orientation->value}";
     }
 
     public function upgrade(): void {

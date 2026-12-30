@@ -568,7 +568,7 @@ class Model {
                 throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
             }
             $fromTile = $village->tileById($move->from_tile_id);
-            $toTile = $village->tileById($move->from_tile_id);
+            $toTile = $village->tileById($move->to_tile_id);
             if (!$village->areConnected($fromTile->rowcol, $toTile->rowcol)) {
                 throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
             }
@@ -586,18 +586,19 @@ class Model {
             }
 
             $skillCost = $upgradingTile->type->upgradeSkillCost();
+            $skillSupplied = $upgrade->skill ?? SkillType::NONE;
             if ($skillCost === SkillType::NONE) {
                 if ($upgrade->skill !== SkillType::NONE) {
                     throw new InvalidArgumentException("Cannot provide skill when upgrading {$upgradingTile->shortName()}");
                 }
             }
-            else if ($upgrade->skill !== SkillType::NONE) {
+            else if ($skillSupplied === SkillType::NONE) {
                 throw new InvalidArgumentException("Must provide skill when upgrading {$upgradingTile->shortName()}");
             }
             else {
-                $skill = $village->skills()->takeOneOfType($upgrade->skill);
+                $skill = $village->skills()->takeOneOfType($skillSupplied);
                 if ($skill === null) {
-                    throw new InvalidArgumentException("No appropriate skill {$upgrade->skill->value} in village");
+                    throw new InvalidArgumentException("No appropriate skill {$skillSupplied->value} in village");
                 }
                 $this->allData()->skillPile->add($skill);
             }
@@ -608,6 +609,8 @@ class Model {
             if ($n1 !== $n2) {
                 throw new InvalidArgumentException("Expected {$n1} resources but got {$n2} when upgrading {$upgradingTile->shortName()}");
             }
+            // FIXME: handle gold as a wildcard resource
+            // FIXME: handle boat3a
             $resources = ResourceSet::of();
             foreach ($upgrade->resourceTypes as $resourceType) {
                 if (!$resourceType->isConcrete()) {

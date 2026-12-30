@@ -230,6 +230,7 @@ class Village {
             if ($destRc === RowCol::neighbor($fromRc, $dir)) {
                 $fromTile = $this->tiles[$fromRc];
                 $destTile = $this->tiles[$destRc];
+                return $this->isReachable($fromTile, $destTile, $dir);
             }
         }
         return false;
