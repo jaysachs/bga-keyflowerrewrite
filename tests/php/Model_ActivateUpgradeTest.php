@@ -169,4 +169,20 @@ final class Model_ActivateUpgradeTest extends ModelTestBase {
         $this->assertEquals(TileType::INN_U, $this->model->village()->tileById(50)->type);
     }
 
+    public function testActivateUpgrade_noMoves_upgrade_boat3a_succeeds(): void {
+        $tile = new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->addBoat3aToVillage();
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD , ResourceType::WOOD, ResourceType::WOOD], SkillType::NONE)]);
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(TileType::ALEHOUSE_U, $this->model->village()->tileById(50)->type);
+    }
+
+
 }

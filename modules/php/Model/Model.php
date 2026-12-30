@@ -544,6 +544,8 @@ class Model {
         array $resource_moves,
         array $tile_upgrades): UpgradeResult {
 
+        $village = $this->village();
+        $hasBoat3a = $village->hasTileType(TileType::BOAT3A);
         $assembled = $this->assembleActivation($tile_id, $moved_bid_ids, $fromStock);
         $activatedTile = $assembled["tile"];
         $rewardType = $activatedTile->type->activationReward();
@@ -562,7 +564,6 @@ class Model {
         if (count($tile_upgrades) > $rewardType->upgrades()) {
             throw new InvalidArgumentException("upgrades {$n} larger than {$rewardType->upgrades()} provided by tile {$activatedTile->shortName()}");
         }
-        $village = $this->village();
         foreach ($resource_moves as $move) {
             if (!$move->resourceType->isConcrete()) {
                 throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
@@ -616,7 +617,7 @@ class Model {
                 if (!$resourceType->isConcrete()) {
                     throw new InvalidArgumentException("Must supply concrete resources as upgrade payments");
                 }
-                $i = array_search($resourceType, $resCost);
+                $i = $hasBoat3a ? 0 : array_search($resourceType, $resCost);
                 if ($i === false) {
                     $i = array_search(ResourceType::ANY, $resCost);
                 }

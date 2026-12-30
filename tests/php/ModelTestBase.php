@@ -68,7 +68,11 @@ abstract class ModelTestBase extends TestBase {
     }
 
     protected function addBoat4bToVillage(): void {
-        $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::of(52,50), Direction::NORTH));
+        $this->model->village()->placeTile(new VillageTile(10000, TileType::BOAT4B, RowCol::of(52,50), Direction::NORTH));
+    }
+
+    protected function addBoat3aToVillage(): void {
+        $this->model->village()->placeTile(new VillageTile(10001, TileType::BOAT3A, RowCol::of(52,50), Direction::NORTH));
     }
 
     /** @param array<int,WorkerGroup> $bids */
