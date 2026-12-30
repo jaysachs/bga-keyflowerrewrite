@@ -35,4 +35,13 @@ class MovedResource {
         public readonly int $to_tile_id,
         public readonly TileType $to_tile_type,
     ) { }
+
+    /** @return array<string,mixed> */
+    public function marshal(): array {
+        return [
+            'from_tile_id' => $this->from_tile_id,
+            'to_tile_id' => $this->to_tile_id,
+            'resource' => $this->resourceType->marshal()
+        ];
+    }
 }

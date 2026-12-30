@@ -209,6 +209,8 @@ class PlayerTurn extends AbstractState {
             // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
             'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $upgradeResult->movedBids),
         ]);
+
+
         // TODO?: should this be a single notification?
         foreach ($upgradeResult->movedResources as $movedResource) {
             $this->notify->all('resourceMoved', clienttranslate('${player_name} moved resource ${resource} from ${from_tiletype} to ${to_tiletype}'), [
@@ -220,6 +222,10 @@ class PlayerTurn extends AbstractState {
                 'to_tiletype' => $model->village()->tileById($movedResource->to_tile_id)->type->marshal(),
             ]);
         }
+        $this->notify->all('resourcesMoved', '', [
+                'player_id' => $active_player_id,
+                'moves' => array_map(fn ($mr) => $mr->marshal(), $upgradeResult->movedResources),
+            ]);
         foreach ($upgradeResult->upgradedTiles as $upgradedTile) {
             // TODO?: include payment in message?
             $this->notify->all('tileUpgraded', clienttranslate('${player_name} upgraded tile ${tiletype}'), [
@@ -229,6 +235,16 @@ class PlayerTurn extends AbstractState {
                 'skill' => $upgradedTile->skill->marshal(),
             ]);
         }
+        $this->notify->all('tilesUpgraded', '', [
+            'player_id' => $active_player_id,
+            'upgrades' => array_map(fn ($up) => [
+                'tile_id' => $up->tile->tile_id,
+                'payment' => [
+                    'resources' => array_map(fn ($r) => $r->marshal(), $up->resourceTypes),
+                    'skill' => $up->skill->marshal(),
+                ]
+            ], $upgradeResult->upgradedTiles),
+        ]);
         return NextPlayer::class;
     }
 
