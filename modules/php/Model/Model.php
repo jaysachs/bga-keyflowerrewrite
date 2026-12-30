@@ -564,6 +564,8 @@ class Model {
         if (count($tile_upgrades) > $rewardType->upgrades()) {
             throw new InvalidArgumentException("upgrades {$n} larger than {$rewardType->upgrades()} provided by tile {$activatedTile->shortName()}");
         }
+
+        $movedResources = [];
         foreach ($resource_moves as $move) {
             if (!$move->resourceType->isConcrete()) {
                 throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
@@ -578,7 +580,11 @@ class Model {
                 throw new InvalidArgumentException("No resource of type {$move->resourceType->value} to move from tile {$fromTile->shortName()}");
             }
             $toTile->resources()->addAll($res);
+            // NOTE: capture tile types here in case the source and/or destination tile gets upgraded
+            $movedResources[] = new MovedResource($move->resourceType, $fromTile->tile_id, $fromTile->type, $toTile->tile_id, $toTile->type);
         }
+
+        $upgradedTiles = [];
 
         foreach ($tile_upgrades as $upgrade) {
             $upgradingTile = $village->tileById($upgrade->tile_id);
@@ -633,6 +639,8 @@ class Model {
             }
             $this->allData()->resourceStock->addAll($resources);
             $upgradingTile->upgrade();
+
+            $upgradedTiles[] = new UpgradedTile($upgradingTile, $upgrade->resourceTypes, $skillSupplied);
         }
 
         $this->allData()->playerPassCount = 0;
@@ -642,7 +650,9 @@ class Model {
             $activatedTile,
             $assembled["fullGroup"],
             $assembled["newlyAdded"],
-            $assembled["movedBids"]
+            $assembled["movedBids"],
+            $movedResources,
+            $upgradedTiles,
         );
     }
 

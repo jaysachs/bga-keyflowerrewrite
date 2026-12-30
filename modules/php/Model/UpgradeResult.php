@@ -31,11 +31,15 @@ class UpgradeResult {
     /**
      * @param VillageTile|MarketLot $activatedTile
      * @param list<MovedBid> $movedBids
+     * @param list<MovedResource> $movedResources
+     * @param list<UpgradedTile> $upgradedTiles
      */
     public function __construct(
         public readonly mixed $activatedTile,
         public readonly WorkerGroup $activatingWorkerGroup,
         public readonly WorkerGroup $fromStock,
         public readonly array $movedBids,
+        public readonly array $movedResources,
+        public readonly array $upgradedTiles
     ) {}
 }

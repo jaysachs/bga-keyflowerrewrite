@@ -183,8 +183,8 @@ class PlayerTurn extends AbstractState {
         int $tile_id,
         #[IntArrayParam()] ?array $moved_bid_ids,
         #[JsonParam()] array $from_stock,
-        #[JsonParam()] ?array $resource_moves = null, // {resource: ResourceType, from_tile_id:number, to_tile_id:number}[],
-        #[JsonParam()] ?array $tile_upgrades = null // {tile_id: number, resources: ResourceType[], skill: SkillType| null}[]
+        #[JsonParam()] ?array $resource_moves = null,
+        #[JsonParam()] ?array $tile_upgrades = null
     ): mixed {
 
         $resourceMoves = array_map(ResourceMove::fromJsonArray(...), $resource_moves ?? []);
@@ -208,12 +208,27 @@ class PlayerTurn extends AbstractState {
             'from_stock' => $upgradeResult->fromStock->marshal(),
             // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
             'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $upgradeResult->movedBids),
-            '_private' => [
-                // Active player gets full information
-                $active_player_id => [
-                ]
-            ]
         ]);
+        // TODO?: should this be a single notification?
+        foreach ($upgradeResult->movedResources as $movedResource) {
+            $this->notify->all('resourceMoved', clienttranslate('${player_name} moved resource ${resource} from ${from_tiletype} to ${to_tiletype}'), [
+                'player_id' => $active_player_id,
+                'resource' => $movedResource->resourceType->marshal(),
+                'from_tile_id' => $movedResource->from_tile_id,
+                'from_tiletype' => $model->village()->tileById($movedResource->from_tile_id)->type->marshal(),
+                'to_tile_id' => $movedResource->to_tile_id,
+                'to_tiletype' => $model->village()->tileById($movedResource->to_tile_id)->type->marshal(),
+            ]);
+        }
+        foreach ($upgradeResult->upgradedTiles as $upgradedTile) {
+            // TODO?: include payment in message?
+            $this->notify->all('tileUpgraded', clienttranslate('${player_name} upgraded tile ${tiletype}'), [
+                'player_id' => $active_player_id,
+                'tiletype' => $upgradedTile->tile->type->unflip(),
+                'resources' => array_map(fn ($r) => $r->marshal(), $upgradedTile->resourceTypes),
+                'skill' => $upgradedTile->skill->marshal(),
+            ]);
+        }
         return NextPlayer::class;
     }
 
