@@ -620,12 +620,14 @@ class Model {
                 if ($i === false) {
                     throw new InvalidArgumentException("Supplied resource {$resourceType->value} for upgrade but not part of cost");
                 }
+                array_splice($resCost, $i, 1);
                 $res = $upgradingTile->resources()->take($resourceType);
                 if ($res->isEmpty()) {
                     throw new InvalidArgumentException("No appropriate resource {$resourceType->value} on tile {$upgradingTile->shortName()} to upgrade");
                 }
                 $resources->addAll($res);
             }
+            $this->allData()->resourceStock->addAll($resources);
             $upgradingTile->upgrade();
         }
 
