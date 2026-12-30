@@ -149,15 +149,6 @@ class Village {
         return $this->hasStartPlayer;
     }
 
-    public function hasTileId(int $tile_id): ?VillageTile {
-        foreach ($this->tiles as $vtile) {
-            if ($vtile->tile_id == $tile_id) {
-                return $vtile;
-            }
-        }
-        return null;
-    }
-
     public function maybeTileById(int $tile_id): ?VillageTile {
         foreach ($this->tiles as $vtile) {
             if ($vtile->tile_id == $tile_id) {
