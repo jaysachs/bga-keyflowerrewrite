@@ -566,6 +566,9 @@ class Model {
         else if ($skillSupplied === SkillType::NONE) {
             throw new InvalidArgumentException("Must provide skill when upgrading {$upgradingTile->shortName()}");
         }
+        else if (!$skillSupplied->satisfies($skillCost)) {
+            throw new InvalidArgumentException("Must provide skill {$skillCost->value} not {$skillSupplied->value} when upgrading {$upgradingTile->shortName()}");
+        }
         else {
             $skill = $village->skills()->takeOneOfType($skillSupplied);
             if ($skill === null) {

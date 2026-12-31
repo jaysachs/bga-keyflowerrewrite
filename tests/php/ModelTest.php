@@ -34,6 +34,7 @@ final class ModelTest extends TestBase {
     private int $lastWorkerId = 1000;
     private int $lastLotId = 3000;
     private int $lastResourceId = 4000;
+    private int $lastSkillId = 5000;
 
     private Model $model;
     private InMemoryStore $ps;
@@ -57,6 +58,10 @@ final class ModelTest extends TestBase {
 
     private function makeResource(ResourceType $type): Resource {
         return new Resource($this->lastResourceId++, $type);
+    }
+
+    private function makeSkill(SkillType $type): Skill {
+        return new Skill($this->lastSkillId++, $type);
     }
 
     private function makeWorker(WorkerColor $color): Worker {
@@ -720,6 +725,43 @@ final class ModelTest extends TestBase {
                  [new TileUpgrade(50, [ ResourceType::WOOD , ResourceType::STONE, ResourceType::IRON], SkillType::NONE)]);
         $this->assertEquals(0, $tile->resources()->size());
         $this->assertEquals(TileType::ALEHOUSE_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_nonmatchingSkill_fails(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->skills()->add($this->makeSkill(SkillType::SAW));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn () =>
+            $this->model->activateUpgrade(
+                 $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade($tile->tile_id, [], SkillType::SAW)]
+            )
+        );
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_matchingSkill_succeeds(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->skills()->add($this->makeSkill(SkillType::ANVIL));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [], SkillType::ANVIL)]);
+        $this->assertEquals(0, $this->model->village()->skills()->size());
+        $this->assertEquals(TileType::KEYMINE_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_nomatchingSkill_fails(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn () =>
+            $this->model->activateUpgrade(
+                 $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade($tile->tile_id, [], SkillType::ANVIL)]
+            )
+        );
     }
 
     public function testActivateUpgrade_noMoves_upgrade_skill_and_workers_succeeds(): void {
