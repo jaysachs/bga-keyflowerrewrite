@@ -35,7 +35,7 @@ export function accessibleDialog(dialog: PopinDialog, id: string): void {
 }
 
 /** What's on a tile now, for its card: its uses this season, its resources, and a boat's passengers and cargo. */
-export interface TileState {
+export interface TileContents {
     uses?: Activations;
     resources?: [ResourceType, number][];
     passengers?: WorkerColor[] | undefined;
@@ -64,8 +64,8 @@ export class TileRulesComponent {
     /** The tile last clicked: its card stays away until the mouse rests on another, as you're acting on it. */
     private clicked: Element | string | null = null;
 
-    /** `state` says what's on a tile now, by its id. */
-    public constructor(private bga: Bga, private translations: TranslationComponent, private words: WordsComponent, private state: (tileId: number) => TileState) {}
+    /** `contents` says what's on a tile now, by its id. */
+    public constructor(private bga: Bga, private translations: TranslationComponent, private words: WordsComponent, private contents: (tileId: number) => TileContents) {}
 
     /** The rules as a list, in the order the tile reads: what it does, upgrade, scoring, notes. */
     public list(tiletype: TileType): HTMLElement {
@@ -78,8 +78,8 @@ export class TileRulesComponent {
      * What's on the tile now, one line each: how it's been used this season, what the next use takes, and
      * its resources, or a boat's workers and skills. Each in words too. Undefined when there's nothing to say.
      */
-    private stateList(tileId: number | undefined): HTMLElement | undefined {
-        const s = tileId ? this.state(tileId) : {};
+    private renderedContents(tileId: number | undefined): HTMLElement | undefined {
+        const s = tileId ? this.contents(tileId) : {};
         const line = (label: string, ...value: Child[]) => Html.li({}, Html.span({ classes: 'kf_state_label', text: label }), Html.span({ classes: 'kf_sr_only', text: ': ' }), Html.span({ classes: 'kf_state_value' }, ...value));
         const lines: HTMLElement[] = [];
         if (s.uses?.length) {
@@ -135,7 +135,7 @@ export class TileRulesComponent {
     private showCard(tile: HTMLElement): void {
         const type = tile.dataset['kfTile']!;
         const card = this.card = Html.div({ classes: 'kf_tile_card', attrs: { 'aria-hidden': 'true' } },
-            Html.h3({ text: this.translations.tileName(type) }), this.list(type), this.stateList(tileIdOf(tile)));
+            Html.h3({ text: this.translations.tileName(type) }), this.list(type), this.renderedContents(tileIdOf(tile)));
         document.body.append(card);
         // Beside the tile, on the side with more room, and within the window
         const at = tile.getBoundingClientRect(), box = card.getBoundingClientRect(), gap = 10;
@@ -161,7 +161,7 @@ export class TileRulesComponent {
         const name = this.translations.tileName(tiletype);
         const content = Html.div({ classes: 'kf_rules_dialog' },
             Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': tiletype, 'aria-hidden': 'true' } }),
-            Html.div({}, this.list(tiletype), this.stateList(tileId)));
+            Html.div({}, this.list(tiletype), this.renderedContents(tileId)));
         this.dialog?.destroy();
         this.dialog = new ebg.popindialog();
         this.dialog.create('kf_rules_dialog');

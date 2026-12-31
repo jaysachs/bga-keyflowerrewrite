@@ -11,7 +11,7 @@
 import { DockComponent } from "./components/dock";
 import { MarketComponent } from "./components/market";
 import { PanelsComponent } from "./components/panels";
-import { tileIdOf, TileRulesComponent, TileState } from "./components/tilerules";
+import { tileIdOf, TileRulesComponent, TileContents } from "./components/tilerules";
 import { TranslationComponent } from "./components/translation";
 import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
@@ -56,7 +56,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.marketComponent = new MarketComponent(bga, this.translationComponent, this.moreAnimations);
         this.dockComponent = new DockComponent(bga, this.translationComponent);
         this.villageComponent = new VillageComponent(bga, this.translationComponent, this.moreAnimations);
-        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileState(id));
+        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id));
         this.panelsComponent = new PanelsComponent(bga, this.translationComponent, this.tooltipManager, this.tileRulesComponent);
     }
 
@@ -140,7 +140,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     }
 
     /** What's on a tile now, for its card: a boat's workers and skills, or a market or village tile's uses and resources. */
-    private tileState(id: number): TileState {
+    private tileContents(id: number): TileContents {
         const me = playingPlayerId(this.bga), boat = this.dockComponent.boat(id);
         return {
             passengers: boat?.passengers,
