@@ -3,10 +3,15 @@ import { Child, Html } from "../libs/html";
 import { TextFormatter } from "../libs/textformatter";
 import { TranslationComponent } from "./translation";
 
-const COLORS: string[] = ['red', 'yellow', 'blue', 'green'] satisfies WorkerColor[];
+export const COLORS: string[] = ['red', 'yellow', 'blue', 'green'] satisfies WorkerColor[];
 const SEASONS: string[] = ['spring', 'summer', 'fall', 'winter'] satisfies Season[];
 const RESOURCES: string[] = ['iron', 'stone', 'wood', 'gold'] satisfies ResourceType[];
-const SKILLS: string[] = ['anvil', 'pickaxe', 'saw'] satisfies SkillType[];
+export const SKILLS: string[] = ['anvil', 'pickaxe', 'saw'] satisfies SkillType[];
+
+/** How many there are of each, in the game's order, without the ones there are none of: [['red', 1], ['blue', 2]]. */
+export function countsOf<T extends string>(things: T[], order: string[]): [T, number][] {
+    return (order as T[]).map((o): [T, number] => [o, things.filter(t => t == o).length]).filter(([, n]) => n > 0);
+}
 
 /** A piece of a text with `${name}`s: plain text, or a name with the punctuation right after it. */
 export type TextPart = { text: string } | { name: string, punct: string };
@@ -61,6 +66,21 @@ export class WordsComponent {
             Html.span({ classes: ['kf_icon', 'kf_worker'], attrs: { 'data-kf-color': color, 'aria-hidden': 'true' } }));
     }
 
+    /**
+     * Workers by color, as HTML: "1 red, 2 blue", each with its meeple (a list, not a sentence, so there's no
+     * "and" to translate); "2 workers" when their colors aren't yours to know.
+     */
+    public workers(workers: (WorkerColor | 'any')[]): string {
+        const hidden = workers.filter(w => w == 'any').length;
+        const counts = countsOf(workers.filter(w => w != 'any'), COLORS)
+            .map(([c, n]) => Html.span({ classes: 'kf_nowrap' }, `${n} `, this.color(c)));
+        if (hidden) {
+            counts.push(Html.span({ classes: 'kf_nowrap' }, this.withIcon([], hidden == 1 ? _('1 worker') : _('${n} workers').replace('${n}', String(hidden)),
+                Html.span({ classes: ['kf_icon', 'kf_worker'], attrs: { 'data-kf-color': 'any', 'aria-hidden': 'true' } }))));
+        }
+        return counts.map(el => el.outerHTML).join(', ');
+    }
+
     /** A season: its icon (Daniel's drawings), then "Spring". */
     public season(season: Season): HTMLElement {
         return Html.span({ classes: ['kf_with_icon', 'kf_season'] },
@@ -78,6 +98,18 @@ export class WordsComponent {
     public tool(skill: SkillType): HTMLElement {
         return this.withIcon([], this.translations.skill(skill),
             Html.span({ classes: ['kf_icon', 'kf_icon_tool'], attrs: { 'data-kf-kind': skill, 'aria-hidden': 'true' } }));
+    }
+
+    /** Skills as a number and their icon, "1" and the saw: their shapes tell them apart, so the word is only for screen readers. */
+    public skillCount(n: number, skill: SkillType): HTMLElement {
+        return Html.span({ classes: 'kf_with_icon' }, `${n} `, Html.span({ classes: 'kf_sr_only', text: this.translations.skill(skill) }),
+            Html.span({ classes: ['kf_icon', 'kf_icon_tool'], attrs: { 'data-kf-kind': skill, 'aria-hidden': 'true' } }));
+    }
+
+    /** Workers of any color: the white meeple printed on the tiles, and the words for screen readers. */
+    public anyWorkers(): HTMLElement {
+        return Html.span({ classes: 'kf_with_icon' }, Html.span({ classes: 'kf_sr_only', text: _('workers, any colors') }),
+            Html.span({ classes: ['kf_icon', 'kf_worker'], attrs: { 'data-kf-color': 'any', 'aria-hidden': 'true' } }));
     }
 
     /** "point" or "points", then the points icon. */
