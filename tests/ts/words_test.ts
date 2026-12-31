@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { splitNames } from '../../src/components/words'
+import { countsOf, splitNames } from '../../src/components/words'
+
+describe('countsOf tests', () => {
+  it('counts each in the given order, without the ones there are none of', () => {
+    assert.deepEqual(countsOf(['blue', 'red', 'blue'], ['red', 'yellow', 'blue']), [['red', 1], ['blue', 2]]);
+    assert.deepEqual(countsOf([], ['red']), []);
+  })
+})
 
 describe('splitNames tests', () => {
   it('leaves text without names as it is', () => {

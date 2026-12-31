@@ -370,7 +370,7 @@ export class VillageComponent extends BaseComponent<any> {
         const upgraded = this.upgradeView?.plan.isUpgraded(tile.tile_id);
         const name = this.translations.tileLabel(upgraded ? upgradedType(tile.tiletype) : tile.tiletype);
         return this.translations.spoken(this.upgradeActionDescription(tile), upgraded ? _('${tile}, not confirmed').replace('${tile}', name) : name,
-            activationSummary(tile.activations), this.resourceText(tile.tile_id),
+            activationSummary(tile.activations, c => this.translations.color(c)), this.resourceText(tile.tile_id),
             this.sides.get(tile.tile_id) ?? '', this.selectable.has(tile.tile_id) ? '' : this.translations.opensRules());
     }
 
@@ -385,7 +385,7 @@ export class VillageComponent extends BaseComponent<any> {
     }
 
     /** How many of each kind are on a tile, with this turn's moves and upgrades while you make them. */
-    private resourceCountsOnTile(tileId: number): [ResourceType, number][] {
+    public resourceCountsOnTile(tileId: number): [ResourceType, number][] {
         const now: ResourceCounts | undefined = this.upgradeView && this.village(this.upgradeView.player_id).tiles.some(t => t.tile_id == tileId) ? this.upgradeView.plan.now(tileId) : undefined;
         return now ? RESOURCE_ORDER.map(r => [r, now[r] ?? 0] as [ResourceType, number]).filter(([, n]) => n > 0) : resourceCounts(this.tile(tileId)?.resources);
     }
@@ -522,8 +522,7 @@ export class VillageComponent extends BaseComponent<any> {
         const strip = Html.div({ id: `kf_won_${village.player_id}`, classes: ['kf_won', pv ? 'kf_won_placing' : ''], attrs: { role: 'group', 'aria-label': _('Won this season') } },
             Html.span({ classes: 'kf_won_label', text: _('Won this season') }),
             ...won.map((t: StockTile) => pv ? this.wonButton(t as WonTilePlacement, pv) : Html.div({ id: `kf_won_tile_${t.tile_id}`, classes: 'kf_tile',
-                attrs: { 'data-kf-tile': t.tiletype, role: 'img', 'aria-label': this.translations.tileName(t.tiletype) },
-                title: this.translations.tileName(t.tiletype) })));
+                attrs: { 'data-kf-tile': t.tiletype, role: 'img', 'aria-label': this.translations.tileName(t.tiletype) } })));
         strip.hidden = won.length == 0;
         return strip;
     }
@@ -532,8 +531,7 @@ export class VillageComponent extends BaseComponent<any> {
     private wonButton(wtp: WonTilePlacement, pv: PlacementView): HTMLElement {
         const chosen = pv.selected == wtp.tile_id;
         const b = Html.button({ id: `kf_won_tile_${wtp.tile_id}`, classes: ['kf_won_pick', 'kf_selectable'],
-                attrs: { type: 'button', 'aria-label': this.wonLabel(wtp.tiletype, chosen) },
-                title: this.translations.tileName(wtp.tiletype) },
+                attrs: { type: 'button', 'aria-label': this.wonLabel(wtp.tiletype, chosen) } },
             Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': wtp.tiletype, 'aria-hidden': 'true' } }),
             hexMark(chosen));
         b.addEventListener('click', e => {
@@ -564,7 +562,7 @@ export class VillageComponent extends BaseComponent<any> {
         const chosen = pv.selected == wtp.tile_id;
         const pos = [`--kf-row: ${at.row}`, `--kf-col: ${at.col}`];
         const el = Html.div({ id: `kf_tile_${wtp.tile_id}`, classes: ['kf_tile', 'kf_placed', 'kf_selectable'],
-            attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
+            attrs: { 'data-kf-tile': wtp.tiletype, 'data-kf-tile-id': wtp.tile_id, 'data-kf-rowcol': String(wtp.rowcol), 'data-kf-orientation': String(wtp.orientation ?? 1) },
             style: pos, title: name });
         Object.entries({ role: 'button', tabindex: '0',
             'aria-label': this.translations.spoken(_('${tile}, placed, not confirmed').replace('${tile}', this.translations.tileLabel(wtp.tiletype)), chosen ? this.translations.chosen() : '', sides) }).forEach(([k, v]) => el.setAttribute(k, v));
@@ -648,6 +646,18 @@ export class VillageComponent extends BaseComponent<any> {
         return document.getElementById(`kf_uses_${tileId}`) ?? undefined;
     }
 
+    /**
+     * Where the first `n` workers printed on a boat in a village are now, however the tile is turned, for the
+     * workers it gives to fly from. Measured with empty elements that the CSS places, as on the dock's boats.
+     */
+    public passengerRects(tileId: number, n: number): DOMRect[] {
+        const spots = Array.from({ length: n }, () => Html.span({ classes: 'kf_boat_passenger' }));
+        document.getElementById(`kf_tile_${tileId}`)?.append(...spots);
+        const rects = spots.map(s => s.getBoundingClientRect());
+        spots.forEach(s => s.remove());
+        return rects;
+    }
+
     /** The workers used on a village tile this season, all uses together. */
     public usedWorkers(tileId: number): WorkerColor[] {
         return (this.tile(tileId)?.activations ?? []).flat();
@@ -662,9 +672,19 @@ export class VillageComponent extends BaseComponent<any> {
         if (tile && el) { el.setAttribute('aria-label', this.tileLabel(tile)); }
     }
 
+    /** Whether a player's village has a tile of this type (a boat, for what it lets them do). */
+    public hasTile(playerId: number, tiletype: string): boolean {
+        return this.village(playerId).tiles.some(t => t.tiletype == tiletype);
+    }
+
     /** The village tile with this id, in anyone's village. */
     public tile(tileId: number): VillageTile | undefined {
         return Object.values(this.bga.gameui.gamedatas.villages).flatMap(v => v.tiles).find(t => t.tile_id == tileId);
+    }
+
+    /** A tile's name, for a message about it. */
+    public tileName(tile: VillageTile): string {
+        return this.translations.tileName(tile.tiletype);
     }
 
     /** Adds a use of a village tile (tileActivated): its workers as a new row over the tile. */
@@ -698,11 +718,11 @@ export class VillageComponent extends BaseComponent<any> {
             classes: 'kf_tile',
             attrs: {
                 'data-kf-tile': tile.tiletype,
+                'data-kf-tile-id': tile.tile_id,
                 'data-kf-rowcol': String(tile.rowcol),
                 'data-kf-orientation': String(tile.orientation),
             },
             style: [`--kf-row: ${row}`, `--kf-col: ${col}`],
-            title: this.translations.tileName(tile.tiletype),
         });
         // A button from the start: until it can be chosen, a tap shows its rules (keyflower.ts)
         Object.entries({ role: 'button', tabindex: '0', 'aria-label': this.tileLabel(tile) })

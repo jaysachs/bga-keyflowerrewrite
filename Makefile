@@ -16,7 +16,7 @@ PHPSTAN_LEVEL=10
 build: $(JS) $(STATS)
 
 $(JS): src/*.ts src/**/*.ts tsconfig.json bga-framework.d.ts
-	npm run build:ts
+	NO_COLOR=true npm run build:ts
 
 #$(STATS): $(GENSTATS) stats.json Makefile
 #	php $(GENSTATS) $(GAME)  > $(STATS)

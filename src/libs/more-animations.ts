@@ -128,9 +128,10 @@ export class MoreAnimations {
      * Flies small pieces, one just after the other, each from its `from` to its `to` (center to center), then
      * removes them: the caller draws what they become. They fly in front of the page, so a box that scrolls
      * doesn't cut them off. `transientCssClass` is on each piece while it flies, e.g. for its size.
+     * They stay where they start for `hold` milliseconds first, so you see where they come from.
      * Resolves at once when animations are off.
      */
-    async flyPieces(pieces: FlyingPiece[], transientCssClass: string): Promise<void> {
+    async flyPieces(pieces: FlyingPiece[], transientCssClass: string, hold = 0): Promise<void> {
         if (!this.animationsActive()) {
             return;
         }
@@ -147,10 +148,15 @@ export class MoreAnimations {
                 { translate: '0 0', scale: '1.3' },
                 // It lands at the size it has there; a larger place (a player's avatar) doesn't make it grow
                 { translate: `${dx}px ${dy}px`, scale: String(Math.min(1, to.width / size)) },
-            ], { duration: Math.min(900, 400 + Math.hypot(dx, dy) * 0.6), delay: i * 100, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
+            ], { duration: Math.min(900, 400 + Math.hypot(dx, dy) * 0.6), delay: hold + i * 100, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
             await move.finished.catch(() => { /* cancelled: nothing to wait for */ });
             el.remove();
         }));
+    }
+
+    /** Keeps a message up long enough to read. Also with reduced motion, as it isn't movement; not in replays or fast mode. */
+    async timeToRead(millis: number): Promise<void> {
+        if (this.animationManager.animationsActive()) { await new Promise(done => setTimeout(done, millis)); }
     }
 
     async wait(millis: number): Promise<any> {
