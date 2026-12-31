@@ -449,7 +449,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.bga.statusBar.setTitle(use ? _('Use ${tile}') : _('Bid on ${tile}'), { tile: name });
         document.getElementById('page-title')?.classList.add('kf_picking');
         // The tile's rules, one tap away while choosing (as in the mockup, beside the title)
-        document.getElementById('pagemaintitletext')?.append(' ', this.tileRules.button(type));
+        document.getElementById('pagemaintitletext')?.append(' ', this.tileRules.button(type, p.tileId));
         // Every tap redraws the picker; keyboard focus returns to the button that had it.
         const focused = (document.activeElement as HTMLElement | null)?.dataset['kfKey'];
         this.bga.statusBar.removeActionButtons();

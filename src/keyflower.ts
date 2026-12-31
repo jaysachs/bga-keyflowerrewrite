@@ -11,7 +11,7 @@
 import { DockComponent } from "./components/dock";
 import { MarketComponent } from "./components/market";
 import { PanelsComponent } from "./components/panels";
-import { TileRulesComponent } from "./components/tilerules";
+import { tileIdOf, TileRulesComponent, TileContents } from "./components/tilerules";
 import { TranslationComponent } from "./components/translation";
 import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
@@ -56,7 +56,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.marketComponent = new MarketComponent(bga, this.translationComponent, this.moreAnimations);
         this.dockComponent = new DockComponent(bga, this.translationComponent);
         this.villageComponent = new VillageComponent(bga, this.translationComponent, this.moreAnimations);
-        this.tileRulesComponent = new TileRulesComponent(this.translationComponent, this.wordsComponent);
+        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id));
         this.panelsComponent = new PanelsComponent(bga, this.translationComponent, this.tooltipManager, this.tileRulesComponent);
     }
 
@@ -84,6 +84,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.bga.gameArea.getElement().appendChild(mainElem);
         this.panelsComponent.setup();
         this.showRulesOnTap(mainElem);
+        this.tileRulesComponent.showOnHover(mainElem);
         this.showSeason(gamedatas.season);
         this.announcer.attach();
         document.addEventListener(ACTIVE_PLAYERS_CHANGED, () => this.announceTurn());
@@ -127,23 +128,28 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         };
         main.addEventListener('click', e => {
             const tile = tileOf(e);
-            if (tile) { this.tileRulesComponent.show(tile.dataset['kfTile']!, this.tileNote(tile)); }
+            if (tile) { this.tileRulesComponent.show(tile.dataset['kfTile']!, tileIdOf(tile)); }
         });
         main.addEventListener('keydown', e => {
             const tile = tileOf(e);
             if (tile && (e.target as Element).getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
                 e.preventDefault();
-                this.tileRulesComponent.show(tile.dataset['kfTile']!, this.tileNote(tile));
+                this.tileRulesComponent.show(tile.dataset['kfTile']!, tileIdOf(tile));
             }
         });
     }
 
-    /** What's on a village tile or a boat, for its rules dialog ("On this tile: 2 wood"); empty for other tiles. */
-    private tileNote(tile: HTMLElement): string {
-        const id = Number(tile.id.match(/^kf_tile_(\d+)$/)?.[1]);
-        if (!id) { return ''; }
-        const cargo = this.dockComponent.cargoText(id);
-        return cargo ? _('On this boat: ${cargo}').replace('${cargo}', cargo) : this.villageComponent.resourceText(id);
+    /** What's on a tile now, for its card: a boat's workers and skills, or a market or village tile's uses and resources. */
+    private tileContents(id: number): TileContents {
+        const me = playingPlayerId(this.bga), boat = this.dockComponent.boat(id);
+        return {
+            passengers: boat?.passengers,
+            cargo: boat?.cargo,
+            uses: (this.marketComponent.tile(id) ?? this.villageComponent.tile(id))?.activations ?? [],
+            resources: this.villageComponent.resourceCountsOnTile(id),
+            bidColor: this.marketComponent.bidColor(id),
+            anyColors: me != null && this.villageComponent.hasTile(me, 'boat4b'),
+        };
     }
 
     /**
@@ -159,7 +165,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.bga.states.register(MOVE_AND_UPGRADE, new MoveAndUpgradeState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent, text => this.announcer.say(text)));
         this.bga.states.register('SeasonSetup', new SeasonSetupState(this.bga, this.animationManager, this.marketComponent, this.dockComponent, this.panelsComponent));
         this.bga.states.register('EndOfSeason', new EndOfSeasonState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.moreAnimations));
-        this.bga.states.register('TurnOrderAndUnloadBoats', new TurnOrderAndUnloadBoatsState(this.bga, this.animationManager, this.marketComponent, this.panelsComponent, this.moreAnimations));
+        this.bga.states.register('TurnOrderAndUnloadBoats', new TurnOrderAndUnloadBoatsState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.wordsComponent, this.moreAnimations));
         this.bga.states.register('SelectBoat', new SelectBoatState(this.bga, this.animationManager, this.dockComponent, this.panelsComponent, this.translationComponent, this.moreAnimations));
         this.bga.states.register('PlaceWonTiles', new PlaceWonTilesState(this.bga, this.animationManager, this.villageComponent, this.translationComponent));
     }
