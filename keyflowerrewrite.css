@@ -579,10 +579,13 @@ html {
     cursor: default;
 }
 
-/* Every tile responds to a tap: choosable ones are chosen, the others show their rules */
-.kf_lot_tile,
-.kf_village_map .kf_tile[role="button"] {
-    cursor: pointer;
+/* On touch screens every tile responds to a tap: choosable ones are chosen, the others show their rules.
+   With a mouse, the others show them while it rests there, so there's nothing to click */
+@media (hover: none) {
+    .kf_lot_tile,
+    .kf_village_map .kf_tile[role="button"] {
+        cursor: pointer;
+    }
 }
 
 /* With the keyboard, a tile or resource scrolled to clears the status bar, which stays over the top */
@@ -619,14 +622,14 @@ button.kf_res_pill {
 }
 
 /* Shown on hover (mouse), on keyboard focus (dark, as focus is everywhere) and on the chosen tile only, as
-   in the mockup: most tiles can be chosen on your turn, and the others show their rules, so a line on
-   all of them said little */
+   in the mockup: most tiles can be chosen on your turn, so a line on all of them said little. Not on hover
+   of the others: a click on them does nothing */
 .kf_hexmark:not(.kf_selected) {
     opacity: 0;
 }
 
 @media (hover: hover) {
-    .kf_lot_tile:hover .kf_hexmark {
+    .kf_lot_tile.kf_selectable:hover .kf_hexmark {
         opacity: 1;
     }
 }
@@ -797,7 +800,7 @@ button.kf_res_pill {
 
 /* The same line as on the market (hexmark.ts): on hover, on keyboard focus (dark) and on the chosen tile */
 @media (hover: hover) {
-    .kf_village_map .kf_tile:hover + .kf_tile_mark .kf_hexmark {
+    .kf_village_map .kf_tile.kf_selectable:hover + .kf_tile_mark .kf_hexmark {
         opacity: 1;
     }
 }
@@ -2190,7 +2193,8 @@ button.kf_res_pill[aria-pressed="true"] {
     margin-left: -6px;
 }
 
-/* A tile's card, beside it while the mouse rests on it. Clicks go through it, so it never blocks a tile */
+/* A tile's card, beside it while the mouse rests on it (clicks go through it, so it never blocks a tile),
+   or until the next tap, after a tap on a tile you can't choose or a held finger. As wide as the screen on phones */
 .kf_tile_card {
     position: fixed;
     z-index: 1000;
@@ -2201,6 +2205,29 @@ button.kf_res_pill[aria-pressed="true"] {
     background: #fff;
     box-shadow: 0 2px 12px rgb(0 0 0 / 0.35);
     pointer-events: none;
+}
+
+.kf_tile_card.kf_stays {
+    pointer-events: auto;
+}
+
+@media (max-width: 599px) {
+    .kf_tile_card {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+}
+
+/* Holding a finger on a tile shows its card, not the browser's selection or menu */
+.kf_tile,
+.kf_lot_tile,
+.kf_boat {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .kf_tile_card h3 {

@@ -1,5 +1,6 @@
 import { Activations, ResourceType, SkillType, TileType, WorkerColor } from "../kfdata";
 import { logWords } from "../libs/announcer";
+import { besideTile, freeArea, GAP, PHONE_WIDTH, underOrOver, within } from "../libs/beside";
 import { Child, Html } from "../libs/html";
 import { activationRows, activationSummary, nextUse } from "./activations";
 import { modalDialog } from "./dialogs";
@@ -46,8 +47,10 @@ export interface TileContents {
     anyColors?: boolean;
 }
 
-/** How long the mouse rests on a tile before its card shows. */
+/** How long the mouse rests on a tile, or a finger is held on it, before its card shows. */
 const HOVER_MS = 500;
+/** How far a finger may slip while it's held, in pixels: further, it's scrolling. */
+const HOLD_SLIP = 10;
 
 /**
  * A tile's rules, from the server's descriptions (`translations.tile_descriptions`): what it does, how
@@ -58,14 +61,19 @@ const HOVER_MS = 500;
 export class TileRulesComponent {
     private dialog: PopinDialog | undefined;
     private card: HTMLElement | undefined;
+    /** The tile a tap, a held finger or a key opened the card for; none for the mouse resting on it. */
+    private cardFor: HTMLElement | undefined;
+    /** The tile whose card this tap closed, so the same tap doesn't open it again. */
+    private justClosed: string | undefined;
     private hoverTimer: number | undefined;
     /** By its id: a redrawn tile under the mouse is still the same one. */
     private hovered: Element | string | null = null;
     /** The tile last clicked: its card stays away until the mouse rests on another, as you're acting on it. */
     private clicked: Element | string | null = null;
 
-    /** `contents` says what's on a tile now, by its id. */
-    public constructor(private bga: Bga, private translations: TranslationComponent, private words: WordsComponent, private contents: (tileId: number) => TileContents) {}
+    /** `contents` says what's on a tile now, by its id. `say` reads a text out to screen readers. */
+    public constructor(private bga: Bga, private translations: TranslationComponent, private words: WordsComponent, private contents: (tileId: number) => TileContents,
+        private say: (text: string) => void) {}
 
     /** The rules as a list, in the order the tile reads: what it does, upgrade, scoring, notes. */
     public list(tiletype: TileType): HTMLElement {
@@ -108,41 +116,112 @@ export class TileRulesComponent {
     }
 
     /**
-     * Resting the mouse on a tile shows its card beside it: the name, the rules and what's on it. The same
-     * as its dialog, which the keyboard, screen readers and touch use, so it's hidden from screen readers.
-     * It goes when the mouse leaves, and on a click, a key or scrolling. Not when tooltips are off in BGA's preferences.
+     * Resting the mouse on a tile, or holding a finger on it, shows its card beside it: the name, the rules
+     * and what's on it. The mouse's card goes when the mouse leaves; the finger's stays, as after a tap
+     * (toggleCard). Either goes on a tap elsewhere, a key or scrolling. The mouse's not when tooltips are
+     * off in BGA's preferences.
      */
     public showOnHover(main: HTMLElement): void {
-        const hide = () => { window.clearTimeout(this.hoverTimer); this.card?.remove(); this.card = undefined; };
+        const tileAt = (e: Event) => {
+            const target = e.target as Element;
+            return target.closest<HTMLElement>('.kf_tile[data-kf-tile]') ?? target.closest('.kf_lot_tile, .kf_boat')?.querySelector<HTMLElement>('[data-kf-tile]') ?? null;
+        };
         main.addEventListener('pointerover', e => {
             if (e.pointerType != 'mouse') { return; }
-            const target = e.target as Element;
-            const tile = target.closest<HTMLElement>('.kf_tile[data-kf-tile]') ?? target.closest('.kf_lot_tile')?.querySelector<HTMLElement>('[data-kf-tile]') ?? null;
-            const key = tile?.id || tile;
+            const tile = tileAt(e), key = tile?.id || tile;
             if (key == this.hovered) { return; }
-            hide();
+            window.clearTimeout(this.hoverTimer);
+            if (!this.cardFor) { this.hideCard(); }
             this.hovered = key;
             if (key && key != this.clicked) { this.clicked = null; }
             if (tile && key != this.clicked && !(this.bga.gameui as any).bHideTooltips) {
-                this.hoverTimer = window.setTimeout(() => { if (tile.isConnected) { this.showCard(tile); } }, HOVER_MS);
+                this.hoverTimer = window.setTimeout(() => { if (tile.isConnected && !this.cardFor) { this.showCard(tile); } }, HOVER_MS);
             }
         });
-        main.addEventListener('pointerdown', () => { this.clicked = this.hovered; });
-        main.addEventListener('pointerleave', () => { hide(); this.hovered = null; });
-        ['pointerdown', 'keydown', 'scroll'].forEach(type => window.addEventListener(type, hide, { capture: true, passive: true }));
+        main.addEventListener('pointerleave', () => { window.clearTimeout(this.hoverTimer); if (!this.cardFor) { this.hideCard(); } this.hovered = null; });
+        window.addEventListener('pointerdown', e => {
+            this.justClosed = undefined;
+            window.clearTimeout(this.hoverTimer);
+            if (this.card?.contains(e.target as Node)) { return; }   // a tap on the card closes it as it ends (showCard), or it would go on to the tile behind
+            this.justClosed = this.cardFor?.id;
+            this.hideCard();
+            this.clicked = this.hovered;
+        }, { capture: true, passive: true });
+        window.addEventListener('keydown', e => {
+            window.clearTimeout(this.hoverTimer);
+            if (!this.card || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { return; }
+            const tile = this.cardFor, inside = this.card.contains(document.activeElement);
+            this.hideCard();
+            // Escape closes only the card, not also the choice you're making
+            if (e.key == 'Escape') { e.preventDefault(); }
+            if (!tile || !inside) { return; }
+            // The keyboard was on the card: back to its tile, and Tab goes on from there
+            if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); e.stopPropagation(); }
+            this.focusOn(tile);
+        }, { capture: true });
+        window.addEventListener('scroll', () => { if (!this.card?.contains(document.activeElement)) { window.clearTimeout(this.hoverTimer); this.hideCard(); } }, { capture: true, passive: true });
+        this.showOnHold(main, tileAt);
     }
 
-    private showCard(tile: HTMLElement): void {
+    /** Touch: a finger held on any tile shows its card, and lifting it does nothing more. */
+    private showOnHold(main: HTMLElement, tileAt: (e: Event) => HTMLElement | null): void {
+        let timer: number | undefined, held = false, from = { x: 0, y: 0 };
+        const stop = () => window.clearTimeout(timer);
+        main.addEventListener('pointerdown', e => {
+            stop();
+            held = false;
+            const tile = e.pointerType == 'mouse' ? null : tileAt(e);
+            from = { x: e.clientX, y: e.clientY };
+            if (tile) { timer = window.setTimeout(() => { if (tile.isConnected) { held = true; this.showCard(tile, true); } }, HOVER_MS); }
+        });
+        main.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > HOLD_SLIP) { stop(); } });
+        ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, stop));
+        main.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, { capture: true });
+        // The browser's own menu for a held finger would cover the card
+        main.addEventListener('contextmenu', e => { if ((e as PointerEvent).pointerType != 'mouse' && tileAt(e)) { e.preventDefault(); } });
+    }
+
+    /** A tap on a tile you can't choose shows its card; a tap on it again closes it. With the keyboard, the card gets the focus. */
+    public toggleCard(tile: HTMLElement, keyboard: boolean): void {
+        if (!keyboard && this.justClosed && this.justClosed == tile.id) { this.justClosed = undefined; return; }
+        this.showCard(tile, true);
+        if (keyboard) { this.card!.focus({ preventScroll: true }); } else { this.say(this.card!.getAttribute('aria-label')!); }
+    }
+
+    private hideCard(): void {
+        this.card?.remove();
+        this.card = this.cardFor = undefined;
+    }
+
+    /** A tile is drawn again now and then: the one with its id now. The market's and the boats' tiles are inside what gets the focus. */
+    private focusOn(tile: HTMLElement): void {
+        const now = document.getElementById(tile.id) ?? tile;
+        (now.closest<HTMLElement>('.kf_lot_tile, .kf_boat') ?? now).focus({ preventScroll: true });
+    }
+
+    /** `stays`: until a tap, a key or scrolling, rather than while the mouse rests there. */
+    private showCard(tile: HTMLElement, stays = false): void {
+        this.hideCard();
         const type = tile.dataset['kfTile']!;
-        const card = this.card = Html.div({ classes: 'kf_tile_card', attrs: { 'aria-hidden': 'true' } },
+        const card = this.card = Html.div({ classes: ['kf_tile_card', stays ? 'kf_stays' : ''], attrs: { 'aria-hidden': stays ? null : 'true' } },
             Html.h3({ text: this.translations.tileName(type) }), this.list(type), this.renderedContents(tileIdOf(tile)));
+        if (stays) {
+            this.cardFor = tile;
+            // The whole text as its name, so it's read at once; its lines are still there to go through
+            card.setAttribute('role', 'group');
+            card.setAttribute('aria-label', Array.from(card.querySelectorAll('h3, li')).map(el => logWords(el.innerHTML)).map(t => /[.!?]$/.test(t) ? t : `${t}.`).join(' '));
+            card.tabIndex = -1;
+            card.addEventListener('click', () => this.hideCard());
+        }
         document.body.append(card);
-        // Beside the tile, on the side with more room, and within the window
-        const at = tile.getBoundingClientRect(), box = card.getBoundingClientRect(), gap = 10;
-        const width = document.documentElement.clientWidth, height = window.innerHeight;
-        const left = width - at.right >= at.left ? at.right + gap : at.left - gap - box.width;
-        card.style.left = `${Math.max(gap, Math.min(left, width - box.width - gap))}px`;
-        card.style.top = `${Math.max(gap, Math.min(at.top + (at.height - box.height) / 2, height - box.height - gap))}px`;
+        const at = tile.getBoundingClientRect(), box = card.getBoundingClientRect(), area = freeArea();
+        if (document.documentElement.clientWidth < PHONE_WIDTH) {   // as wide as the screen (the CSS)
+            card.style.top = `${underOrOver(at, box.height, area)}px`;
+            return;
+        }
+        const spot = besideTile(at, box, area) ?? { left: Math.max(area.left, Math.min(at.right + GAP, area.right - box.width)), top: within(at.top, box.height, area) };
+        card.style.left = `${spot.left}px`;
+        card.style.top = `${spot.top}px`;
     }
 
     /** A "Rules" button that shows the tile with its rules in a dialog, and what's on it when `tileId` is given. */

@@ -11,7 +11,7 @@
 import { DockComponent } from "./components/dock";
 import { MarketComponent } from "./components/market";
 import { PanelsComponent } from "./components/panels";
-import { tileIdOf, TileRulesComponent, TileContents } from "./components/tilerules";
+import { TileRulesComponent, TileContents } from "./components/tilerules";
 import { TranslationComponent } from "./components/translation";
 import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
@@ -33,6 +33,9 @@ const DRAWINGS = [
     'season-spring.svg', 'season-summer.svg', 'season-autumn.svg', 'winter.svg',
     'victory-points.svg',
 ].map(file => `drawings/${file}`);
+
+/** Your steps of tapping small things on tiles, or spots beside them, where a tap that misses isn't about the tile. */
+const AIMING_STATES = [MOVE_AND_UPGRADE, 'PlaceWonTiles'];
 
 export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
@@ -56,7 +59,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.marketComponent = new MarketComponent(bga, this.translationComponent, this.moreAnimations);
         this.dockComponent = new DockComponent(bga, this.translationComponent);
         this.villageComponent = new VillageComponent(bga, this.translationComponent, this.moreAnimations);
-        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id));
+        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id), text => this.announcer.say(text));
         this.panelsComponent = new PanelsComponent(bga, this.translationComponent, this.tooltipManager, this.tileRulesComponent);
     }
 
@@ -115,9 +118,12 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     }
 
     /**
-     * Tapping a tile you can't choose right now (in the market, a village or the boats) shows its rules,
-     * as the mockup's tile dialog does; a choosable one (.kf_selectable) does what it did. Enter and
-     * Space do the same on village tiles and boats (market tiles are buttons already).
+     * Tapping a tile you can't choose right now (in the market, a village or the boats) shows its card
+     * (tilerules.ts); a choosable one (.kf_selectable) does what it did. A click of the mouse doesn't:
+     * resting it there shows the card already, unless tooltips are off in BGA's preferences. Enter and
+     * Space do the same as a tap on village tiles and boats (market tiles are buttons already). Not a tap while you upgrade or place
+     * tiles: one that just misses a resource or a spot would cover what you're doing. Resting the mouse on
+     * a tile, or holding a finger on it, still shows its card then.
      */
     private showRulesOnTap(main: HTMLElement): void {
         const tileOf = (e: Event) => {
@@ -126,15 +132,20 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
             const tile = hit?.matches('[data-kf-tile]') ? hit : hit?.querySelector<HTMLElement>('[data-kf-tile]');
             return tile && main.contains(tile) && !tile.closest('.kf_selectable') && !hit!.classList.contains('kf_selectable') ? tile : null;
         };
+        const aiming = () => this.bga.gameui.isCurrentPlayerActive() && AIMING_STATES.includes(this.bga.gameui.gamedatas.gamestate.name);
+        // What pressed: a click by itself doesn't say in every browser. None before the keyboard's or a screen reader's
+        let pressed: string | undefined;
+        main.addEventListener('pointerdown', e => { pressed = e.pointerType; });
         main.addEventListener('click', e => {
-            const tile = tileOf(e);
-            if (tile) { this.tileRulesComponent.show(tile.dataset['kfTile']!, tileIdOf(tile)); }
+            const tile = tileOf(e), keyboard = e.detail == 0 || !pressed, rests = pressed == 'mouse' && !(this.bga.gameui as any).bHideTooltips;
+            pressed = undefined;
+            if (tile && (keyboard || !rests && !aiming())) { this.tileRulesComponent.toggleCard(tile, keyboard); }
         });
         main.addEventListener('keydown', e => {
             const tile = tileOf(e);
             if (tile && (e.target as Element).getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
                 e.preventDefault();
-                this.tileRulesComponent.show(tile.dataset['kfTile']!, tileIdOf(tile));
+                this.tileRulesComponent.toggleCard(tile, true);
             }
         });
     }
