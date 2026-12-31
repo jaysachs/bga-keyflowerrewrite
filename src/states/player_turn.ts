@@ -721,7 +721,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         const p = this.pick;
         if (!p) { console.log("no pick?"); return; }
         if (this.startUpgrading(p)) { return; }
-        await this.bga.actions.performAction('actActivate', this.activateArgs(p));
+        await this.bga.actions.performAction('actActivateProduce', this.activateArgs(p));
         this.setFocus(p);
     }
 

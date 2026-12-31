@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Bga\Games\keyflowerrewrite\Model\{
-    ActivationResult,
     AllGameData,
     BidResult,
     Direction,
@@ -13,6 +12,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     MovedBid,
     ProductionResult,
     Resource,
+    ResourceMove,
     ResourceSet,
     ResourceType,
     RowCol,
@@ -21,6 +21,7 @@ use Bga\Games\keyflowerrewrite\Model\{
     SkillSet,
     SkillType,
     TileType,
+    TileUpgrade,
     VillageTile,
     Worker,
     WorkerColor,
@@ -33,6 +34,7 @@ final class ModelTest extends TestBase {
     private int $lastWorkerId = 1000;
     private int $lastLotId = 3000;
     private int $lastResourceId = 4000;
+    private int $lastSkillId = 5000;
 
     private Model $model;
     private InMemoryStore $ps;
@@ -58,6 +60,10 @@ final class ModelTest extends TestBase {
         return new Resource($this->lastResourceId++, $type);
     }
 
+    private function makeSkill(SkillType $type): Skill {
+        return new Skill($this->lastSkillId++, $type);
+    }
+
     private function makeWorker(WorkerColor $color): Worker {
         return new Worker($this->lastWorkerId++, $color);
     }
@@ -79,6 +85,10 @@ final class ModelTest extends TestBase {
 
     private function addBoat4bToVillage(): void {
         $this->model->village()->placeTile(new VillageTile(50, TileType::BOAT4B, RowCol::of(52,50), Direction::NORTH));
+    }
+
+    protected function addBoat3aToVillage(): void {
+        $this->model->village()->placeTile(new VillageTile(10001, TileType::BOAT3A, RowCol::of(52,50), Direction::NORTH));
     }
 
     /** @param array<int,WorkerGroup> $bids */
@@ -170,9 +180,9 @@ final class ModelTest extends TestBase {
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, WorkerGroup::of($worker), new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_boat4b_works_multiColorsfromStockAndMovedBid(): void {
@@ -190,9 +200,9 @@ final class ModelTest extends TestBase {
         $this->model->village()->addWorkerGroup($wg);
         $awg = new WorkerGroup($wg->allItems());
         $awg->addGroup($bidwg);
-        $result = $this->model->activate($lot1->tile_id, [$lot2->tile_id], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [$lot2->tile_id], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $awg, $wg, [new MovedBid($bidwg, $lot2)], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $awg, $wg, [new MovedBid($bidwg, $lot2)], null), $result);
     }
 
     public function testActivate_boat4b_failsIfFirstWorkers(): void {
@@ -205,7 +215,7 @@ final class ModelTest extends TestBase {
         $wg = WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW), $this->makeWorker(WorkerColor::RED));
         $this->model->village()->addWorkerGroup($wg);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE));
+        $this->assertThrows(fn () => $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::RED, WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE, null));
     }
 
     public function testActivate_works_fromStock_matchingColor(): void {
@@ -217,9 +227,9 @@ final class ModelTest extends TestBase {
 
         $reward = $this->setWorkerStock(WorkerColor::YELLOW);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_fails_fromStock_nonMatchingColor(): void {
@@ -232,7 +242,7 @@ final class ModelTest extends TestBase {
         $this->setWorkerStock(WorkerColor::YELLOW);
 
         $this->assertThrows(
-            fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE),
+            fn () => $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::YELLOW], SkillType::NONE, WorkerColor::NONE, null),
             "Insufficent workers from hand");
     }
 
@@ -246,9 +256,9 @@ final class ModelTest extends TestBase {
 
         $reward = $this->setWorkerStock(WorkerColor::YELLOW);
 
-        $result = $this->model->activate($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, WorkerGroup::of(), [new MovedBid($wg, $lot2)], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, WorkerGroup::of(), [new MovedBid($wg, $lot2)], null), $result);
     }
 
     public function testActivate_fails_movingBid_nonMatchingColor(): void {
@@ -262,7 +272,7 @@ final class ModelTest extends TestBase {
         $this->setWorkerStock(WorkerColor::YELLOW);
 
         $this->assertThrows(
-            fn () => $this->model->activate($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE),
+            fn () => $this->model->activateProduce($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE, null),
             "activations must match tile color blue != red");
     }
 
@@ -279,7 +289,7 @@ final class ModelTest extends TestBase {
         $this->model->workerStock()->putInBag($reward);
 
         $this->assertThrows(
-            fn () => $this->model->activate($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE),
+            fn () => $this->model->activateProduce($lot1->tile_id, [$lot2->tile_id], [], SkillType::NONE, WorkerColor::NONE, null),
             "activations must match tile color blue != red");
     }
 
@@ -295,9 +305,9 @@ final class ModelTest extends TestBase {
 
         $this->addBoat4bToVillage();
 
-        $result = $this->model->activate($lot1->tile_id, [$lot2->tile_id], [/* WorkerColor::RED, WorkerColor::YELLOW */], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [$lot2->tile_id], [/* WorkerColor::RED, WorkerColor::YELLOW */], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, WorkerGroup::of(), [new MovedBid($wg, $lot2)], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, WorkerGroup::of(), [new MovedBid($wg, $lot2)], null), $result);
     }
 
    public function testActivate_resourcesFromMarketLot(): void {
@@ -307,9 +317,9 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ProductionResult($lot1, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_resourcesFromOwnVillage(): void {
@@ -320,9 +330,9 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $tile), $result);
+        $this->assertEquals(new ProductionResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $tile), $result);
     }
 
     public function testActivate_resourcesFromOtherVillage(): void {
@@ -333,9 +343,9 @@ final class ModelTest extends TestBase {
         $this->model->resourceStock()->add($resource);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($tile->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
+        $this->assertEquals(new ProductionResult($tile, new WorkerGroup(), ResourceSet::of($resource), new SkillSet(), $wg, $wg, [], $this->model->village()->homeTile()), $result);
     }
 
     public function testActivate_emptyLot(): void {
@@ -343,9 +353,9 @@ final class ModelTest extends TestBase {
         $reward = $this->setWorkerStock(WorkerColor::YELLOW);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_matchesColor(): void {
@@ -354,9 +364,9 @@ final class ModelTest extends TestBase {
         $reward = $this->setWorkerStock(WorkerColor::YELLOW);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null);
 
-        $this->assertEquals(new ActivationResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
+        $this->assertEquals(new ProductionResult($lot1, $reward, new ResourceSet(), new SkillSet(), $wg, $wg, [], null), $result);
     }
 
     public function testActivate_doesNotMatchBidColor(): void {
@@ -365,7 +375,7 @@ final class ModelTest extends TestBase {
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $this->assertThrows(
-            fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE),
+            fn () => $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null),
             "activations must match tile color yellow != blue");
     }
 
@@ -374,7 +384,7 @@ final class ModelTest extends TestBase {
         $lot1->productionActivations()->add(WorkerGroup::of($this->makeWorker(WorkerColor::YELLOW)));
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $this->assertThrows(fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE));
+        $this->assertThrows(fn () => $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null));
     }
 
     public function testActivate_costPaid(): void {
@@ -386,9 +396,9 @@ final class ModelTest extends TestBase {
         $this->model->village()->addWorker($pmt);
         $wg = $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
-        $result = $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, $pmt->color);
+        $result = $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, $pmt->color, null);
 
-        $this->assertEquals(new ActivationResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, $wg, [], null, $pmt->color, SkillType::NONE), $result);
+        $this->assertEquals(new ProductionResult($lot1, WorkerGroup::of($reward), new ResourceSet(), new SkillSet(), $wg, $wg, [], null, $pmt->color, SkillType::NONE), $result);
     }
 
     public function testActivate_costNotPaid(): void {
@@ -396,7 +406,7 @@ final class ModelTest extends TestBase {
         $this->initializeVillageWorkers(WorkerColor::BLUE, 1);
 
         $this->assertThrows(
-            fn () => $this->model->activate($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE),
+            fn () => $this->model->activateProduce($lot1->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, null),
             "worker red required to activate, none provided");
     }
 
@@ -653,5 +663,217 @@ final class ModelTest extends TestBase {
         $nt = $model->processNextTurnOrderTile();
         $this->assertEquals(null, $nt);
         $this->assertEquals(null, $model->nextPlayerNeedingBoat());
+    }
+
+    private function homeTile(): VillageTile {
+        return $this->model->village()->homeTile();
+    }
+
+    private function homeTileId(): int {
+        return $this->model->village()->homeTile()->tile_id;
+    }
+
+    public function testActivateUpgrade_nonUpgradeableTile_fails(): void {
+        $this->model->village()->placeTile(new VillageTile(50, TileType::ALEHOUSE_U, RowCol::of(48,50), Direction::NORTH));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(50, [], [WorkerColor::RED], [], []));
+    }
+
+    public function testActivateUpgrade_noMoves_noUpgrades_succeeds(): void {
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade($this->homeTileId(), [], [WorkerColor::RED], [], []);
+        $this->assertEquals($this->homeTile(), $result->activatedTile);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_noResources_fails(): void {
+        $this->model->village()->placeTile(new VillageTile(50, TileType::PEDDLER, RowCol::of(48,50), Direction::NORTH));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ], SkillType::NONE)]));
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_insufficentResources_fails(): void {
+        $this->model->village()->placeTile(new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD ], SkillType::NONE)]));
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_insufficentResourcesSent_fails(): void {
+        $tile = new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::IRON));
+        $tile->resources()->add($this->makeResource(ResourceType::STONE));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD ], SkillType::NONE)]));
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_succeeds(): void {
+        $tile = new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::IRON));
+        $tile->resources()->add($this->makeResource(ResourceType::STONE));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD , ResourceType::STONE, ResourceType::IRON], SkillType::NONE)]);
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(TileType::ALEHOUSE_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_nonmatchingSkill_fails(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->skills()->add($this->makeSkill(SkillType::SAW));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn () =>
+            $this->model->activateUpgrade(
+                 $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade($tile->tile_id, [], SkillType::SAW)]
+            )
+        );
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_matchingSkill_succeeds(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->skills()->add($this->makeSkill(SkillType::ANVIL));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [], SkillType::ANVIL)]);
+        $this->assertEquals(0, $this->model->village()->skills()->size());
+        $this->assertEquals(TileType::KEYMINE_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_nomatchingSkill_fails(): void {
+        $tile = new VillageTile(50, TileType::KEYMINE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->assertThrows(fn () =>
+            $this->model->activateUpgrade(
+                 $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade($tile->tile_id, [], SkillType::ANVIL)]
+            )
+        );
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_skill_and_workers_succeeds(): void {
+        $tile = new VillageTile(50, TileType::INN, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->model->village()->skills()->add(new Skill(70, SkillType::ANVIL));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD], SkillType::ANVIL)]);
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(0, $this->model->village()->skills()->size());
+        $this->assertEquals(TileType::INN_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_movesOnly_succeeds(): void {
+        $tile = new VillageTile(50, TileType::INN, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::IRON));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED],
+                [
+                    new ResourceMove(ResourceType::WOOD, 50, $this->homeTileId()),
+                ],
+                []);
+        $this->assertEquals(2, $tile->resources()->size());
+        $this->assertEquals(1, $this->homeTile()->resources()->size());
+    }
+
+    public function testActivateUpgrade_movesOnly_tooManyMoves_fails(): void {
+        $tile = new VillageTile(50, TileType::INN, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::IRON));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED],
+            [
+                new ResourceMove(ResourceType::WOOD, 50, $this->homeTileId()),
+                new ResourceMove(ResourceType::IRON, 50, $this->homeTileId()),
+            ],
+            []
+        ));
+    }
+
+    public function testActivateUpgrade_movesOnly_noRoad_fails(): void {
+        $tile = new VillageTile(50, TileType::INN, RowCol::of(48,50), Direction::NORTH);
+        $tile2 = new VillageTile(51, TileType::ALEHOUSE, RowCol::of(46,50), Direction::NORTHEAST);
+        $this->model->village()->placeTile($tile);
+        $this->model->village()->placeTile($tile2);
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::IRON));
+        $this->assertThrows(fn() => $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED],
+            [
+                new ResourceMove(ResourceType::WOOD, 50, 51),
+            ],
+            []
+        ));
+    }
+
+    public function testActivateUpgrade_move_upgrade_skill_and_workers_succeeds(): void {
+        $tile = new VillageTile(50, TileType::INN, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->homeTile()->resources()->add($this->makeResource(ResourceType::WOOD));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $this->model->village()->skills()->add(new Skill(70, SkillType::ANVIL));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(),
+            [],
+            [WorkerColor::RED],
+            [new ResourceMove(ResourceType::WOOD, $this->homeTileId(), $tile->tile_id)],
+            [new TileUpgrade(50, [ ResourceType::WOOD], SkillType::ANVIL)]
+        );
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(0, $this->model->village()->skills()->size());
+        $this->assertEquals(TileType::INN_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_boat3a_succeeds(): void {
+        $tile = new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $this->addBoat3aToVillage();
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::WOOD , ResourceType::WOOD, ResourceType::WOOD], SkillType::NONE)]);
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(TileType::ALEHOUSE_U, $this->model->village()->tileById(50)->type);
+    }
+
+    public function testActivateUpgrade_noMoves_upgrade_goldwild_succeeds(): void {
+        $tile = new VillageTile(50, TileType::ALEHOUSE, RowCol::of(48,50), Direction::NORTH);
+        $this->model->village()->placeTile($tile);
+        $tile->resources()->add($this->makeResource(ResourceType::WOOD));
+        $tile->resources()->add($this->makeResource(ResourceType::GOLD));
+        $tile->resources()->add($this->makeResource(ResourceType::GOLD));
+        $this->model->village()->workers()->add($this->makeWorker(WorkerColor::RED));
+        $result = $this->model->activateUpgrade(
+            $this->homeTileId(), [], [WorkerColor::RED], [],
+                 [new TileUpgrade(50, [ ResourceType::GOLD , ResourceType::GOLD, ResourceType::WOOD], SkillType::NONE)]);
+        $this->assertEquals(0, $tile->resources()->size());
+        $this->assertEquals(TileType::ALEHOUSE_U, $this->model->village()->tileById(50)->type);
     }
 }

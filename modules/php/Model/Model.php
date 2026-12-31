@@ -428,25 +428,17 @@ class Model {
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<WorkerColor> $fromStock
+     * @return array{tile:VillageTile|MarketLot,fullGroup:WorkerGroup,newlyAdded:WorkerGroup,movedBids:list<MovedBid>}
      */
-    public function activate(
-        int $tile_id,
-        array $moved_bid_ids,
-        array $fromStock,
-        SkillType $skill_pmt,
-        WorkerColor $worker_pmt,
-        ?ResourceType $requested_reward_type = null): ActivationResult {
-
+    private function assembleActivation(int $tile_id, array $moved_bid_ids, array $fromStock): array {
         $hasBoat4b = $this->village()->hasTileType(TileType::BOAT4B);
 
-        $owningPlayerId = null;
         /** @var MarketLot|VillageTile|null */
         $tile = array_find($this->market()->lots(), fn (MarketLot $mt) => $mt->tile_id == $tile_id);
         if ($tile === null) {
             foreach ($this->villages() as $pid => $village) {
                 $tile = array_find($village->tiles(), fn ($vt) => $vt->tile_id == $tile_id);
                 if ($tile) {
-                    $owningPlayerId = $pid;
                     break;
                 }
             }
@@ -454,11 +446,6 @@ class Model {
                 throw new InvalidArgumentException("no activatable tile {$tile_id}");
             }
         }
-        $rewardType = $tile->type->activationReward();
-        if ($rewardType == ActivationReward::NONE) {
-            throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
-        }
-
         $assembled = $this->assembleValidatedWorkerGroup($moved_bid_ids, $fromStock);
         $activatingWorkerGroup = $assembled["fullGroup"];
 
@@ -467,16 +454,42 @@ class Model {
             if ($activatingWorkerGroup->color() !== $currentColor && !$hasBoat4b) {
                 throw new InvalidArgumentException("activations must match tile color {$currentColor->value} != {$activatingWorkerGroup->color()->value}");
             }
-        } else {
+        }
+        else {
             if (!$activatingWorkerGroup->color()->isConcrete()) {
                 throw new InvalidArgumentException("activations on empty tile must have a single color");
             }
         }
 
-        $payment = $this->applyActivationCost($tile, $skill_pmt, $worker_pmt);
-
         $tile->productionActivations()->add($activatingWorkerGroup);
+        return $assembled + [
+            "tile" => $tile,
+        ];
+    }
 
+    /**
+     * @param list<int> $moved_bid_ids the tiles to move bids from
+     * @param list<WorkerColor> $fromStock
+     */
+    public function activateProduce(
+        int $tile_id,
+        array $moved_bid_ids,
+        array $fromStock,
+        SkillType $skill_pmt,
+        WorkerColor $worker_pmt,
+        ?ResourceType $requested_reward_type): ProductionResult {
+
+        $assembled = $this->assembleActivation($tile_id, $moved_bid_ids, $fromStock);
+        $tile = $assembled["tile"];
+
+        $rewardType = $tile->type->activationReward();
+        if ($rewardType == ActivationReward::NONE) {
+            throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is not activatable");
+        }
+        if ($rewardType->isUpgrade()) {
+            throw new InvalidArgumentException("tile {$tile->tile_id} {$tile->type->value} is an upgrade tile; use actUpgrade");
+        }
+        $payment = $this->applyActivationCost($tile, $skill_pmt, $worker_pmt);
         $result = $this->takeActivationRewards($rewardType, $requested_reward_type);
 
         // TODO: maybe want $destTile as part of ProductionResult; move takeActivationRewards back onto Model?
@@ -485,7 +498,7 @@ class Model {
         $destTile = null;
         if (!$result["resources"]->isEmpty()) {
             if ($tile instanceof VillageTile) {
-                if ($owningPlayerId === $this->activePlayerId) {
+                if ($this->village()->maybeTileById($tile_id) !== null) {
                     $destTile = $tile;
                 } else {
                     $destTile = $this->village()->homeTile();
@@ -505,12 +518,12 @@ class Model {
         $this->allData()->playerPassCount = 0;
         $this->saveAllData();
 
-        return new ActivationResult(
+        return new ProductionResult(
             $tile,
             $result["workers"],
             $result["resources"],
             $result["skills"],
-            $activatingWorkerGroup,
+            $assembled["fullGroup"],
             $assembled["newlyAdded"],
             $assembled["movedBids"],
             $destTile,
@@ -518,6 +531,140 @@ class Model {
             $payment->skill->type ?? SkillType::NONE);
     }
 
+    private function processResourceMove(Village $village, ResourceMove $move): MovedResource {
+        if (!$move->resourceType->isConcrete()) {
+            throw new InvalidArgumentException("Must specify concrete resource type to move, got {$move->resourceType->value}");
+        }
+        $fromTile = $village->tileById($move->from_tile_id);
+        $toTile = $village->tileById($move->to_tile_id);
+        if (!$village->areConnected($fromTile->rowcol, $toTile->rowcol)) {
+            throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
+        }
+        $res = $fromTile->resources()->take($move->resourceType);
+        if ($res->isEmpty()) {
+            throw new InvalidArgumentException("No resource of type {$move->resourceType->value} to move from tile {$fromTile->shortName()}");
+        }
+        $toTile->resources()->addAll($res);
+
+        // NOTE: capture tile types here in case the source and/or destination tile gets upgraded
+        return new MovedResource($move->resourceType, $fromTile->tile_id, $fromTile->type, $toTile->tile_id, $toTile->type);
+    }
+
+    private function processUpgrade(Village $village, TileUpgrade $upgrade, bool $hasBoat3a): UpgradedTile {
+        $upgradingTile = $village->tileById($upgrade->tile_id);
+        if (!$upgradingTile->type->isUpgradable()) {
+            throw new InvalidArgumentException("tile {$upgradingTile->shortName()} is not upgradeable");
+        }
+
+        $skillCost = $upgradingTile->type->upgradeSkillCost();
+        $skillSupplied = $upgrade->skill ?? SkillType::NONE;
+        if ($skillCost === SkillType::NONE) {
+            if ($upgrade->skill !== SkillType::NONE) {
+                throw new InvalidArgumentException("Cannot provide skill when upgrading {$upgradingTile->shortName()}");
+            }
+        }
+        else if ($skillSupplied === SkillType::NONE) {
+            throw new InvalidArgumentException("Must provide skill when upgrading {$upgradingTile->shortName()}");
+        }
+        else if (!$skillSupplied->satisfies($skillCost)) {
+            throw new InvalidArgumentException("Must provide skill {$skillCost->value} not {$skillSupplied->value} when upgrading {$upgradingTile->shortName()}");
+        }
+        else {
+            $skill = $village->skills()->takeOneOfType($skillSupplied);
+            if ($skill === null) {
+                throw new InvalidArgumentException("No appropriate skill {$skillSupplied->value} in village");
+            }
+            $this->allData()->skillPile->add($skill);
+        }
+
+        $resCost = $upgradingTile->type->upgradeResourceCost();
+        $n1 = count($resCost);
+        $n2 = count($upgrade->resourceTypes);
+        if ($n1 !== $n2) {
+            throw new InvalidArgumentException("Expected {$n1} resources but got {$n2} when upgrading {$upgradingTile->shortName()}");
+        }
+
+        $consumed = ResourceSet::of();
+        foreach ($upgrade->resourcesSortedWithGoldLast() as $resourceType) {
+            if (!$resourceType->isConcrete()) {
+                throw new InvalidArgumentException("Must supply concrete resources as upgrade payments");
+            }
+            $i = $hasBoat3a ? 0 : array_search($resourceType, $resCost);
+            if ($i === false) {
+                $i = array_search(ResourceType::ANY, $resCost);
+            }
+            if ($i === false) {
+                if ($resourceType === ResourceType::GOLD) {
+                    $i = 0;
+                }
+            }
+            if ($i === false) {
+                throw new InvalidArgumentException("Supplied resource {$resourceType->value} for upgrade but not part of cost");
+            }
+            array_splice($resCost, $i, 1);
+            $res = $upgradingTile->resources()->take($resourceType);
+            if ($res->isEmpty()) {
+                throw new InvalidArgumentException("No appropriate resource {$resourceType->value} on tile {$upgradingTile->shortName()} to upgrade");
+            }
+            // NOTE: there is only one since we took just one
+            $consumed->addAll($res);
+        }
+        $this->allData()->resourceStock->addAll($consumed);
+        $upgradingTile->upgrade();
+
+        return new UpgradedTile($upgradingTile, $upgrade->resourceTypes, $skillSupplied);
+     }
+
+    /**
+     * @param list<int> $moved_bid_ids the tiles to move bids from
+     * @param list<WorkerColor> $fromStock
+     * @param list<ResourceMove> $resource_moves
+     * @param list<TileUpgrade> $tile_upgrades
+     */
+    public function activateUpgrade(
+        int $tile_id,
+        array $moved_bid_ids,
+        array $fromStock,
+        array $resource_moves,
+        array $tile_upgrades): UpgradeResult {
+
+        $village = $this->village();
+        $hasBoat3a = $village->hasTileType(TileType::BOAT3A);
+        $assembled = $this->assembleActivation($tile_id, $moved_bid_ids, $fromStock);
+        $activatedTile = $assembled["tile"];
+        $rewardType = $activatedTile->type->activationReward();
+        if ($rewardType == ActivationReward::NONE) {
+            throw new InvalidArgumentException("tile {$activatedTile->shortName()} is not activatable");
+        }
+        if (!$rewardType->isUpgrade()) {
+            throw new InvalidArgumentException("use actActivateProduce for tile {$activatedTile->shortName()}");
+        }
+
+        $n = count($resource_moves);
+        if ($n > $rewardType->resourceMoves()) {
+            throw new InvalidArgumentException("resource moves {$n} larger than {$rewardType->resourceMoves()} provided by tile {$activatedTile->shortName()}");
+        }
+        $n = count($tile_upgrades);
+        if (count($tile_upgrades) > $rewardType->upgrades()) {
+            throw new InvalidArgumentException("upgrades {$n} larger than {$rewardType->upgrades()} provided by tile {$activatedTile->shortName()}");
+        }
+
+        $movedResources = array_map(fn (ResourceMove $move) => $this->processResourceMove($village, $move), $resource_moves);
+
+        $upgradedTiles = array_map(fn (TileUpgrade $upgrade) => $this->processUpgrade($village, $upgrade, $hasBoat3a), $tile_upgrades);
+
+        $this->allData()->playerPassCount = 0;
+        $this->saveAllData();
+
+        return new UpgradeResult(
+            $activatedTile,
+            $assembled["fullGroup"],
+            $assembled["newlyAdded"],
+            $assembled["movedBids"],
+            $movedResources,
+            $upgradedTiles,
+        );
+    }
 
     /** @return array<int,list<int>> lot_id x player_ids */
     private function returnLosingBids(): array {
@@ -801,9 +948,6 @@ class Model {
 
     public function rotatePendingTile(int $tile_id, Direction $orientation): VillageTile {
         $tile = $this->village()->tileById($tile_id);
-        if ($tile === null) {
-            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
-        }
         if (!$tile->isPending()) {
             throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
         }
@@ -819,9 +963,6 @@ class Model {
     /** @return array{tile:StockTile,others:list<StockTile>} */
     public function unplacePendingTile(int $tile_id): array {
         $tile = $this->village()->tileById($tile_id);
-        if ($tile === null) {
-            throw new InvalidArgumentException("no tile {$tile_id} in won tiles");
-        }
         if (!$tile->isPending()) {
             throw new InvalidArgumentException("cannot not change tile {$tile_id} placed in previous season");
         }

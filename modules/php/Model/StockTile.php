@@ -30,6 +30,10 @@ namespace Bga\Games\keyflowerrewrite\Model;
 class StockTile {
     public function __construct(public readonly int $tile_id, public readonly TileType $type) {}
 
+    public function shortName(): string {
+        return "{$this->tile_id}:{$this->type->value}";
+    }
+
     /** @return array<mixed> */
     public function marshal(): array
     {

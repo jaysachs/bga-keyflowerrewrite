@@ -33,7 +33,7 @@ use Override;
 class VillageTile {
     public function __construct(
         public readonly int $tile_id,
-        public readonly TileType $type,
+        public TileType $type,
         public readonly int $rowcol,
         Direction $orientation,
         private bool $pending = false)
@@ -41,6 +41,18 @@ class VillageTile {
         $this->orientation = $orientation;
         $this->productionActivations = new ProductionActivations($type);
         $this->resources = new ResourceSet();
+    }
+
+    public function shortName(): string {
+        return "{$this->tile_id}:{$this->type->value}@{$this->rowcol}/{$this->orientation->value}";
+    }
+
+    public function upgrade(): void {
+        $newtype = $this->type->flip();
+        if ($newtype === null) {
+            throw new InvalidArgumentException("Cannot upgrade tile {$this->shortName()}");
+        }
+        $this->type = $newtype;
     }
 
     private Direction $orientation;

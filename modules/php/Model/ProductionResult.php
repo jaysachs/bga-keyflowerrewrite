@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\keyflowerrewrite\Model;
 
-class ActivationResult {
+class ProductionResult {
     /**
      * @param VillageTile|MarketLot $tile
      * @param list<MovedBid> $movedBids
