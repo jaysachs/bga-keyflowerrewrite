@@ -47,6 +47,10 @@ class MarketLot {
         return new MarketLot($st->tile_id, $st->type);
     }
 
+    public function shortName(): string {
+        return "{$this->tile_id}:{$this->type->value}";
+    }
+
     public function bid(int $playerId, WorkerGroup $bid): void {
         if ($bid->size() == 0) {
             throw new InvalidArgumentException("bid must be non-empty");

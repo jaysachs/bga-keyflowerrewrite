@@ -163,7 +163,8 @@ final class DefaultPersistentStoreTest extends TestBase {
         foreach ($model->market()->lots() as $lot) {
             if ($lot->type->activationSkillCost() == SkillType::NONE
                 && $lot->type->activationWorkerCost() == WorkerColor::NONE
-                && $lot->type->activationReward() != ActivationReward::NONE) {
+                && $lot->type->activationReward() != ActivationReward::NONE
+                && $lot->type->activationReward()->upgrades() == 0) {
                 $lotsToActivate[] = $lot;
             }
         }
@@ -191,13 +192,13 @@ final class DefaultPersistentStoreTest extends TestBase {
         $req1 = $lotsToActivate[1]->type->activationReward() == ActivationReward::RESOURCE_1 ? ResourceType::IRON : null;
         $mod(1)->bid($lotsToActivate[0]->tile_id, [], 1, WorkerColor::BLUE);
 
-        $mod(2)->activate($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
+        $mod(2)->activateProduce($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
 
         $mod(1)->bid($lotsToActivate[1]->tile_id, [], 2, WorkerColor::RED);
 
-        $mod(2)->activate($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE, WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
+        $mod(2)->activateProduce($lotsToActivate[0]->tile_id, [], [WorkerColor::BLUE, WorkerColor::BLUE], SkillType::NONE, WorkerColor::NONE, $req0);
 
-        $mod(1)->activate($lotsToActivate[1]->tile_id, [], [WorkerColor::RED], SkillType::NONE, WorkerColor::NONE, $req1);
+        $mod(1)->activateProduce($lotsToActivate[1]->tile_id, [], [WorkerColor::RED], SkillType::NONE, WorkerColor::NONE, $req1);
 
         $mod(0)->endSeason();
 

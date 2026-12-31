@@ -34,13 +34,16 @@ use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\keyflowerrewrite\Game;
 use Bga\Games\keyflowerrewrite\Model\MarketLot;
 use Bga\Games\keyflowerrewrite\Model\MovedBid;
+use Bga\Games\keyflowerrewrite\Model\ResourceMove;
 use Bga\Games\keyflowerrewrite\Model\ResourceType;
 use Bga\Games\keyflowerrewrite\Model\SkillType;
 use Bga\Games\keyflowerrewrite\Model\TileType;
+use Bga\Games\keyflowerrewrite\Model\TileUpgrade;
 use Bga\Games\keyflowerrewrite\Model\Village;
 use Bga\Games\keyflowerrewrite\Model\VillageTile;
 use Bga\Games\keyflowerrewrite\Model\WorkerColor;
 use Bga\Games\keyflowerrewrite\Model\WorkerGroup;
+use Deprecated;
 
 class PlayerTurn extends AbstractState {
     public function __construct(Game $game)
@@ -160,7 +163,7 @@ class PlayerTurn extends AbstractState {
                     array_map(
                         fn ($t) => [
                             "resources" => array_map(fn ($rt) => $rt->marshal(), $t->type->upgradeResourceCost()),
-                            "skill" => $t->type->upgradeSkillCost()?->marshal(),
+                            "skill" => $t->type->upgradeSkillCost()->marshal(),
                         ],
                         $upgradeables
                     )
@@ -171,26 +174,98 @@ class PlayerTurn extends AbstractState {
     /**
      * @param list<int> $moved_bid_ids the tiles to move bids from
      * @param list<string> $from_stock worker colors played from the player's stock
+     * @param list<array{resource:string,from_tile_id:int,to_tile_id:int}> $resource_moves
+     * @param list<array{tile_id:int,payment:array{resources:list<string>,skill:string|null}}> $tile_upgrades
      */
     #[PossibleAction]
-    public function actActivate(
+    public function actActivateUpgrade(
+        int $active_player_id,
+        int $tile_id,
+        #[IntArrayParam()] ?array $moved_bid_ids,
+        #[JsonParam()] array $from_stock,
+        #[JsonParam()] ?array $resource_moves = null,
+        #[JsonParam()] ?array $tile_upgrades = null
+    ): mixed {
+
+        $resourceMoves = array_map(ResourceMove::fromJsonArray(...), $resource_moves ?? []);
+        $tileUpgrades = array_map(TileUpgrade::fromJsonArray(...), $tile_upgrades ?? []);
+
+        $model = $this->createModel($active_player_id);
+        $upgradeResult = $model->activateUpgrade(
+            $tile_id,
+            $moved_bid_ids ?? [],
+            array_map(WorkerColor::from(...), $from_stock),
+            $resourceMoves,
+            $tileUpgrades
+        );
+
+        $this->notifyMovedBids($active_player_id, $upgradeResult->movedBids);
+        $this->notify->all('tileActivated', clienttranslate('${player_name} activated tile ${tiletype}'), [
+            'tile_id' => $tile_id,
+            'tiletype' => $upgradeResult->activatedTile->type->marshal(),
+            'player_id' => $active_player_id,
+            'workers' => $upgradeResult->activatingWorkerGroup->marshal(),
+            'from_stock' => $upgradeResult->fromStock->marshal(),
+            // the tiles the moved bids (bidMoved, just before) leave, as in bidMade
+            'moved_from' => array_map(fn ($mb) => $mb->sourceTile->tile_id, $upgradeResult->movedBids),
+        ]);
+
+
+        // TODO?: should this be a single notification?
+        foreach ($upgradeResult->movedResources as $movedResource) {
+            $this->notify->all('resourceMoved', clienttranslate('${player_name} moved resource ${resource} from ${from_tiletype} to ${to_tiletype}'), [
+                'player_id' => $active_player_id,
+                'resource' => $movedResource->resourceType->marshal(),
+                'from_tile_id' => $movedResource->from_tile_id,
+                'from_tiletype' => $model->village()->tileById($movedResource->from_tile_id)->type->marshal(),
+                'to_tile_id' => $movedResource->to_tile_id,
+                'to_tiletype' => $model->village()->tileById($movedResource->to_tile_id)->type->marshal(),
+            ]);
+        }
+        $this->notify->all('resourcesMoved', '', [
+                'player_id' => $active_player_id,
+                'moves' => array_map(fn ($mr) => $mr->marshal(), $upgradeResult->movedResources),
+            ]);
+        foreach ($upgradeResult->upgradedTiles as $upgradedTile) {
+            // TODO?: include payment in message?
+            $this->notify->all('tileUpgraded', clienttranslate('${player_name} upgraded tile ${tiletype}'), [
+                'player_id' => $active_player_id,
+                'tiletype' => $upgradedTile->tile->type->unflip(),
+                'resources' => array_map(fn ($r) => $r->marshal(), $upgradedTile->resourceTypes),
+                'skill' => $upgradedTile->skill->marshal(),
+            ]);
+        }
+        $this->notify->all('tilesUpgraded', '', [
+            'player_id' => $active_player_id,
+            'upgrades' => array_map(fn ($up) => $up->marshal(), $upgradeResult->upgradedTiles),
+        ]);
+        return NextPlayer::class;
+    }
+
+    /**
+     * @param list<int> $moved_bid_ids the tiles to move bids from
+     * @param list<string> $from_stock worker colors played from the player's stock
+     */
+    #[PossibleAction]
+    public function actActivateProduce(
         int $active_player_id,
         int $tile_id,
         #[IntArrayParam()] ?array $moved_bid_ids,
         #[JsonParam()] array $from_stock,
         ?string $skill_pmt,
         ?string $worker_pmt,
-        ?string $resource_type_reward): mixed {
+        ?string $resource_type_reward,
+    ): mixed {
 
         $model = $this->createModel($active_player_id);
         $requested_resource = $resource_type_reward ? ResourceType::from($resource_type_reward): null;
-        $activationResult = $model->activate(
+        $activationResult = $model->activateProduce(
             $tile_id,
             $moved_bid_ids ?? [],
             array_map(WorkerColor::from(...), $from_stock),
             $skill_pmt ? SkillType::from($skill_pmt) : SkillType::NONE,
             $worker_pmt ? WorkerColor::from($worker_pmt) : WorkerColor::NONE,
-            $requested_resource
+            $requested_resource,
         );
 
         $this->notifyMovedBids($active_player_id, $activationResult->movedBids);
