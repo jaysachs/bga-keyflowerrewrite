@@ -5,13 +5,14 @@ import { PanelsComponent } from "../components/panels";
 import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
 import { VillageComponent } from "../components/village";
+import { WordsComponent } from "../components/words";
 import { Boat, KFGameDatas, KFPlayer, SkillType, WonTilePlacement, WorkerColor } from "../kfdata";
 import { andList, chooseTile, isPlaced, nextOrientation, PlacementsConfirmedNotif, placementText, PlaceWonTilesArgs, returnNote, returning, stillToPlace, TilePlacedNotif, TileReturnedNotif } from "../libs/placement";
 import { playingPlayerId } from "../libs/players";
 import { Html } from "../libs/html";
 import { hexMark } from "../libs/hexmark";
 import { MoreAnimations } from "../libs/more-animations";
-import { panelRect } from "../libs/panel-rect";
+import { isOnScreen, panelRect } from "../libs/panel-rect";
 import { BaseState } from "./base";
 
 /**
@@ -27,6 +28,9 @@ function giveToStock(bga: Bga<KFPlayer, KFGameDatas>, playerId: number, workers:
         village.skills = [...village.skills, ...skills];
     }
 }
+
+/** Boats 1a and 1b: how long their message stays at least, and how long the workers wait on the boat before they fly. */
+const READ_MS = 2500, HOLD_MS = 500;
 
 /** Where a player's workers of this color (or tools) show in their panel. */
 const workersRect = (playerId: number, workers: WorkerColor[]) =>
@@ -167,15 +171,6 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
         await Promise.all(flights);
         this.panels.updatePrivateRow();
     }
-
-    async notif_boatUnloaded(args: { player_id: number, boat_id: number, passengers: WorkerColor[] }) {
-        const to = workersRect(args.player_id, args.passengers);
-        // FIXME: need to place passengers on the boat
-        const flights = this.dock.cargoElements(args.boat_id).map(el => this.animations.flyAway(el, to));
-        giveToStock(this.bga, args.player_id, args.passengers ?? []);
-        await Promise.all(flights);
-        this.panels.updatePrivateRow();
-    }
 }
 
 /**
@@ -185,7 +180,8 @@ export class SelectBoatState extends BaseState<SelectBoatStateArgs> {
 export class TurnOrderAndUnloadBoatsState extends BaseState<{}> {
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager,
-        private market: MarketComponent, private panels: PanelsComponent, private animations: MoreAnimations) {
+        private market: MarketComponent, private villages: VillageComponent, private panels: PanelsComponent,
+        private words: WordsComponent, private animations: MoreAnimations) {
         super(bga, animationManager, {});
     }
 
@@ -193,6 +189,31 @@ export class TurnOrderAndUnloadBoatsState extends BaseState<{}> {
         const bid = this.market.shownBid(args.tile_id, args.winning_player_id);
         if (bid) { await this.animations.fadeOut(bid); }
         this.market.removeBid(args.tile_id, args.winning_player_id);
+    }
+
+    /**
+     * Boats 1a and 1b, in a village, give their owner extra workers. The status bar says so, as it's always in
+     * view. If the boat is on screen, they also fly from the ones printed on it to their owner. Boat 1a's come
+     * from the bag, so the others get 'any' instead of their colors.
+     */
+    async notif_boatUnloaded(args: { player_id: number, boat_id: number, passengers: (WorkerColor | 'any')[] }) {
+        const boat = this.villages.tile(args.boat_id), workers = args.passengers;
+        if (!workers.length) { return; }   // none left to give
+        this.bga.statusBar.setTitle(_('${player_name} gets ${workers} from ${tile}'), {
+            player_name: this.bga.players.getFormattedPlayerName(args.player_id),
+            workers: this.words.workers(workers),
+            tile: boat ? this.villages.tileName(boat) : '',
+        });
+        const read = this.animations.timeToRead(READ_MS);
+        // The message can take another line, which moves the page: measured once that's done
+        await this.animations.timeToRead(100);
+        const from = this.villages.passengerRects(args.boat_id, workers.length);
+        if (from.every(isOnScreen)) {
+            await this.animations.flyPieces(Pieces.passengersToPlayer(workers, from, args.player_id), Pieces.FLYING, HOLD_MS);
+        }
+        giveToStock(this.bga, args.player_id, workers.filter(w => w != 'any'));
+        this.panels.updatePrivateRow();
+        await read;
     }
 
     /**

@@ -115,7 +115,7 @@ export class DockComponent extends BaseComponent<Boat> {
         const el = Html.div({ id: `kf_boat_${boat.id}`, classes: ['kf_boat', canPick ? 'kf_selectable' : '', owner != null ? 'kf_boat_taken' : ''],
                 // A button all year, as village tiles are: until it can be taken, it shows its rules (keyflower.ts)
                 attrs: { role: 'button', tabindex: 0, 'aria-pressed': canPick ? chosen : null, 'aria-label': label, 'data-kf-boat': boat.boattype } },
-            Html.div({ id: `kf_tile_${boat.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': boat.boattype } }),
+            Html.div({ id: `kf_tile_${boat.id}`, classes: 'kf_tile', attrs: { 'data-kf-tile': boat.boattype, 'data-kf-tile-id': boat.id } }),
             Html.div({ classes: 'kf_boat_workers' },
                 ...workers.map(w => Html.span({ classes: ['kf_worker', 'kf_boat_item'], attrs: { 'data-kf-color': w } }))),
             Html.div({ classes: 'kf_boat_tools' },
@@ -136,10 +136,8 @@ export class DockComponent extends BaseComponent<Boat> {
         return cargo ? `${name}: ${cargo}` : name;
     }
 
-    /** What's on a boat (or the boat with this id) in words: "3 red, 2 yellow workers; saw"; empty once it's been taken. */
-    public cargoText(boatish: number | Boat): string {
-        const boat = typeof boatish == 'number' ? this.boat(boatish) : boatish;
-        if (!boat) { return ''; }
+    /** What's on a boat in words: "3 red, 2 yellow workers; saw"; empty once it's been taken. */
+    private cargoText(boat: Boat): string {
         const counts = COLOR_ORDER.map(c => [c, boat.passengers.filter(w => w == c).length] as const).filter(([, n]) => n > 0);
         const workers = counts.length ? `${counts.map(([c, n]) => `${n} ${this.translations.color(c)}`).join(', ')} ${_('workers')}` : '';
         const tools = boat.cargo.map(s => this.translations.skill(s)).join(', ');
