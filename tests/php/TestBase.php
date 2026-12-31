@@ -7,16 +7,18 @@ use PHPUnit\Framework\TestCase;
 class TestBase extends TestCase
 {
     protected function assertThrows(Closure $c, ?string $expectedMessage = null): void {
+        $threw = false;
         try {
             $c();
-            $this->assertFalse(false, "no exception thrown (expected msg {$expectedMessage})");
-        } catch (InvalidArgumentException $e) {
+        } catch (Exception $e) {
+            $threw = true;
             if ($expectedMessage) {
                 $this->assertEquals($expectedMessage, $e->getMessage(), "exception thrown but not expected message");
             } else {
                 $this->assertTrue(true, "exception thrown");
             }
         }
+        $this->assertTrue($threw, "no exception thrown (expected msg {$expectedMessage})");
     }
 
     /**  @param array<mixed> $a */
