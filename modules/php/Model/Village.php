@@ -251,33 +251,17 @@ class Village {
         return $result;
     }
 
-    public function areConnected(int $fromRc, int $destRc): bool {
-        $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
-        foreach (Direction::cases() as $dir)  {
-            if ($destRc === RowCol::neighbor($fromRc, $dir)) {
-                $fromTile = $this->tiles[$fromRc];
-                $destTile = $this->tiles[$destRc];
-                return $this->isReachable($fromTile, $destTile, $dir, $hasBoat2a);
-            }
-        }
-        return false;
-    }
-
     private function isReachable(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir, bool $hasBoat2a): bool {
-        if ($hasBoat2a) {
-            return true;
-        }
         $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
         $incomingEdge = $neighbor->type->edge($incomingDir);
-        if ($incomingEdge !== EdgeType::ROAD) {
-            return false;
-        }
         $outgoingDir = $neighbordir->deorientedTo($tile->orientation());
         $outgoingEdge = $tile->type->edge($outgoingDir);
-        if ($outgoingEdge === EdgeType::ROAD) {
+        if ($hasBoat2a) {
+            // FIXME: awaiting clarification from designer on whether resources can be transported into/across water
             return true;
+            // return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER;
         }
-        return false;
+        return $incomingEdge === EdgeType::ROAD && $outgoingEdge === EdgeType::ROAD;
     }
 
     /** @return list<VillageTile> */

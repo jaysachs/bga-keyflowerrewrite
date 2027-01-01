@@ -537,9 +537,11 @@ class Model {
         }
         $fromTile = $village->tileById($move->from_tile_id);
         $toTile = $village->tileById($move->to_tile_id);
-        if (!$village->areConnected($fromTile->rowcol, $toTile->rowcol)) {
+
+        if (array_search($toTile, $village->reachableNeighborTiles($fromTile->rowcol)) === false) {
             throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
         }
+
         $res = $fromTile->resources()->take($move->resourceType);
         if ($res->isEmpty()) {
             throw new InvalidArgumentException("No resource of type {$move->resourceType->value} to move from tile {$fromTile->shortName()}");
