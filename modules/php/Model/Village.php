@@ -258,8 +258,8 @@ class Village {
         $outgoingEdge = $tile->type->edge($outgoingDir);
         if ($hasBoat2a) {
             // FIXME: awaiting clarification from designer on whether resources can be transported into/across water
-            return true;
-            // return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER;
+            // return true;
+            return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER;
         }
         return $incomingEdge === EdgeType::ROAD && $outgoingEdge === EdgeType::ROAD;
     }
