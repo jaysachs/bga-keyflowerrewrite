@@ -538,7 +538,7 @@ class Model {
         $fromTile = $village->tileById($move->from_tile_id);
         $toTile = $village->tileById($move->to_tile_id);
 
-        if (array_search($toTile, $village->reachableNeighborTiles($fromTile->rowcol)) === false) {
+        if (array_search($toTile, $village->accessibleNeighborTiles($fromTile->rowcol)) === false) {
             throw new InvalidArgumentException("cannot transport goods from {$fromTile->shortName()} to {$toTile->shortName()}");
         }
 

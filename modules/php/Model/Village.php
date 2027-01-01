@@ -251,7 +251,7 @@ class Village {
         return $result;
     }
 
-    private function isReachable(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir, bool $hasBoat2a): bool {
+    private function isAccessible(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir, bool $hasBoat2a): bool {
         $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
         $incomingEdge = $neighbor->type->edge($incomingDir);
         $outgoingDir = $neighbordir->deorientedTo($tile->orientation());
@@ -259,13 +259,14 @@ class Village {
         if ($hasBoat2a) {
             // FIXME: awaiting clarification from designer on whether resources can be transported into/across water
             // return true;
-            return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER;
+            return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER
+                && ! $neighbor->type->isBoat() & ! $tile->type->isBoat();
         }
         return $incomingEdge === EdgeType::ROAD && $outgoingEdge === EdgeType::ROAD;
     }
 
     /** @return list<VillageTile> */
-    public function reachableNeighborTiles(int $rc): array {
+    public function accessibleNeighborTiles(int $rc): array {
         $result = [];
         $tile = $this->tiles[$rc];
         $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
@@ -275,7 +276,7 @@ class Village {
             if ($neighbor === null) {
                 continue;
             }
-            if ($this->isReachable($tile, $neighbor, $dir, $hasBoat2a)) {
+            if ($this->isAccessible($tile, $neighbor, $dir, $hasBoat2a)) {
                 $result[/* $dir->value */] = $neighbor;
             }
         }

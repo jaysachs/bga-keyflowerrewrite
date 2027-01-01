@@ -153,7 +153,7 @@ class PlayerTurn extends AbstractState {
                 array_combine(
                     array_map(fn ($t) => $t->tile_id, $vtiles),
                     array_map(
-                        fn ($t) => array_map(fn ($nt) => $nt->tile_id, $village->reachableNeighborTiles($t->rowcol)),
+                        fn ($t) => array_map(fn ($nt) => $nt->tile_id, $village->accessibleNeighborTiles($t->rowcol)),
                         $vtiles
                     )
                 ),
