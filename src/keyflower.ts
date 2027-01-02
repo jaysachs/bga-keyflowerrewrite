@@ -11,7 +11,7 @@
 import { DockComponent } from "./components/dock";
 import { MarketComponent } from "./components/market";
 import { PanelsComponent } from "./components/panels";
-import { TileRulesComponent, TileContents } from "./components/tilerules";
+import { TileInfoCardComponent, TileContents } from "./components/tileinfocard";
 import { TranslationComponent } from "./components/translation";
 import { VillageComponent } from "./components/village";
 import { WordsComponent } from "./components/words";
@@ -45,7 +45,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     private dockComponent: DockComponent;
     private villageComponent: VillageComponent;
     private panelsComponent: PanelsComponent;
-    private tileRulesComponent: TileRulesComponent;
+    private tileInfoCardComponent: TileInfoCardComponent;
     private announcer = new Announcer();
     /** Whether you were active when last checked, to say so once when a turn of yours starts. */
     private wasActive = false;
@@ -59,8 +59,8 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.marketComponent = new MarketComponent(bga, this.translationComponent, this.moreAnimations);
         this.dockComponent = new DockComponent(bga, this.translationComponent);
         this.villageComponent = new VillageComponent(bga, this.translationComponent, this.moreAnimations);
-        this.tileRulesComponent = new TileRulesComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id), text => this.announcer.say(text));
-        this.panelsComponent = new PanelsComponent(bga, this.translationComponent, this.tooltipManager, this.tileRulesComponent);
+        this.tileInfoCardComponent = new TileInfoCardComponent(bga, this.translationComponent, this.wordsComponent, id => this.tileContents(id), text => this.announcer.say(text));
+        this.panelsComponent = new PanelsComponent(bga, this.translationComponent, this.tooltipManager, this.tileInfoCardComponent);
     }
 
     override async setup(gamedatas: KFGameDatas) {
@@ -87,7 +87,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         this.bga.gameArea.getElement().appendChild(mainElem);
         this.panelsComponent.setup();
         this.showRulesOnTap(mainElem);
-        this.tileRulesComponent.showOnHover(mainElem);
+        this.tileInfoCardComponent.showOnHover(mainElem);
         this.showSeason(gamedatas.season);
         this.announcer.attach();
         document.addEventListener(ACTIVE_PLAYERS_CHANGED, () => this.announceTurn());
@@ -119,7 +119,7 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
 
     /**
      * Tapping a tile you can't choose right now (in the market, a village or the boats) shows its card
-     * (tilerules.ts); a choosable one (.kf_selectable) does what it did. A click of the mouse doesn't:
+     * (tileinfocard.ts); a choosable one (.kf_selectable) does what it did. A click of the mouse doesn't:
      * resting it there shows the card already, unless tooltips are off in BGA's preferences. Enter and
      * Space do the same as a tap on village tiles and boats (market tiles are buttons already). Not a tap while you upgrade or place
      * tiles: one that just misses a resource or a spot would cover what you're doing. Resting the mouse on
@@ -139,13 +139,13 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
         main.addEventListener('click', e => {
             const tile = tileOf(e), keyboard = e.detail == 0 || !pressed, rests = pressed == 'mouse' && !(this.bga.gameui as any).bHideTooltips;
             pressed = undefined;
-            if (tile && (keyboard || !rests && !aiming())) { this.tileRulesComponent.toggleCard(tile, keyboard); }
+            if (tile && (keyboard || !rests && !aiming())) { this.tileInfoCardComponent.toggleCard(tile, keyboard); }
         });
         main.addEventListener('keydown', e => {
             const tile = tileOf(e);
             if (tile && (e.target as Element).getAttribute('role') == 'button' && (e.key == 'Enter' || e.key == ' ')) {
                 e.preventDefault();
-                this.tileRulesComponent.toggleCard(tile, true);
+                this.tileInfoCardComponent.toggleCard(tile, true);
             }
         });
     }
@@ -172,8 +172,8 @@ export class Game extends BaseGame<KFPlayer, KFGameDatas> {
     }
 
     private registerStates(): void {
-        this.bga.states.register('PlayerTurn', new PlayerTurnState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent, this.moreAnimations));
-        this.bga.states.register(MOVE_AND_UPGRADE, new MoveAndUpgradeState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileRulesComponent, text => this.announcer.say(text)));
+        this.bga.states.register('PlayerTurn', new PlayerTurnState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileInfoCardComponent, this.moreAnimations));
+        this.bga.states.register(MOVE_AND_UPGRADE, new MoveAndUpgradeState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.translationComponent, this.panelsComponent, this.tileInfoCardComponent, text => this.announcer.say(text)));
         this.bga.states.register('SeasonSetup', new SeasonSetupState(this.bga, this.animationManager, this.marketComponent, this.dockComponent, this.panelsComponent));
         this.bga.states.register('EndOfSeason', new EndOfSeasonState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.moreAnimations));
         this.bga.states.register('TurnOrderAndUnloadBoats', new TurnOrderAndUnloadBoatsState(this.bga, this.animationManager, this.marketComponent, this.villageComponent, this.panelsComponent, this.wordsComponent, this.moreAnimations));

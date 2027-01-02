@@ -3,7 +3,7 @@ import { PendingUse } from "../components/activations";
 import { askToConfirm } from "../components/dialogs";
 import { MarketComponent } from "../components/market";
 import { PanelsComponent } from "../components/panels";
-import { TileRulesComponent } from "../components/tilerules";
+import { TileInfoCardComponent } from "../components/tileinfocard";
 import { TranslationComponent } from "../components/translation";
 import { UpgradeChange, UpgradeView, VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, ResourceType, SkillType, VillageTile } from "../kfdata";
@@ -49,7 +49,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
     };
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent, private villages: VillageComponent,
-        private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent, private say: (text: string) => void) {
+        private translations: TranslationComponent, private panels: PanelsComponent, private tileInfoCard: TileInfoCardComponent, private say: (text: string) => void) {
         super(bga, animationManager, { player_id: 0, use: { tileId: 0, workers: [] }, setup: { tiles: [], adjacencies: {}, upgradable: {}, skills: [], moves: 0, upgrades: 0 }, activate_args: {} });
     }
 
@@ -126,7 +126,7 @@ export class MoveAndUpgradeState extends BaseState<MoveAndUpgradeArgs> {
         if (this.choosing) { this.showPayments(); return; }
         // A tap upgrades at once, so this is where to read what the upgraded side does
         if (this.plan.upgrades.length == 1 && !this.selected) {
-            document.getElementById('pagemaintitletext')?.append(' ', this.tileRules.button(upgradedType(this.villages.tile(this.plan.upgrades[0]!.tile_id)!.tiletype)));
+            document.getElementById('pagemaintitletext')?.append(' ', this.tileInfoCard.button(upgradedType(this.villages.tile(this.plan.upgrades[0]!.tile_id)!.tiletype)));
         }
         this.bga.statusBar.addActionButton(_('Confirm'), () => this.confirm());
         this.bga.statusBar.addActionButton(_('Restart turn'), () => this.restart(), { color: 'alert', classes: 'kf_cancel' });

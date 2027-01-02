@@ -12,7 +12,8 @@ export function panelRect(playerId: number, item?: string): DOMRect | undefined 
     return candidates.map(c => c?.getBoundingClientRect()).find(r => r && r.width > 0);
 }
 
-interface Box { left: number; right: number; top: number; bottom: number; }
+/** The sides of a box, as getBoundingClientRect gives them. */
+export interface Box { left: number; right: number; top: number; bottom: number; }
 
 /** Whether all of `box` can be seen: inside the window (`view`) and not behind `bar`, the status bar, which stays at the top. */
 export function isInView(box: Box, view: { width: number, height: number }, bar?: Box): boolean {

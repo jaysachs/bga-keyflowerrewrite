@@ -1,7 +1,7 @@
 import { Activations, ResourceType, SkillType, TileType, WorkerColor } from "../kfdata";
 import { logWords } from "../libs/announcer";
-import { besideTile, freeArea, GAP, PHONE_WIDTH, underOrOver, within } from "../libs/beside";
 import { Child, Html } from "../libs/html";
+import { isPhoneWidth, PanelPositioner } from "../libs/panel-positioner";
 import { activationRows, activationSummary, nextUse } from "./activations";
 import { modalDialog } from "./dialogs";
 import { TranslationComponent } from "./translation";
@@ -53,12 +53,13 @@ const HOVER_MS = 500;
 const HOLD_SLIP = 10;
 
 /**
- * A tile's rules, from the server's descriptions (`translations.tile_descriptions`): what it does, how
+ * A tile's card: its name, its rules and what's on it now. Also the dialog with the same, from a "Rules"
+ * button. The rules come from the server's descriptions (`translations.tile_descriptions`): what it does, how
  * it's upgraded, how it scores, and notes, whichever it has, one list item each. The `${…}` names in
  * the text become the word and its icon, as in the log ("1 stone", then the stone), so the text
  * teaches the icons on the tiles (WordsComponent).
  */
-export class TileRulesComponent {
+export class TileInfoCardComponent {
     private dialog: PopinDialog | undefined;
     private card: HTMLElement | undefined;
     /** The tile a tap, a held finger or a key opened the card for; none for the mouse resting on it. */
@@ -214,12 +215,12 @@ export class TileRulesComponent {
             card.addEventListener('click', () => this.hideCard());
         }
         document.body.append(card);
-        const at = tile.getBoundingClientRect(), box = card.getBoundingClientRect(), area = freeArea();
-        if (document.documentElement.clientWidth < PHONE_WIDTH) {   // as wide as the screen (the CSS)
-            card.style.top = `${underOrOver(at, box.height, area)}px`;
+        const at = tile.getBoundingClientRect(), size = card.getBoundingClientRect(), positioner = PanelPositioner.forWindow();
+        if (isPhoneWidth()) {   // as wide as the screen (the CSS)
+            card.style.top = `${positioner.topUnderOrAbove(at, size.height)}px`;
             return;
         }
-        const spot = besideTile(at, box, area) ?? { left: Math.max(area.left, Math.min(at.right + GAP, area.right - box.width)), top: within(at.top, box.height, area) };
+        const spot = positioner.besideOrOver(at, size);
         card.style.left = `${spot.left}px`;
         card.style.top = `${spot.top}px`;
     }
