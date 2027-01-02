@@ -195,9 +195,7 @@ class Village {
         return $tile;
     }
 
-    /**
-     * Returns whether the tile type exists placed in the village *or* is also in won tiles.
-     */
+    /** Returns whether a tile of that type is placed in the village or is in the won tiles. */
     public function hasTileType(TileType $tileType): bool {
         foreach ($this->tiles as $vtile) {
             if ($vtile->type == $tileType) {
@@ -302,9 +300,10 @@ class Village {
     private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
         $placeable = true;
         $hasNeighbor = false;
+        $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
         foreach ($this->neighborTiles($rc) as $dirval => $neighbor) {
             $hasNeighbor = true;
-            if ($this->hasTileType(TileType::BOAT2A)) {
+            if ($hasBoat2a) {
                 return true;
             }
             $neighbordir = Direction::from($dirval);
