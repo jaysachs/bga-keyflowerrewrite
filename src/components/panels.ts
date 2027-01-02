@@ -2,7 +2,7 @@ import { KFGameDatas, KFPlayer, SkillType, WorkerColor } from "../kfdata";
 import { Html } from "../libs/html";
 import { TooltipManager } from "../libs/tooltips";
 import { ACTIVE_PLAYERS_CHANGED } from "../states/base";
-import { accessibleDialog, TileRulesComponent } from "./tilerules";
+import { accessibleDialog, TileInfoCardComponent } from "./tileinfocard";
 import { TranslationComponent } from "./translation";
 import { playingPlayerId, turnOrder } from "../libs/players";
 
@@ -26,7 +26,7 @@ export class PanelsComponent {
     private seatsShown = true;
 
     public constructor(private bga: Bga<KFPlayer, KFGameDatas>, private translations: TranslationComponent,
-        private tooltips: TooltipManager, private tileRules: TileRulesComponent) {
+        private tooltips: TooltipManager, private tileInfoCard: TileInfoCardComponent) {
     }
 
     public setup(): void {
@@ -153,7 +153,7 @@ export class PanelsComponent {
                         Html.div({ classes: 'kf_tile', attrs: { 'data-kf-tile': t.tiletype, 'aria-hidden': 'true' } }),
                         Html.div({ classes: 'kf_winter_text' },
                             Html.h3({ text: name }),
-                            this.tileRules.list(t.tiletype)));
+                            this.tileInfoCard.list(t.tiletype)));
                 })));
         this.winterDialog?.destroy();
         this.winterDialog = new ebg.popindialog();

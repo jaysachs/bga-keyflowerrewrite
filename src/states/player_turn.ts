@@ -3,7 +3,7 @@ import { MarketComponent, workerIcons } from "../components/market";
 import { PanelsComponent } from "../components/panels";
 import { Pieces } from "../components/pieces";
 import { TranslationComponent } from "../components/translation";
-import { TileRulesComponent } from "../components/tilerules";
+import { TileInfoCardComponent } from "../components/tileinfocard";
 import { VillageComponent } from "../components/village";
 import { KFGameDatas, KFPlayer, MarketLot, ResourceType,SkillType, Village, VillageTile, WorkerColor } from "../kfdata";
 import { Child, Html } from "../libs/html";
@@ -104,7 +104,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
     private readonly onVillageTile = (t: VillageTile) => this.startPick(t.tile_id);
 
     constructor(bga: Bga<KFPlayer, KFGameDatas>, animationManager: AnimationManager, private market: MarketComponent,
-        private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileRules: TileRulesComponent,
+        private villages: VillageComponent, private translations: TranslationComponent, private panels: PanelsComponent, private tileInfoCard: TileInfoCardComponent,
         private animations: MoreAnimations) {
         super(bga, animationManager, { activation_info: {}, bidding_info: {}, tile_adjacencies: {}, upgradeable_tiles: {} });
         // Escape cancels the picker, as it closes dialogs; not while typing (BGA's chat), and not when a
@@ -449,7 +449,7 @@ export class PlayerTurnState extends BaseState<PlayerTurnArgs> {
         this.bga.statusBar.setTitle(use ? _('Use ${tile}') : _('Bid on ${tile}'), { tile: name });
         document.getElementById('page-title')?.classList.add('kf_picking');
         // The tile's rules, one tap away while choosing (as in the mockup, beside the title)
-        document.getElementById('pagemaintitletext')?.append(' ', this.tileRules.button(type, p.tileId));
+        document.getElementById('pagemaintitletext')?.append(' ', this.tileInfoCard.button(type, p.tileId));
         // Every tap redraws the picker; keyboard focus returns to the button that had it.
         const focused = (document.activeElement as HTMLElement | null)?.dataset['kfKey'];
         this.bga.statusBar.removeActionButtons();
