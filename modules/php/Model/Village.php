@@ -141,6 +141,24 @@ class Village {
         $this->wonTiles = array_filter($this->wonTiles, fn ($t) => $t->tile_id !== $tile->tile_id);
     }
 
+    /** @param array<int,VillageTile> $tiles */
+    public function placeTiles(array $tiles): void {
+        foreach ($tiles as $tile) {
+            if (isset($this->tiles[$tile->rowcol])) {
+                throw new InvalidArgumentException("Tile already exists at {$tile->rowcol}");
+            }
+            $this->tiles[$tile->rowcol] = $tile;
+        }
+        // filter wonTiles?
+
+        // Now check for correct placement
+        foreach ($tiles as $tile) {
+            if (!$this->placeableAt($tile->rowcol, $tile->type, $tile->orientation())) {
+                throw new InvalidArgumentException("tile {$tile->type->value} not allowed at {$tile->rowcol} orientation {$tile->orientation()->value}");
+            }
+        }
+    }
+
     public function setHasStartPlayer(bool $hasStart): void {
         $this->hasStartPlayer = $hasStart;
     }
@@ -177,9 +195,15 @@ class Village {
         return $tile;
     }
 
+    /** Returns whether a tile of that type is placed in the village or is in the won tiles. */
     public function hasTileType(TileType $tileType): bool {
         foreach ($this->tiles as $vtile) {
             if ($vtile->type == $tileType) {
+                return true;
+            }
+        }
+        foreach ($this->wonTiles as $wtile) {
+            if ($wtile->type === $tileType) {
                 return true;
             }
         }
@@ -225,43 +249,32 @@ class Village {
         return $result;
     }
 
-    public function areConnected(int $fromRc, int $destRc): bool {
-        foreach (Direction::cases() as $dir)  {
-            if ($destRc === RowCol::neighbor($fromRc, $dir)) {
-                $fromTile = $this->tiles[$fromRc];
-                $destTile = $this->tiles[$destRc];
-                return $this->isReachable($fromTile, $destTile, $dir);
-            }
-        }
-        return false;
-    }
-
-    private function isReachable(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir): bool {
+    private function isAccessible(VillageTile $tile, VillageTile $neighbor, Direction $neighbordir, bool $hasBoat2a): bool {
         $incomingDir = $neighbordir->opposite()->deorientedTo($neighbor->orientation());
         $incomingEdge = $neighbor->type->edge($incomingDir);
-        if ($incomingEdge !== EdgeType::ROAD) {
-            return false;
-        }
         $outgoingDir = $neighbordir->deorientedTo($tile->orientation());
         $outgoingEdge = $tile->type->edge($outgoingDir);
-        if ($outgoingEdge === EdgeType::ROAD) {
-            return true;
+        if ($hasBoat2a) {
+            // FIXME: awaiting clarification from designer on whether resources can be transported into/across water
+            // return true;
+            return $incomingEdge !== EdgeType::WATER && $outgoingEdge !== EdgeType::WATER
+                && ! $neighbor->type->isBoat() & ! $tile->type->isBoat();
         }
-        return false;
+        return $incomingEdge === EdgeType::ROAD && $outgoingEdge === EdgeType::ROAD;
     }
 
     /** @return list<VillageTile> */
-    public function reachableNeighborTiles(int $rc): array {
+    public function accessibleNeighborTiles(int $rc): array {
         $result = [];
         $tile = $this->tiles[$rc];
-        $ori = $tile->orientation();
+        $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
         foreach (Direction::cases() as $dir)  {
             $nrc = RowCol::neighbor($rc, $dir);
             $neighbor = $this->tiles[$nrc] ?? null;
             if ($neighbor === null) {
                 continue;
             }
-            if ($this->isReachable($tile, $neighbor, $dir)) {
+            if ($this->isAccessible($tile, $neighbor, $dir, $hasBoat2a)) {
                 $result[/* $dir->value */] = $neighbor;
             }
         }
@@ -287,8 +300,12 @@ class Village {
     private function placeableAt(int $rc, TileType $type, Direction $ori): bool {
         $placeable = true;
         $hasNeighbor = false;
+        $hasBoat2a = $this->hasTileType(TileType::BOAT2A);
         foreach ($this->neighborTiles($rc) as $dirval => $neighbor) {
             $hasNeighbor = true;
+            if ($hasBoat2a) {
+                return true;
+            }
             $neighbordir = Direction::from($dirval);
             /*
                  what direction points to neighbordir opposite rotation
